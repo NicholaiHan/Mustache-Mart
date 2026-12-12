@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {REAR_SHIFT} from './mega-layout.mjs';
 import {BAYS,aisleX,bayZ} from './rules.mjs';
 import {addPackedCarton,addInventoryPallet,cartonMaterials} from './carton-model.js';
 // Equipment design and conveyor/cart/ladder geometry.
@@ -117,7 +118,7 @@ function makeReceivingSystem(){
  // 98-metre overhead crossbar, dark floating bar, or ten unused empty chutes.
  // The K-installed item claws supply the actual B-built conveyors.
  const root=new THREE.Group();getWorld().add(root);
- root.name='proportionalReceivingIntake';root.position.x=5.6;root.userData.keepProportion=true;
+ root.name='proportionalReceivingIntake';root.position.x=5.6;root.position.z=REAR_SHIFT;root.userData.keepProportion=true;
  const steel=equipmentMaterial('#b4b9b8',.40,.36);
  const dark=equipmentMaterial('#3a4a4d',.3,.5);
  const yellow=equipmentMaterial('#d6ab66',.22,.45);
@@ -156,7 +157,7 @@ function makeCart(){
  const bumper=round(1.5,.16,.15,dark,root);bumper.position.set(0,.35,-1);
  for(const side of [-1,1]){
   for(const z of [-.68,.68])industrialWheel(root,side*.72,.27,z,.26);
-  const guide=round(.095,9.6,.11,steel,root);guide.position.set(side*.49,5.1,.58);
+  const guide=round(.095,10.4,.11,steel,root);guide.position.set(side*.49,5.5,.58);
   const hydraulic=round(.12,4.7,.13,dark,root);hydraulic.position.set(side*.32,2.8,.6);
   const brake=round(.28,.09,.13,orange,root);brake.position.set(side*.68,.68,-.82);
  }
@@ -315,13 +316,13 @@ function makeLadder(){
  for(const ladder of s.ladders.filter(l=>l.floor===s.floor)){
   const ladderMesh=new THREE.Group();group.add(ladderMesh);
   const high=s.levels.ladderPlus;
-  const h=high?10.6:6.2;
+  const h=high?11.4:6.2;
   const metal=equipmentMaterial('#bfc3c0',.40,.34),warning=equipmentMaterial('#d6aa48',.22,.43),rubber=equipmentMaterial('#323536',.02,.82);
   for(const x of [-.43,.43]){
    const post=round(.11,h,.13,metal,ladderMesh);post.position.set(x,h/2+.1,0);
    const foot=round(.2,.2,.27,rubber,ladderMesh);foot.position.set(x,.14,0);
   }
-  for(let n=0;n<(high?18:10);n++){
+  for(let n=0;n<(high?20:10);n++){
    const rung=round(.81,.105,.19,n%3===0?warning:metal,ladderMesh);
    rung.position.set(0,.48+n*.55,-.04);
   }
