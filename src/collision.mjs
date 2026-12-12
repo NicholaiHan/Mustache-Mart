@@ -1,7 +1,7 @@
 // Pure, deterministic first-person collision model (world units are metres).
 // Player radius is shared by player movement and automated collision regression tests.
 import {AISLES,BAYS,DOCK,aisleX,bayZ,WAREHOUSE_CRATE_SOURCES,WAREHOUSE_STORAGE_LAYOUT} from './rules.mjs';
-import {MEGA,REAR_SHIFT,LAST_BAY,rackBlocked} from './mega-layout.mjs';
+import {MEGA,REAR_SHIFT,LAST_BAY,rackBlocked,EXPRESS_STATIONS} from './mega-layout.mjs';
 export const PLAYER_RADIUS=.34;
 // One shared layout contract for the payroll window, its physical solid,
 // the renderer, and the E interaction. Back faces deliberately intersect the
@@ -25,7 +25,7 @@ const boxes=[
  {name:'Mike concierge chassis',x:1.5,z:-10.48,hx:.53,hz:.51},
  {name:'Payroll counter',x:PAYROLL_LAYOUT.x,z:PAYROLL_LAYOUT.counterZ,hx:2.75,hz:PAYROLL_LAYOUT.counterDepth/2},
  {name:'Payroll wall-mounted facade',x:PAYROLL_LAYOUT.x,z:PAYROLL_LAYOUT.fasciaZ,hx:2.85,hz:PAYROLL_LAYOUT.fasciaDepth/2},
- {name:'Elevator housing',x:23,z:-11.4,hx:2.75,hz:.47},
+ ...EXPRESS_STATIONS.map(e=>({name:'Express station '+e.id,x:e.x,z:e.z,hx:1.95,hz:.49})),
  // Receiving desk, terminal, racking and pallets are solid.
  {name:'Receiving loading counter',x:DOCK.x,z:DOCK.z,hx:2.35,hz:1.47},
  {name:'Receiving terminal',x:DOCK.x+2.2,z:95.8+REAR_SHIFT,hx:.5,hz:.4},
