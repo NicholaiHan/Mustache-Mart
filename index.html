@@ -421,7 +421,7 @@ button:active:not(:disabled){transform:translateY(1px)}
 </style>
 </head>
 <body>
-<div id="loading"><div>🥸 Loading all 15 floors of Mustache Mart…</div></div>
+<div id="loading"><div>🥸 Loading the Mustache Mart superstore…</div></div>
 <div id="hud" hidden>
   <div id="stats" aria-label="Game progress and resources">
     <span class="pill hudStat"><svg class="hudIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><rect x=".45" y=".45" width="23.1" height="23.1" rx="6.3" class="iconPlate"/><g class="iconInk" fill="none" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10 6.4 4h11.2l2.4 6"/><path d="M3 10h18v3.5a2.3 2.3 0 0 1-4.5.65 2.3 2.3 0 0 1-4.5 0 2.3 2.3 0 0 1-4.5 0 2.3 2.3 0 0 1-4.5-.65Z"/><path d="M5.5 15.8V21h13v-5.2M10 21v-5.2h4V21"/></g></svg><span class="statReading"><small>FLOOR</small><span id="floorStat">F01 / F15</span></span></span>
@@ -458,7 +458,7 @@ button:active:not(:disabled){transform:translateY(1px)}
   <div class="panel">
     <h1>MUSTACHE<br>MART 🥸</h1>
     <div id="buildIntro">UPDATED EDITION · BUILD 2026.11.06.2
-      <small>Natural crab after 7 completed floors · Buy King of the Crab to tame and ride it · Stops raids permanently</small>
+      <small>Natural crab after 67,200 stocked products · Buy King of the Crab to tame and ride it · Stops raids permanently</small>
     </div>
     <div id="devBanner">DEVELOPMENT MODE · $1,000,000 in testing credit available</div>
     <div id="devControls">
@@ -466,8 +466,8 @@ button:active:not(:disabled){transform:translateY(1px)}
       <small id="devStatus" aria-live="polite">Developer Mode can be enabled here even if you forgot #dev in the address.</small>
     </div>
     <div id="saveOriginStatus" role="status" aria-live="polite"></div>
-    <p><strong>15 floors. 144,000 products. One grand opening.</strong><br>The inventory warehouse is all the way at the BACK of the store. Begin by carrying a single can through long aisles. After completing seven floors, a giant robot crab patrols and attacks unfinished floors every 20 minutes of active gameplay. Earn 1¢ on lower racks, 2¢ using a step ladder and 3¢ with the telescopic ladder extension. Collect pay at the front window, then visit Mustache Mike for tools and economy contracts.</p>
-    <p class="hint">WASD to walk · E to collect / stock · HOLD E for 6 seconds near broken robots · F to ride the nearest purchased motorized platform · G to mount/dismount the tamed crab · mouse or arrow keys to aim · E near Mike for upgrades · R at elevator · B to place a free conveyor · Space to jump (upgrade) · L to place a ladder · C to climb, W/S to move up/down · X to sell equipment · Buy a stocker robot at Mike's to automatically deploy it. Reassign its floor and aisle in Mike's management panel.</p>
+    <p><strong>One giant floor. 144,000 products. One grand opening.</strong><br>The inventory warehouse is all the way at the BACK of the store. Begin by carrying a single can through long aisles. After stocking 67,200 products, a giant living crab patrols and raids the store every 20 minutes of active gameplay until tamed or the store is complete. Earn 1¢ on lower racks, 2¢ using a step ladder and 3¢ with the telescopic ladder extension. Collect pay at the front window, then visit Mustache Mike for tools and economy contracts.</p>
+    <p class="hint">WASD to walk · E to collect / stock · HOLD E for 6 seconds near broken robots · F to ride the nearest purchased motorized platform · G to mount/dismount the tamed crab · mouse or arrow keys to aim · E near Mike for upgrades · R at express transport · B to place a free conveyor · Space to jump (upgrade) · L to place a ladder · C to climb, W/S to move up/down · X to sell equipment · Buy a stocker robot at Mike's to automatically deploy it. Reassign its aisle in Mike's management panel.</p>
     <button id="play">Start your shift</button> <button id="reset">Reset this game's saved progress</button>
     <div id="saveTransfer"><strong>Save backup &amp; recovery</strong>
       <p class="hint">Missing skills after switching ports? Check <a href="http://127.0.0.1:8000/#dev" target="_blank" rel="noopener">port 8000</a> or <a href="http://127.0.0.1:8011/#dev" target="_blank" rel="noopener">port 8011</a> in the SAME browser; whichever one holds your original save is the correct one. If needed, export there, then import here. Your old save is not deleted.</p>
@@ -531,11 +531,11 @@ button:active:not(:disabled){transform:translateY(1px)}
   </header>
   <div class="elevatorOverview">
    <div><span>BUILDING PROGRESS</span><strong id="elevatorProgress">0% complete</strong></div>
-   <div><span>FLOORS COMPLETE</span><strong id="elevatorComplete">0 / 15</strong></div>
-   <div><span>OPEN FLOORS</span><strong>15 accessible</strong></div>
+   <div><span>PRODUCTS STOCKED</span><strong id="elevatorComplete">0 / 144,000</strong></div>
+   <div><span>STORE LAYOUT</span><strong>30 aisles</strong></div>
   </div>
-  <div class="elevatorDirectoryLabel"><span><span class="elevatorPulse"></span> READY FOR DESTINATION</span><span id="elevatorDestination">F01 · CURRENT LANDING</span></div>
-  <div id="elevatorlist" aria-label="Elevator floor destinations"></div>
+  <div class="elevatorDirectoryLabel"><span><span class="elevatorPulse"></span> READY FOR DESTINATION</span><span id="elevatorDestination">SUPERSTORE · CURRENT LANDING</span></div>
+  <div id="elevatorlist" aria-label="Express aisle destinations"></div>
   <div class="elevatorFooter"><span><span class="elevatorPulse"></span> DOORS OPEN · AUTOMATIC SERVICE</span><button id="elevatorClose" type="button">Close panel</button></div>
  </div>
 </div>
