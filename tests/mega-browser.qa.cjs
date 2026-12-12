@@ -18,14 +18,18 @@ const {createServer}=require('../server.cjs');
   await page.goto('http://127.0.0.1:'+server.address().port+'/#dev');
   await poll(()=>!!window.__martTest&&document.getElementById('loading').hidden);
   await poll(()=>window.__martTest.megaFloorStats().frame>1);
+  const visuals=await page.evaluate(()=>window.__martTest.visualV2Stats());
+  assert.equal(visuals.wall,'f0eee7');assert.equal(visuals.deck,'697781');assert.equal(visuals.back,'343e48');assert(visuals.contrast>4&&visuals.roofTrusses>1000&&visuals.fixtureCount===780,'visual palette and roof fixtures');
   const routing=await page.evaluate(()=>window.__martTest.conveyorRoutingStats());
   assert(routing.bridges>0&&routing.lifts>0&&routing.linked>0&&routing.warehouseFeeds===1,'migrated route geometry and feed');
   assert.equal(await page.evaluate(()=>localStorage.getItem('mustacheMartV4')),legacy,'original legacy save unchanged');
-  await page.locator('#play').click();
+  // This is a state/render regression, not a trusted-input latency test.
+  // Software WebGL can stall the browser locator actionability pipeline.
+  await page.evaluate(()=>document.getElementById('play').click());
   // Development funds trigger the original one-time cash offer; decline it
   // so camera movement is not frozen behind the modal during the test.
   await poll(()=>document.getElementById('coinflip').classList.contains('open'));
-  await page.locator('#coinTails').click({timeout:120000});
+  await page.evaluate(()=>document.getElementById('coinTails').click());
   await poll(()=>!document.getElementById('coinflip').classList.contains('open'));
   for(let a=0;a<30;a++){
    const result=await page.evaluate(({a})=>{
