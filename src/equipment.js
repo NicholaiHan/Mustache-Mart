@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {REAR_SHIFT} from './mega-layout.mjs';
-import {BAYS,aisleX,bayZ,isTransferBridge} from './rules.mjs';
+import {BAYS,aisleX,bayZ,isTransferBridge,bridgeTravelTicks,MAP_WIDTH_MULTIPLIER,BELT_MOVE_SECONDS,BELT_CAPACITY} from './rules.mjs';
 import {addPackedCarton,addInventoryPallet,cartonMaterials} from './carton-model.js';
 // Equipment design and conveyor/cart/ladder geometry.
 export function equipmentMaterial(hex, metalness=.12, roughness=.48){
@@ -37,10 +37,12 @@ const beltCardboard=equipmentMaterial('#bca582',0,.9);
 // Shared real-model geometry; every paid segment retains its three stock
 // slots, 2.65m pitch, original belt surface height and routing orientation.
 const beltGeometry=new Map();
-const brushedFrame=equipmentMaterial('#c3c9c9',.56,.29);
-const powderCoat=equipmentMaterial('#e5e3da',.16,.41);
-const anodized=equipmentMaterial('#667174',.36,.41);
-const driveOrange=equipmentMaterial('#c98b43',.20,.38);
+const brushedFrame=equipmentMaterial('#53616c',.55,.35);
+const powderCoat=equipmentMaterial('#48545e',.20,.45);
+const anodized=equipmentMaterial('#29363f',.36,.43);
+const driveOrange=equipmentMaterial('#d68c32',.20,.38);
+const safetyYellow=equipmentMaterial('#dfae35',.22,.38);
+const greenStatus=new THREE.MeshBasicMaterial({color:'#7bd9a8'});
 const fastenerMat=equipmentMaterial('#adb7b8',.67,.30);
 const beltTop=equipmentMaterial('#333637',.025,.78);
 const treadMap=(()=>{
@@ -68,6 +70,9 @@ function makeBelt(f,a,segment,freePiece=null){
  else group.position.set(aisleX(a)+1.4,0,bayZ(BAYS-1-segment));
  const direction=freePiece?freePiece.dir:(s.beltDirection?.[f]?.[a]?.[segment]||0);
  group.rotation.y=-direction*Math.PI/2;
+ // Logical X spacing is intentionally widened. East/west belt length must
+ // span the actual grid interval; parcel proportions remain independent.
+ if(freePiece&&(direction%2===1||freePiece.junctionMode)){group.userData.proportionFixed=true;delete group.userData.keepProportion;}
  const pitch=2.65,skinLength=2.68;
  const P=(w,h,d,m,x,y,z,name)=>beltPart(w,h,d,m,group,x,y,z,name);
  // Aluminum extrusion frame with open lower return run and independent
@@ -79,8 +84,8 @@ function makeBelt(f,a,segment,freePiece=null){
   P(.115,.245,pitch,brushedFrame,side*.57,.465,0,'extrudedConveyorSideBeam');
   P(.021,.064,pitch-.06,anodized,side*.635,.453,0,'longitudinalExtrusionSlot');
   P(.024,.025,pitch-.06,fastenerMat,side*.647,.531,0,'machinedEdgeHighlight');
-  P(.065,.115,skinLength,brushedFrame,side*.548,.675,0,'conveyorSafetyGuide');
-  P(.025,.035,skinLength,beltGroove,side*.50,.70,0,'replaceableGuideLiner');
+  if(!freePiece?.junctionMode){P(.065,.115,skinLength,safetyYellow,side*.548,.675,0,'conveyorSafetyGuide');
+  P(.025,.035,skinLength,beltGroove,side*.50,.70,0,'replaceableGuideLiner');}
   for(const z of [-1.08,1.08]){
    const bolt=new THREE.Mesh(screwGeo,fastenerMat);bolt.rotation.z=Math.PI/2;bolt.position.set(side*.642,.505,z);group.add(bolt);
    P(.125,.185,.18,anodized,side*.57,.476,z,'rollerBearingBlock');
@@ -125,8 +130,19 @@ function makeBelt(f,a,segment,freePiece=null){
   }
   P(.07,.24,.24,brushedFrame,.95,.43,1.02,'motorEndCover');
   P(.095,.13,.16,anodized,.79,.61,1.02,'terminalJunctionBox');
+  P(.085,.30,.28,safetyYellow,-.68,.43,1.02,'driveSafetyGuard');
+  P(.10,.18,.24,anodized,-.66,.48,-.86,'conveyorControlBox');
+  P(.012,.045,.045,greenStatus,-.717,.52,-.91,'conveyorRunningIndicator');
+  P(.025,.025,1.83,beltRubber,-.645,.37,.10,'conveyorPowerConduit');
  }
- if(direction){
+ if(freePiece?.junctionMode){
+  P(2.62,.18,2.62,anodized,0,.49,0,'sortingJunctionChassis');
+  P(2.59,.05,2.59,beltRubber,0,.61,0,'sortingJunctionDeck');
+  const disk=new THREE.Mesh(new THREE.CylinderGeometry(.52,.52,.028,32),fastenerMat);disk.name='sortingJunctionTurntable';disk.position.y=.65;group.add(disk);
+  for(const side of [-1,1])for(const z of [-1.15,1.15])P(.20,.22,.20,safetyYellow,side*1.18,.68,z,'sortingJunctionGuard');
+  for(const side of [-1,1])for(let k=0;k<3;k++){const roll=new THREE.Mesh(rollerGeo,fastenerMat);roll.rotation.x=Math.PI/2;roll.scale.y=.65;roll.position.set(side*(.68+k*.25),.56,0);group.add(roll);}
+  P(.16,.09,.18,greenStatus,-1.19,.82,1.18,'sortingJunctionStatus');
+ }else if(direction){
   const turnTable=new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,.026,24),brushedFrame);turnTable.position.set(0,.622,-1.16);group.add(turnTable);
   const turnInset=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,.028,24),beltRubber);turnInset.position.set(0,.642,-1.16);group.add(turnInset);
  }
@@ -134,15 +150,18 @@ function makeBelt(f,a,segment,freePiece=null){
  for(let slot=0;slot<3;slot++){
   const crate=P(.59,.37,.48,beltCardboard,0,.88,.78-slot*.78,'conveyorInventoryCarton');crate.visible=false;
   beltPart(.056,.382,.49,beltStripe,crate,0,0,.03,'cartonPackingTape');
+  if(freePiece&&(direction%2===1||freePiece.junctionMode)){if(direction%2===1)crate.scale.z=1/MAP_WIDTH_MULTIPLIER;else crate.scale.x=1/MAP_WIDTH_MULTIPLIER;}
   getBeltCrates().push({crate,segment,aisle:a,slot,freeId:freePiece?.id||null});
  }
  return group;
 }
 // Physical, elevated transfer lifts for imported links whose old aisle-to-
 // aisle connection crossed solid shelving. No new equipment charge.
+let activeBridgeCargo=[];
 function makeTransferBridges(){
+ activeBridgeCargo=[];
  const byId=new Map(s.freeBelts.map(b=>[b.id,b])),group=new THREE.Group();group.name='migratedConveyorTransferSystem';group.userData.proportionFixed=true;getWorld().add(group);
- const steel=equipmentMaterial('#a6b0b0',.45,.36),panel=equipmentMaterial('#728482',.30,.45),amber=new THREE.MeshBasicMaterial({color:'#efc781'});
+ const steel=equipmentMaterial('#9ca9b4',.45,.36),panel=equipmentMaterial('#3d4b56',.30,.45),amber=new THREE.MeshBasicMaterial({color:'#efc781'});
  const beams=new Set(),lifts=new Set(),top=16.45;
  function piece(name,w,h,d,x,y,z,mat,rotation=0){const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);mesh.name=name;mesh.position.set(x,y,z);mesh.rotation.y=rotation;group.add(mesh);return mesh;}
  function lift(b){
@@ -156,13 +175,37 @@ function makeTransferBridges(){
   const k=[x1+':'+z1,x2+':'+z2].sort().join('|');if(beams.has(k))return;beams.add(k);
   const midX=(x1+x2)/2,midZ=(z1+z2)/2,rotation=Math.atan2(x2-x1,z2-z1);
   piece('overheadConveyorTransfer',.78,.34,length+.12,midX,top,midZ,panel,rotation);
-  piece('overheadConveyorGuard',.82,.08,length+.12,midX,top+.21,midZ,steel,rotation);
+  const sx=Math.cos(rotation)*.39,sz=-Math.sin(rotation)*.39;
+  for(const side of [-1,1])piece('overheadConveyorGuard',.055,.34,length+.12,midX+side*sx,top+.27,midZ+side*sz,safetyYellow,rotation);
+  piece('overheadConveyorDeck',.72,.06,length+.12,midX,top+.20,midZ,beltRubber,rotation);
  }
  for(const b of s.freeBelts){
   const dest=byId.get(b.routeTo);if(!dest||dest.floor!==b.floor||b.floor!==s.floor||!isTransferBridge(b,dest))continue;
   lift(b);lift(dest);span(b.x,b.z,dest.x,b.z);span(dest.x,b.z,dest.x,dest.z);
+  const cargo=new THREE.Group();cargo.name='realElevatedTransferCargo';cargo.scale.x=1/MAP_WIDTH_MULTIPLIER;cargo.visible=false;group.add(cargo);
+  const box=round(.59,.37,.48,beltCardboard,cargo);box.position.y=0;
+  const tape=round(.056,.382,.49,beltStripe,cargo);tape.position.y=0;
+  activeBridgeCargo.push({from:b,to:dest,cargo});
  }
  return group;
+}
+// Route progress is authoritative in rules.mjs. The displayed carton is the
+// same source carton, not a second inventory item. It rises, traverses the
+// elevated L-shaped path and descends before the actual transfer completes.
+function syncTransferBridges(){
+ for(const {from,to,cargo} of activeBridgeCargo){
+  cargo.visible=from.items>0&&from.routeTo===to.id&&from.routeProgress>0;
+  if(!cargo.visible)continue;
+  const period=BELT_MOVE_SECONDS/(1+(s.levels.beltMotor||0)*.12);
+  const progress=Math.max(0,Math.min(1,(from.routeProgress+(to.items<BELT_CAPACITY?s.beltFlowTimer/period:0))/bridgeTravelTicks(from,to)));
+  const lift=16.85-.88,dx=Math.abs(to.x-from.x),dz=Math.abs(to.z-from.z),total=lift*2+dx+dz;
+  let d=progress*total,x=from.x,z=from.z,y=.88;
+  if(d<=lift)y+=d;
+  else if((d-=lift)<=dx){y=16.85;x=from.x+Math.sign(to.x-from.x)*d;}
+  else if((d-=dx)<=dz){y=16.85;x=to.x;z=from.z+Math.sign(to.z-from.z)*d;}
+  else{d-=dz;y=16.85-Math.min(lift,d);x=to.x;z=to.z;}
+  cargo.position.set(x,y,z);
+ }
 }
 function makeReceivingSystem(){
  // Receiving equipment stays at the rear inventory bay only. No permanent
@@ -385,5 +428,5 @@ function makeLadder(){
  }
  return group;
 }
-return {makeBelt,makeTransferBridges,makeReceivingSystem,makeCart,makeLadder,makePalletJack,makeClaws,makeStockPiles};
+return {makeBelt,makeTransferBridges,syncTransferBridges,makeReceivingSystem,makeCart,makeLadder,makePalletJack,makeClaws,makeStockPiles};
 }

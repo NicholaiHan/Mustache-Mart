@@ -1,7 +1,7 @@
 name: Mega floor browser QA
 on:
   push:
-    branches: [mega-floor-core]
+    branches: [mega-floor-core, visual-overhaul-v2]
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,6 +17,7 @@ jobs:
       - run: npm install --prefix .qa playwright@1.51.1
       - run: .qa/node_modules/.bin/playwright install --with-deps chromium
       - run: node tests/mega-routing.qa.mjs
+      - run: node tests/visual-v2.qa.mjs
       - run: node tests/mega-browser.qa.cjs
       - uses: actions/upload-artifact@v4
         if: always()

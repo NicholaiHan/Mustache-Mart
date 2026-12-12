@@ -1,8 +1,20 @@
 {
-  "version": "2026.12.12-mega.2",
-  "name": "Single-floor superstore with migrated conveyor networks",
+  "version": "2026.12.12-visual.2",
+  "name": "Mega store visual direction V2 — experimental",
   "build_date": "2026-12-12",
   "includes": [
+    "Warm light concrete walls contrasted with dark charcoal shelving, slate steel decks and brushed metal price rails",
+    "Exposed roof trusses, suspended neutral-white fixtures, polished cool-gray floor",
+    "Original Mustache Mart packaging designs, revised can, bottle and carton geometry",
+    "Organic cartoon crab with improved shell contours, material shading and animated pincer fingers",
+    "Existing stocker robot silhouette with white digital face, articulated arms, grippers and vents",
+    "Dark modular factory conveyors with yellow guards and visible elevated cargo transfer motion",
+    "Optional J-key round-robin sorting junctions with capacity-aware routing, save persistence and collision checks",
+    "Brushed stainless-steel door frames and express stations, distance-aware rack detail",
+    "No changes to store capacity or crab unlock threshold; original saves remain protected",
+    "Procedural Three.js implementation of selected art direction, not Blender-authored GLB models"
+  ],
+  "previousChanges": [
     "One continuous 30-aisle, 150-bay store retaining exactly 144,000 stock positions",
     "Crab unlocks at 67,200 stocked products; one raid clock and equivalent 28,800-product coin milestone",
     "Taller racks, ladders and platforms; six same-level express stations",
@@ -13,9 +25,7 @@
     "Automatic V3/V4 migration with isolated V5 save keys; original saves remain untouched",
     "Preserve existing conveyor network links, paid equipment, cargo and warehouse-fed claw service",
     "Adjacent segments use normal conveyor transfers; nonadjacent imported links use timed elevated transfer bridges",
-    "30 conveyor-routing regression scenarios including cross-aisle links, save/reload, cargo conservation and manual edits"
-  ],
-  "previousChanges": [
+    "30 conveyor-routing regression scenarios including cross-aisle links, save/reload, cargo conservation and manual edits",
     "Each robot enters a working aisle with at least ten inches (0.254m) clear air between its collision body and the next; 70-unit dispatch distributes across ten aisles, preserving individual assignments",
     "Legacy pileups are unstacked before their first movement frame; new 3-lane berths and reload separation both preserve ten-inch body clearance",
     "Real FIFO supply queues use persistent tickets per source, independently for the receiving dock, each live boxed crate pallet, belt, free belt and loose-stock pile",

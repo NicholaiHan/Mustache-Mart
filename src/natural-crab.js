@@ -7,12 +7,12 @@ export function createNaturalCrab({getWorld,tamed=false}){
  const root=new THREE.Group();
  root.name='megaRobotCrab'; // Retained historic scene identifier for dev QA.
  getWorld().add(root);
- const shell=new THREE.MeshStandardMaterial({color:'#a65a43',roughness:.62,metalness:0,flatShading:false});
- const rusty=new THREE.MeshStandardMaterial({color:'#793e31',roughness:.74,metalness:0});
- const warm=new THREE.MeshStandardMaterial({color:'#bb7953',roughness:.68,metalness:0});
- const pale=new THREE.MeshStandardMaterial({color:'#d6b28c',roughness:.77,metalness:0});
- const underside=new THREE.MeshStandardMaterial({color:'#d0a58a',roughness:.9,metalness:0});
- const joints=new THREE.MeshStandardMaterial({color:'#63372d',roughness:.88,metalness:0});
+ const shell=new THREE.MeshPhysicalMaterial({color:'#b75031',roughness:.37,metalness:0,clearcoat:.22,clearcoatRoughness:.41,flatShading:false});
+ const rusty=new THREE.MeshStandardMaterial({color:'#91472d',roughness:.47,metalness:0});
+ const warm=new THREE.MeshStandardMaterial({color:'#cb7947',roughness:.43,metalness:0});
+ const pale=new THREE.MeshStandardMaterial({color:'#e4b583',roughness:.55,metalness:0});
+ const underside=new THREE.MeshStandardMaterial({color:'#e0b899',roughness:.70,metalness:0});
+ const joints=new THREE.MeshStandardMaterial({color:'#753b2b',roughness:.66,metalness:0});
  const ebony=new THREE.MeshStandardMaterial({color:'#191a14',roughness:.24,metalness:0});
  const glint=new THREE.MeshStandardMaterial({color:'#f5dfbd',roughness:.39,metalness:0});
  // Deterministic organic cuticle microtexture: pores, shallow growth lines,
@@ -65,11 +65,11 @@ export function createNaturalCrab({getWorld,tamed=false}){
  // Shared vertices and intermediate contour rings create a gently domed,
  // broad crab carapace with smooth normals instead of triangular facets.
  const perimeter=new THREE.CatmullRomCurve3(outline.map(([x,z])=>new THREE.Vector3(x,0,z)),true,'centripetal');
- const count=64,positions=[0,4.32,.02],colors=[] ,indices=[];
- const base=new THREE.Color('#a65a43');
+ const count=112,positions=[0,4.32,.02],colors=[] ,indices=[];
+ const base=new THREE.Color('#b75031');
  const tint=(x,y,z)=>{const m=.91+.08*Math.sin(x*1.8+z*2.1)+.045*Math.sin(z*5.7-x*4.2);const v=base.clone().lerp(new THREE.Color('#c4875f'),Math.max(0,(y-3.75)*.43)).multiplyScalar(m*(.78+.22*(y-3.17)/1.15));colors.push(v.r,v.g,v.b);};
  tint(0,4.32,.02);
- const rings=[[.24,4.30],[.52,4.23],[.78,4.10],[.94,3.98],[1,3.86],[.99,3.59],[.96,3.39],[.72,3.23]];
+ const rings=[[.16,4.33],[.32,4.31],[.49,4.27],[.64,4.20],[.78,4.13],[.88,4.06],[.94,3.98],[1,3.86],[.99,3.59],[.96,3.39],[.72,3.23]];
  for(const [scale,y] of rings)for(let n=0;n<count;n++){
   const p=perimeter.getPoint(n/count),x=p.x*scale,z=p.z*scale;
   positions.push(x,y-.035*Math.abs(z),z);tint(x,y,z);
@@ -104,8 +104,8 @@ export function createNaturalCrab({getWorld,tamed=false}){
   const eye=new THREE.Group();eye.name='crabEyeStalk';root.add(eye);
   eye.position.set(side*1.43,3.65,-1.48);
   branch(eye,'eyestalk',warm,[0,0,0],[side*.09,.52,-.18],.12,.15);
-  ellipsoid(eye,'eyebulb',shell,side*.09,.53,-.23,.29,.23,.29);
-  ellipsoid(eye,'livingEye',ebony,side*.09,.54,-.46,.22,.19,.12);
+  ellipsoid(eye,'eyebulb',warm,side*.09,.53,-.23,.34,.30,.31);
+  ellipsoid(eye,'livingEye',ebony,side*.09,.55,-.48,.26,.235,.135);
   ellipsoid(eye,'eyeReflection',glint,side*.16,.63,-.54,.063,.048,.019);
  }
  // Six flexible mouthparts around the mandibles.
@@ -146,7 +146,7 @@ export function createNaturalCrab({getWorld,tamed=false}){
   const palm=ellipsoid(arm,'clawPalm',shell,side*1.45,-.15,-.95,1.08,.64,.89);palm.rotation.y=side*.28;palm.rotation.z=side*.10;
   // Two independently curving cuticle fingers taper toward pointed ends.
   for(const sign of [-1,1]){
-   const grip=new THREE.Group();grip.name='crabOrganicPincerFinger';
+   const grip=new THREE.Group();grip.name='crabOrganicPincerFinger';grip.userData.pincerSign=sign;
    grip.position.set(side*1.93,-.15+sign*.25,-1.34);arm.add(grip);
    const b=[side*.33,sign*.28,-.40],c=[side*.48,sign*.21,-.98];
    branch(grip,'curvingClawFinger',sign===1?shell:pale,[0,0,0],b,.34,.25);
