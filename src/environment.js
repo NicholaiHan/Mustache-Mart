@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {polishedTileTexture,matteWallTexture,productTexture,cartonTexture} from './textures.js';
 import {addPackedCarton,addInventoryPallet,cartonMaterials} from './carton-model.js';
 import {AISLES,BAYS,TIERS,SLOTS,CELLS_PER_FLOOR,DOCK,WAREHOUSE_CRATE_SOURCES,WAREHOUSE_STORAGE_LAYOUT,MAP_WIDTH_MULTIPLIER,aisleX,bayZ,decode,floorLabel} from './rules.mjs';
-import {MEGA,REAR_SHIFT,REAR_WALK,LAST_BAY} from './mega-layout.mjs';
+import {MEGA,REAR_SHIFT,REAR_WALK,LAST_BAY,EXPRESS_STATIONS} from './mega-layout.mjs';
 import {PAYROLL_LAYOUT as PAY} from './collision.mjs';
 // Architecture, walls, supermarket service counters, shelves, products.
 // The factory owns shelf rendering buffers so other systems never modify them directly.
@@ -601,39 +601,32 @@ function buildService(){
  mikeModel=makeMike(1.5,-10.48);
  // Refined flush stainless passenger lift with inset double-door leaves,
  // floor indicator, recessed frame, side control station and detailed seams.
- const brushed=new THREE.MeshStandardMaterial({color:'#b5c0c1',metalness:.79,roughness:.29});
- const bronze=new THREE.MeshStandardMaterial({color:'#c8ad78',metalness:.62,roughness:.35});
- const frame=round(5.52,6.7,.24,brushed);frame.position.set(23,3.35,-11.45);
- const well=round(4.95,6.18,.19,'#263539');well.position.set(23,3.25,-11.25);
- for(const sign of [-1,1]){
-  const leaf=round(2.37,5.84,.14,brushed);leaf.position.set(23+sign*1.18,3.16,-11.085);
-  for(const x of [23+sign*.2,23+sign*2.15]){
-   const bevel=round(.043,5.79,.035,'#707e80');bevel.position.set(x,3.16,-10.99);
+ // Six identical same-storey express stations. Door frames, inset brushed
+ // metal leaves and call controls are grouped so they cannot stretch apart.
+ const brushed=new THREE.MeshStandardMaterial({color:'#c1c9c9',metalness:.68,roughness:.30});
+ const dark=new THREE.MeshStandardMaterial({color:'#354144',metalness:.22,roughness:.48});
+ const pale=new THREE.MeshStandardMaterial({color:'#dfe3df',metalness:.28,roughness:.41});
+ const brass=new THREE.MeshStandardMaterial({color:'#c2a36d',metalness:.48,roughness:.36});
+ for(const station of EXPRESS_STATIONS){
+  const root=new THREE.Group();root.name='expressStation';root.userData={station:station.id,keepProportion:true};
+  root.position.set(station.x,0,station.z);root.rotation.y=station.angle;add(root);
+  const R=(w,h,d,mat,x,y,z)=>{const m=round(w,h,d,mat,root);m.position.set(x,y,z);return m;};
+  R(5.52,6.70,.24,brushed,0,3.35,0);R(4.95,6.18,.18,dark,0,3.25,.20);
+  for(const side of [-1,1]){
+   R(2.37,5.84,.14,brushed,side*1.18,3.16,.365);
+   R(1.77,4.91,.045,pale,side*1.19,3.24,.476);
+   for(const x of [side*.20,side*2.15])R(.043,5.79,.035,dark,x,3.16,.48);
+   R(1.53,.037,.04,brass,side*1.19,.72,.51);
+   R(.17,6.43,.31,brushed,side*2.55,3.27,.34);
+   R(.035,6.12,.06,dark,side*2.44,3.18,.52);
   }
-  const inset=round(1.77,4.91,.045,'#d3d7d4');inset.position.set(23+sign*1.19,3.24,-10.974);
-  const engraving=round(1.53,.037,.04,bronze);engraving.position.set(23+sign*1.19,.72,-10.942);
-  for(const y of [1.12,5.38]){
-   const accent=round(2.29,.035,.04,'#76878b');accent.position.set(23+sign*1.18,y,-10.96);
-  }
- }
- const centerGap=round(.055,5.9,.06,'#273b41');centerGap.position.set(23,3.17,-10.923);
- const header=round(5.83,.45,.39,'#35494a');header.position.set(23,6.82,-11.4);
- const floorDisplay=round(1.02,.34,.055,'#152629');floorDisplay.position.set(23,6.8,-11.166);
- const displayText=textLabel(floorLabel(s.floor)+'   ↑',.87,.21,'#183a36','#95e5c0',29,'interior');
- displayText.position.set(23,6.8,-11.126);add(displayText);
- const title=textLabel('PASSENGER ELEVATOR  /  F01–F15',5.2,.53,'#394d4e','#f3f5ed',34,'interior');
- title.position.set(23,7.37,-11.035);add(title);
- const threshold=round(5.28,.09,.62,'#899899');threshold.position.set(23,.06,-10.82);
- for(const sign of [-1,1]){
-   const jamb=round(.17,6.43,.31,brushed);jamb.position.set(23+sign*2.55,3.27,-11.11);
-   const seal=round(.035,6.12,.06,'#323f40');seal.position.set(23+sign*2.44,3.18,-10.926);
- }
- const callPanel=round(.44,1.05,.13,'#4c6063');callPanel.position.set(26.1,2.08,-11.04);
- const callScreen=round(.32,.26,.04,new THREE.MeshBasicMaterial({color:'#a1e6c1'}));
- callScreen.position.set(26.1,2.33,-10.965);
- for(const y of [1.85,2.01]){
-  const button=new THREE.Mesh(new THREE.CylinderGeometry(.066,.066,.039,14),brushed);
-  button.rotation.x=Math.PI/2;button.position.set(26.1,y,-10.942);add(button);
+  R(.055,5.9,.06,dark,0,3.17,.53);R(5.83,.45,.39,dark,0,6.82,.05);
+  R(5.28,.09,.62,brushed,0,.06,.63);
+  const display=textLabel('LEVEL 01  /  EXPRESS',3.9,.30,'#203738','#b1e8cb',30,'interior');
+  display.position.set(0,6.82,.265);root.add(display);
+  const title=textLabel(station.label,5.2,.53,'#394d4e','#f3f5ed',34,'interior');title.position.set(0,7.37,.37);root.add(title);
+  R(.44,1.05,.13,dark,3.1,2.08,.36);R(.32,.26,.04,new THREE.MeshBasicMaterial({color:'#a1e6c1'}),3.1,2.33,.435);
+  for(const y of [1.85,2.01]){const button=new THREE.Mesh(new THREE.CylinderGeometry(.066,.066,.039,16),brushed);button.rotation.x=Math.PI/2;button.position.set(3.1,y,.46);root.add(button);}
  }
  const receivingRack=round(.65,4.25,5.0,'#86918e');
  receivingRack.name='rightSideInventoryDivider';
