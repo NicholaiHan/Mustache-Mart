@@ -4,13 +4,16 @@ export function createRendering({getWorld,scene,toon}){
 function add(mesh,parent=getWorld()){parent.add(mesh);return mesh;}
 function cube(w,h,d,c,parent=getWorld()){return add(new THREE.Mesh(new THREE.BoxGeometry(w,h,d),typeof c==='string'||typeof c==='number'?toon(c):c),parent);}
 function roundedGeo(w,h,d,r=.09){
+ // Bevels stay inside the authored dimensions, even on thin panels and trim.
+ const bevel=Math.min(.025,w*.20,h*.20,d*.20);
+ w=Math.max(.001,w-2*bevel);h=Math.max(.001,h-2*bevel);d=Math.max(.001,d-2*bevel);
  const shape=new THREE.Shape(),rad=Math.min(r,w/2,h/2);
  shape.moveTo(-w/2+rad,-h/2);
  shape.lineTo(w/2-rad,-h/2);shape.quadraticCurveTo(w/2,-h/2,w/2,-h/2+rad);
  shape.lineTo(w/2,h/2-rad);shape.quadraticCurveTo(w/2,h/2,w/2-rad,h/2);
  shape.lineTo(-w/2+rad,h/2);shape.quadraticCurveTo(-w/2,h/2,-w/2,h/2-rad);
  shape.lineTo(-w/2,-h/2+rad);shape.quadraticCurveTo(-w/2,-h/2,-w/2+rad,-h/2);
- const g=new THREE.ExtrudeGeometry(shape,{depth:d,bevelEnabled:true,bevelThickness:.025,bevelSize:.025,bevelSegments:2,curveSegments:4});
+ const g=new THREE.ExtrudeGeometry(shape,{depth:d,bevelEnabled:true,bevelThickness:bevel,bevelSize:bevel,bevelSegments:2,curveSegments:3});
  g.translate(0,0,-d/2);return g;
 }
 function round(w,h,d,mat,parent=getWorld()){return add(new THREE.Mesh(roundedGeo(w,h,d),typeof mat==='string'||typeof mat==='number'?toon(mat):mat),parent);}
