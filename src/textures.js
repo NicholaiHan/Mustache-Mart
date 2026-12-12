@@ -58,8 +58,10 @@ export function productTexture(type){
  const d=defs[type%defs.length];
  const [c,ctx]=canvas(512,512);
  ctx.fillStyle=d.bg;ctx.fillRect(0,0,512,512);
+ const surface=ctx.createLinearGradient(0,0,512,0);surface.addColorStop(0,'rgba(28,27,23,.10)');surface.addColorStop(.22,'rgba(255,255,255,.10)');surface.addColorStop(.60,'rgba(255,255,255,0)');surface.addColorStop(1,'rgba(22,28,28,.10)');ctx.fillStyle=surface;ctx.fillRect(0,0,512,512);
  ctx.fillStyle=d.side;ctx.fillRect(0,0,512,115);ctx.fillRect(0,420,512,92);
  ctx.fillStyle='rgba(250,248,232,.94)';ctx.fillRect(0,134,512,274);
+ ctx.fillStyle='rgba(50,60,55,.12)';ctx.fillRect(14,140,484,2);ctx.fillRect(14,398,484,2);
  ctx.fillStyle='#334344';ctx.textAlign='center';
  ctx.font='700 29px system-ui';ctx.fillText('M U S T A C H E   M A R T',256,172);
  ctx.font='900 52px system-ui';ctx.fillText(d.name,256,257,470);
@@ -67,6 +69,8 @@ export function productTexture(type){
  ctx.strokeStyle='#aab2a8';ctx.lineWidth=3;
  ctx.beginPath();ctx.moveTo(75,335);ctx.lineTo(437,335);ctx.stroke();
  ctx.font='600 19px system-ui';ctx.fillText('STOCKED WITH CARE  •  MM',256,373);
+ ctx.font='600 13px system-ui';ctx.fillText('QUALITY CHECKED  /  LOT  01  /  STORE FRESH',256,391);
+ noise(ctx,512,512,1800,37+type);
  for(let j=0;j<31;j++){
   ctx.fillStyle=j%4===0?'#e1ded0':'#293a3c';
   ctx.fillRect(125+j*8,444,3+((j*7)%3),38);
