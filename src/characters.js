@@ -150,12 +150,14 @@ function wreckedBotAppearance(robot){
 function botAppearance(r){
  if(r.wrecked)return wreckedBotAppearance(r);
  const b=new THREE.Group();getWorld().add(b);
- const shell=equipmentMaterial('#e0e1db',.16,.37);
- const trim=equipmentMaterial('#677476',.35,.38);
- const black=equipmentMaterial('#252c31',.05,.45);
- const orange=equipmentMaterial('#c57d3c',.18,.4);
+ const shell=equipmentMaterial('#e8e8e1',.08,.40);
+ const trim=equipmentMaterial('#828c8e',.28,.36);
+ const black=equipmentMaterial('#292e31',.04,.38);
+ const orange=equipmentMaterial('#cf8b46',.15,.43);
  const frame=round(.95,.36,.98,black,b);frame.position.y=.43;
  const body=round(.86,.75,.88,shell,b);body.position.y=.88;
+ // Shallow inset casing seam, following the existing body silhouette.
+ const seam=round(.79,.035,.81,trim,b);seam.position.y=.66;
  const shoulder=round(.79,.15,.78,trim,b);shoulder.position.y=1.27;
  const head=round(.69,.51,.65,shell,b);head.position.y=1.57;
  const visor=round(.59,.29,.07,black,b);visor.position.set(0,1.59,-.34);
