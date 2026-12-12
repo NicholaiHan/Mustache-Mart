@@ -128,7 +128,7 @@ export function loadState(text){
   s.beltStock[floor][aisle]=s.beltItems[floor][aisle].reduce((sum,v)=>sum+v,0);
  }
  // New flexible floor conveyors are additive: old aisle conveyors remain intact.
- if(Array.isArray(d.freeBelts))s.freeBelts=d.freeBelts.slice(0,FREE_BELT_LIMIT).filter(b=>Number.isFinite(b?.x)&&Number.isFinite(b?.z)).map((b,i)=>({id:limit(b.id,1000000)||i+1,floor:limit(b.floor,FLOORS-1),x:Math.round(b.x/2.65)*2.65,z:Math.round(b.z/2.65)*2.65,dir:limit(b.dir,3),items:limit(b.items,BELT_CAPACITY),paid:limit(b.paid,100000),...(Number.isInteger(b.routeTo)?{routeTo:limit(b.routeTo,1000000),routeProgress:Math.max(0,Math.min(10000,Number(b.routeProgress)||0))}:{})}));
+ if(Array.isArray(d.freeBelts))s.freeBelts=d.freeBelts.slice(0,FREE_BELT_LIMIT).filter(b=>Number.isFinite(b?.x)&&Number.isFinite(b?.z)).map((b,i)=>({id:limit(b.id,1000000)||i+1,floor:limit(b.floor,FLOORS-1),x:Math.round(b.x/2.65)*2.65,z:Math.round(b.z/2.65)*2.65,dir:limit(b.dir,3),items:limit(b.items,BELT_CAPACITY),paid:limit(b.paid,100000),...(b.junctionMode===true?{junctionMode:true,junctionCursor:limit(b.junctionCursor,2)}:{}),...(Number.isInteger(b.routeTo)?{routeTo:limit(b.routeTo,1000000),routeProgress:Math.max(0,Math.min(10000,Number(b.routeProgress)||0))}:{})}));
  s.freeBeltNextId=Math.max(limit(d.freeBeltNextId,1000000)||1,...s.freeBelts.map(b=>b.id+1));
  s.beltFlowTimer=Number.isFinite(d.beltFlowTimer)?
     Math.max(0,Math.min(BELT_MOVE_SECONDS,Number(d.beltFlowTimer))):0;
@@ -331,7 +331,7 @@ export function placeFreeBelt(s,f,x,z,dir=0,canPlace=null){
 }
 export function turnFreeBelt(s,id){
  const b=s.freeBelts.find(p=>p.id===id);if(!b)return -1;
- b.dir=(b.dir+1)%4;delete b.routeTo;delete b.routeProgress;return b.dir;
+ b.dir=(b.dir+1)%4;delete b.routeTo;delete b.routeProgress;if(b.junctionMode)b.junctionCursor=0;return b.dir;
 }
 export function takeFreeBelt(s,id){
  const b=s.freeBelts.find(p=>p.id===id);
@@ -353,7 +353,26 @@ export function deployFreeClaw(s,id){
  const claw={id:s.clawNextId++,floor:belt.floor,aisle:Math.max(0,Math.min(AISLES-1,Math.round((belt.x-8)/10))),bay:0,x:belt.x+1.1,z:belt.z+1.1,freeBeltId:id,paid,timer:0};
  s.claws.push(claw);return claw;
 }
+function junctionOutlets(s,b,lookup=(f,x,z)=>freeBeltAt(s,f,x,z)){
+ const outlets=[];
+ for(const d of [b.dir,(b.dir+3)%4,(b.dir+1)%4]){const [dx,dz]=FREE_BELT_VECTORS[d],dest=lookup(b.floor,b.x+dx*FREE_BELT_PITCH,b.z+dz*FREE_BELT_PITCH);if(dest&&dest.id!==b.id&&dest.dir!==(d+2)%4)outlets.push(dest);}
+ return outlets;
+}
+export function toggleFreeBeltJunction(s,id){
+ const b=s.freeBelts.find(p=>p.id===id);if(!b)return null;
+ if(b.junctionMode){delete b.junctionMode;delete b.junctionCursor;return false;}
+ const explicit=Number.isInteger(b.routeTo)&&b.routeTo>0?s.freeBelts.find(o=>o.id===b.routeTo):null;
+ if(isTransferBridge(b,explicit)||junctionOutlets(s,b).length<2)return null;
+ b.junctionMode=true;b.junctionCursor=0;return true;
+}
+function chooseJunction(s,b,lookup,reserved=new Map()){
+ const outlets=junctionOutlets(s,b,lookup);if(!outlets.length)return null;
+ const start=(b.junctionCursor||0)%outlets.length;
+ for(let i=0;i<outlets.length;i++){const index=(start+i)%outlets.length,to=outlets[index];if(to.items+(reserved.get(to.id)||0)<BELT_CAPACITY)return {to,cursor:(index+1)%outlets.length};}
+ return {to:outlets[start],cursor:start};
+}
 export function nextFreeBelt(s,b){
+ if(b.junctionMode)return chooseJunction(s,b)?.to||null;
  if(Number.isInteger(b.routeTo))return b.routeTo>0?s.freeBelts.find(o=>o.id===b.routeTo&&o.floor===b.floor&&o!==b)||null:null;
  const [dx,dz]=FREE_BELT_VECTORS[b.dir];
  return freeBeltAt(s,b.floor,b.x+dx*FREE_BELT_PITCH,b.z+dz*FREE_BELT_PITCH);
@@ -370,15 +389,16 @@ function moveFreeBeltsOneStep(s,onTransfer=null){
  for(const b of s.freeBelts){
   if(b.items<=0){if(b.routeProgress)b.routeProgress=0;continue;}
   const [dx,dz]=FREE_BELT_VECTORS[b.dir];
-  const next=Number.isInteger(b.routeTo)?byId.get(b.routeTo):byTile.get(tile(b.floor,b.x+dx*FREE_BELT_PITCH,b.z+dz*FREE_BELT_PITCH));
+  const junction=b.junctionMode?chooseJunction(s,b,(f,x,z)=>byTile.get(tile(f,x,z)),reserved):null;
+  const next=b.junctionMode?junction?.to:Number.isInteger(b.routeTo)?byId.get(b.routeTo):byTile.get(tile(b.floor,b.x+dx*FREE_BELT_PITCH,b.z+dz*FREE_BELT_PITCH));
   if(!next||next.id===b.id||next.floor!==b.floor){if(b.routeProgress)b.routeProgress=0;continue;}
   const qty=reserved.get(next.id)||0;
   if(next.items+qty>=BELT_CAPACITY)continue;
   const ticks=bridgeTravelTicks(b,next);
   if(ticks>1){b.routeProgress=(b.routeProgress||0)+1;if(b.routeProgress<ticks)continue;}
-  reserved.set(next.id,qty+1);moves.push([b,next]);
+  reserved.set(next.id,qty+1);moves.push([b,next,junction?.cursor]);
  }
- for(const [from,to] of moves){from.items--;to.items++;if(from.routeProgress)from.routeProgress=0;
+ for(const [from,to,cursor] of moves){from.items--;to.items++;if(from.routeProgress)from.routeProgress=0;if(Number.isInteger(cursor))from.junctionCursor=cursor;
   if(onTransfer)onTransfer({type:'free',floor:from.floor,fromId:from.id,toId:to.id,bridge:isTransferBridge(from,to)});
  }
  return moves.length;
