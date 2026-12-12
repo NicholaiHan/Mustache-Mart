@@ -763,7 +763,7 @@ export function advanceCrab(s,seconds,developer=false,riddenFloor=-1){
 
 export const remaining=s=>TOTAL_ITEMS-s.stocked;
 export const canOpenStore=s=>s.stocked===TOTAL_ITEMS&&remaining(s)===0;
-export function floorStocked(s,f){if(f!==0)return 0;return s.stocked;/*for(let i=0;i<CELLS_PER_FLOOR;i++)sum+=s.fill[base+i];return sum;*/}
+export function floorStocked(s,f){return f===0?s.stocked:0;}
 export const itemsPerFloor=CELLS_PER_FLOOR*SLOTS;
 // Robot lane routing. Transitions between aisles happen only in the open
 // rear crosswalk, away from high-bay shelves and rear warehouse pallets.
