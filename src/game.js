@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {createRendering} from './rendering.js';
 import {createStudioLighting} from './studio-lighting.js';
+import {convertLegacySave} from './mega-import.mjs';
 import {createEnvironment} from './environment.js';
 import {createCharacters} from './characters.js';
 import {createEquipment} from './equipment.js';
@@ -59,6 +60,14 @@ let lastConfirmedRaw=localStorage.getItem(SAVE_KEY);
 let saveWarning='';
 let lastSavedAt=0;
 if(validSave(ORIGINAL_SAVE_DATA))archiveSave(ORIGINAL_SAVE_DATA,'PRE-UPDATE SAVED PROGRESS');
+let legacyBlockedRaw=null;
+if(!ORIGINAL_SAVE_DATA){
+ const old=bestStartupSave(localStorage.getItem('mustacheMartV4'),localStorage.getItem('mustacheMartV4LatestConfirmed'),[],localStorage.getItem('mustacheMartV3'));
+ if(old.raw){
+  try{ORIGINAL_SAVE_DATA=convertLegacySave(old.raw);ORIGINAL_SAVE_SOURCE='converted original 15-floor save (original retained)';}
+  catch(error){legacyBlockedRaw=old.raw;saveWarning=String(error.message)+' — original save retained; download its backup or import a corrected save.';}
+ }
+}
 let s=loadState(ORIGINAL_SAVE_DATA);
 // Explicit opt-in dev mode: restore at least $1,000,000 in test cash while preserving larger balances.
 const DEV_MODE=location.hash==='#rich'||location.hash==='#dev';
@@ -96,6 +105,7 @@ function showPayReceipt(amount){
 }
 let lastSaveArchiveAt=0;
 function save(){
+ if(legacyBlockedRaw){const label=$('liveSaveStatus');if(label)label.textContent='LEGACY CONVERSION BLOCKED · original save is protected';return false;}
  try{
   const fresh=stampSave(serialize(s));
   const result=guardedSave(localStorage,SAVE_KEY,MIRROR_SAVE_KEY,fresh,lastConfirmedRaw);
@@ -1353,7 +1363,7 @@ function showRecoveryCandidates(){
    if(validSave(current))archiveSave(current,'BEFORE MANUAL RESTORE');
    const candidate=loadState(entry.data);
    // Preserve complete original 15-floor stocking state and purchased skills.
-   s=candidate;if(DEV_MODE)s.money=Math.max(s.money,DEV_CASH_CENTS);
+   legacyBlockedRaw=null;s=candidate;if(DEV_MODE)s.money=Math.max(s.money,DEV_CASH_CENTS);
    lastConfirmedRaw=localStorage.getItem(SAVE_KEY); // User chose this recovery point.
    if(save())location.reload();
   });
@@ -1377,13 +1387,13 @@ $('devEnable').addEventListener('click',()=>{
 });
 $('play').addEventListener('click',resume);
 $('saveNow').addEventListener('click',()=>{if(save()){showSaveOrigin();showRecoveryCandidates();notify('Current progress saved and verified.');}});
-$('reset').addEventListener('click',e=>{e.stopPropagation();if(confirm('Reset the current game? This archives its previous save first. You can restore archived progress using Find saved backups.')){const old=localStorage.getItem(SAVE_KEY);if(validSave(old))archiveSave(old,'BEFORE USER RESET');s=newState();if(DEV_MODE)s.money=DEV_CASH_CENTS;lastConfirmedRaw=localStorage.getItem(SAVE_KEY);if(save())location.reload();}});
+$('reset').addEventListener('click',e=>{e.stopPropagation();if(confirm('Reset the current game? This archives its previous save first. You can restore archived progress using Find saved backups.')){const old=localStorage.getItem(SAVE_KEY);if(validSave(old))archiveSave(old,'BEFORE USER RESET');legacyBlockedRaw=null;s=newState();if(DEV_MODE)s.money=DEV_CASH_CENTS;lastConfirmedRaw=localStorage.getItem(SAVE_KEY);if(save())location.reload();}});
 // Browser localStorage is isolated by host+port. Portable save files provide
 // deliberate, lossless transfer without clearing either browser origin.
 $('saveExport').addEventListener('click',()=>{
  try{
-  if(!save())throw new Error('Save verification failed');
-  const data=localStorage.getItem(SAVE_KEY);
+  if(!legacyBlockedRaw&&!save())throw new Error('Save verification failed');
+  const data=legacyBlockedRaw||localStorage.getItem(SAVE_KEY);
   const url=URL.createObjectURL(new Blob([data],{type:'application/json'}));
   const a=document.createElement('a');
   const stamp=new Date(lastSavedAt).toISOString().replace(/[:.]/g,'-');
@@ -1399,15 +1409,16 @@ $('saveImportFile').addEventListener('change',async e=>{
  try{
   if(file.size>5000000)throw new Error('File is too large for a Mustache Mart save.');
   const raw=await file.text();const data=JSON.parse(raw);
-  if(![5].includes(data?.version)||!Array.isArray(data.fill)||data.fill.length!==36000||!Number.isFinite(data.money))
-   throw new Error('This draft accepts only the new mega-floor V5 save. Old 15-floor backups remain intact; their equipment migration has not been enabled.');
-  const restored=loadState(raw);
+  if(![3,4,5].includes(data?.version)||!Array.isArray(data.fill)||!Number.isFinite(data.money))throw Error('Invalid Mustache Mart backup.');
+  const converted=data.version===5?raw:convertLegacySave(raw);
+  const parsed=JSON.parse(converted);if(parsed.fill.length!==36000||parsed.fill.some(v=>!Number.isInteger(v)||v<0||v>4))throw Error('Invalid shelf inventory.');
+  const restored=loadState(converted);
   if(!confirm('Import this save? It will replace progress on this browser address only. Your backup file and any save on another port will not be deleted.')){status.textContent='Import canceled; progress unchanged.';return;}
   // Keep a recoverable copy of the current working save before importing.
   const active=localStorage.getItem(SAVE_KEY);if(validSave(active))archiveSave(active,'BEFORE FILE IMPORT');
   // Update the live state before reloading, because beforeunload calls save().
   // Otherwise that handler could overwrite the imported backup with old data.
-  s=restored;
+  legacyBlockedRaw=null;s=restored;
   if(DEV_MODE)s.money=Math.max(s.money,DEV_CASH_CENTS);
   lastConfirmedRaw=localStorage.getItem(SAVE_KEY); // Explicitly confirmed import.
   if(!save())throw new Error('Imported game could not be verified in browser storage');
