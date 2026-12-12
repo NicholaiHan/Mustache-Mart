@@ -128,7 +128,7 @@ export function loadState(text){
   s.beltStock[floor][aisle]=s.beltItems[floor][aisle].reduce((sum,v)=>sum+v,0);
  }
  // New flexible floor conveyors are additive: old aisle conveyors remain intact.
- if(Array.isArray(d.freeBelts))s.freeBelts=d.freeBelts.slice(0,1600).filter(b=>Number.isFinite(b?.x)&&Number.isFinite(b?.z)).map((b,i)=>({id:limit(b.id,1000000)||i+1,floor:limit(b.floor,FLOORS-1),x:Math.round(b.x/2.65)*2.65,z:Math.round(b.z/2.65)*2.65,dir:limit(b.dir,3),items:limit(b.items,BELT_CAPACITY),paid:limit(b.paid,100000)}));
+ if(Array.isArray(d.freeBelts))s.freeBelts=d.freeBelts.slice(0,FREE_BELT_LIMIT).filter(b=>Number.isFinite(b?.x)&&Number.isFinite(b?.z)).map((b,i)=>({id:limit(b.id,1000000)||i+1,floor:limit(b.floor,FLOORS-1),x:Math.round(b.x/2.65)*2.65,z:Math.round(b.z/2.65)*2.65,dir:limit(b.dir,3),items:limit(b.items,BELT_CAPACITY),paid:limit(b.paid,100000)}));
  s.freeBeltNextId=Math.max(limit(d.freeBeltNextId,1000000)||1,...s.freeBelts.map(b=>b.id+1));
  s.beltFlowTimer=Number.isFinite(d.beltFlowTimer)?
     Math.max(0,Math.min(BELT_MOVE_SECONDS,Number(d.beltFlowTimer))):0;
@@ -157,7 +157,7 @@ export function loadState(text){
  }));
  s.robotNextId=Math.max(limit(d.robotNextId,1000000)||1,...s.robots.map(r=>r.id+1));
  s.robotQueueNextTicket=Math.max(limit(d.robotQueueNextTicket,1000000000)||1,...s.robots.map(r=>(r.source?.queueTicket||0)+1));
- while(s.robots.length<s.levels.robot)hireRobot(s,250,true);
+ while(s.robots.length<s.levels.robot){if(!hireRobot(s,250,true))break;}
  s.levels.robot=s.robots.length;
  const normalizePlatform=(c,id)=>({id:limit(c?.id,1000000)||id,
   floor:limit(c?.floor,FLOORS-1),aisle:limit(c?.aisle,AISLES-1),
@@ -310,7 +310,7 @@ export function buildBelt(s,f,a,segment){
 // indices. A piece may begin anywhere in open floor space, facing any of the
 // four cardinal directions. Adjacent pieces are connected by their positions,
 // including corners and branches. Existing legacy aisle belts stay unchanged.
-export const FREE_BELT_PITCH=2.65, FREE_BELT_LIMIT=1600;
+export const FREE_BELT_PITCH=2.65, FREE_BELT_LIMIT=6100;
 export const snapFreeCoordinate=v=>Math.round(v/FREE_BELT_PITCH)*FREE_BELT_PITCH;
 export const FREE_BELT_VECTORS=[[0,-1],[1,0],[0,1],[-1,0]];
 export const freeBeltAt=(s,f,x,z)=>(s.freeBelts||[]).find(b=>b.floor===f&&Math.abs(b.x-x)<.05&&Math.abs(b.z-z)<.05)||null;
