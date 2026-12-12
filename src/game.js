@@ -8,7 +8,7 @@ import {createCheckout} from './checkout.js';
 import {restoreObjectProportions} from './visual-proportions.js';
 import {normalizeRobotSpawns} from './robot-traffic.mjs';
 import {renderElevatorDirectory} from './elevator-ui.js';
-import {MEGA,REAR_SHIFT,REAR_WALK,LAST_BAY,crabEligible} from './mega-layout.mjs';
+import {MEGA,REAR_SHIFT,REAR_WALK,LAST_BAY,crabEligible,EXPRESS_STATIONS} from './mega-layout.mjs';
 import {ladderHeight,canStockFromHeight} from './ladder.mjs';
 import {moveWithCollisions,isBlocked,blockedEquipment,PAYROLL_LAYOUT as PAY} from './collision.mjs';
 import {cartonTexture} from './textures.js';
@@ -157,7 +157,7 @@ const placeRay=new THREE.Raycaster(),groundForPlacement=new THREE.Plane(new THRE
 
 const {add,cube,roundedGeo,round,textLabel,clearWorld}=createRendering({getWorld:()=>world,scene,toon});
 const {makeMike,botAppearance,makeMegaCrab}=createCharacters({s,add,round,toon,textLabel,getWorld:()=>world});
-const {buildShell,buildService,buildShelves,drawProduct,getMike}=createEnvironment({
+const {buildShell,buildService,buildShelves,refreshStock,drawProduct,getMike}=createEnvironment({
  s,scene,add,cube,round,roundedGeo,textLabel,toon,dummy,color,goods,pastel,
  FLOOR_W,FLOOR_D,CEILING_Y,RACK_HEIGHT,TIER_Y,makeMike
 });
@@ -166,13 +166,21 @@ const {makeBelt,makeReceivingSystem,makeCart,makeLadder,makePalletJack,makeClaws
 });
 const doors=createDoors({getWorld:()=>world,getFloor:()=>s.floor,round,cube,textLabel});
 const checkout=createCheckout({getWorld:()=>world,getFloor:()=>s.floor,round,textLabel});
+let staticWorld=null;
 function buildWorld(){
  // Saved overlapping robot placements are repaired before meshes spawn.
  normalizeRobotSpawns(s,s.floor);
+ if(world&&staticWorld)world.remove(staticWorld);
  clearWorld(world);
  world=new THREE.Group();world.scale.x=MAP_WIDTH_MULTIPLIER;world.position.x=MAP_WIDTH_CENTER*(1-MAP_WIDTH_MULTIPLIER);scene.add(world);
  currentFloor=s.floor;flyingCartons=[];incomingCartonCounts=new Map();beltCrates=[];feederCrates=[];clawVisual=null;cartMesh=null;cartMeshes=[];ladderMesh=null;palletMesh=null;placedClawMeshes=[];pileMeshes=[];robotModels=new Map();crabModel=null;robotGhost=null;
- buildShell();buildService();buildShelves();doors.build();checkout.build();makeReceivingSystem();
+ // Persistent architectural mesh: purchases and raids rebuild only dynamic equipment.
+ if(!staticWorld){
+  const main=world;staticWorld=new THREE.Group();staticWorld.name='staticSuperstore';world=staticWorld;
+  buildShell();buildService();buildShelves();doors.build();checkout.build();makeReceivingSystem();
+  restoreObjectProportions(staticWorld,MAP_WIDTH_MULTIPLIER);staticWorld.userData.proportionFixed=true;world=main;
+ }else refreshStock();
+ world.add(staticWorld);
  for(let a=0;a<AISLES;a++)for(let segment=0;segment<s.belts[s.floor][a];segment++)makeBelt(s.floor,a,segment);
  for(const b of s.freeBelts)if(b.floor===s.floor)makeBelt(s.floor,Math.max(0,Math.min(AISLES-1,Math.round((b.x-8)/10))),0,b);
  for(const robot of s.robots)if(robot.placed&&robot.floor===s.floor)robotModels.set(robot.id,botAppearance(robot));
@@ -249,6 +257,7 @@ function updateFlyingCartons(now){
 function nearestAisle(){let a=Math.round((V.x-8)/10);return Math.max(0,Math.min(AISLES-1,a));}
 function nearestBay(){return Math.max(0,Math.min(BAYS-1,Math.round((V.z-13)/2.65)));}
 function nearby(x,z,d){return Math.hypot(V.x-x,V.z-z)<d;}
+function nearbyExpress(){return EXPRESS_STATIONS.find(station=>nearby(station.x,station.arrivalZ,4.5))||null;}
 function cellToStock(){
  const a=nearestAisle(),bay=nearestBay();
  if(Math.abs(V.x-aisleX(a))>2.7||Math.abs(V.z-bayZ(bay))>1.75)return -1;
@@ -354,7 +363,7 @@ function act(source='keyboard'){
   return;
  }
  if(nearby(PAY.x,PAY.customerZ,PAY.interactionRadius)){const paid=payOut(s);if(paid)showPayReceipt(paid);else notify('Your payroll balance is currently $0.00. Stock more products to earn wages.');save();return;}
- if(nearby(23,-9,4.4)){openElevator();return;}
+ if(nearbyExpress()){openElevator();return;}
  if(V.carry<capacity(s)&&nearestWarehouseCrate(V.x,V.z,2.75)){
   V.carry++;notify('Picked up boxed inventory from the warehouse supply crates.');return;
  }
@@ -867,17 +876,15 @@ function renderShop(){
  }
 }
 function openElevator(){
- if(!nearby(23,-9,4.5)){notify('Use the elevator near the front of the store.');return;}
+ const station=nearbyExpress();if(!station){notify('Use one of the six marked express stations along the front and rear crosswalks.');return;}
+ if(s.cart.mounted||s.pallet.driving||crabRiding||climbingLadderId!==null){notify('Dismount before using express transport.');return;}
  show('elevator');
- renderElevatorDirectory({
-  panel:$('elevator'),state:s,floorCount:FLOORS,itemsPerFloor,totalItems:TOTAL_ITEMS,floorStocked,
-  onChoose:f=>{
-   crabRiding=false;s.floor=f;V.x=23;V.z=-5;V.y=V.vy=0;V.carry=0;
-   buildWorld();save();
-   notify('Lift arrived at '+floorLabel(f)+' · '+itemsPerFloor.toLocaleString()+' pieces per floor.');
-   resume();
-  }
- });
+ renderElevatorDirectory({panel:$('elevator'),state:s,currentStation:station,totalItems:TOTAL_ITEMS,onChoose:destination=>{
+   if(isBlocked(destination.x,destination.arrivalZ,s.floor)||blockedEquipment(s,destination.x,destination.arrivalZ)){notify('Arrival point is obstructed. Choose another station.');return;}
+   V.x=destination.x;V.z=destination.arrivalZ;V.y=V.vy=0;V.yaw=destination.angle===0?Math.PI:0;
+   // Same-level travel preserves all carried inventory.
+   save();notify('Express transport arrived at '+destination.label);resume();
+ }});
 }
 function placeLadder(){
  if(!s.ladderInventory.length){notify('Buy a portable ladder from Mike first.');return;}
@@ -948,7 +955,7 @@ function updatePrompt(){
  else if(nearby(DOCK.x,DOCK.z,5.0))msg='RECEIVING · E COLLECT · B BUILD · Z ROTATE FREE BELT DIRECTION · K CONNECT CLAW';
  else if(nearby(1.5,-7,4.0))msg='E · Speak with Mustache Mike · E or Close returns to mouse look';
  else if(nearby(PAY.x,PAY.customerZ,PAY.interactionRadius))msg='E · Collect '+centsText(s.pending)+' at the WALL-MOUNTED payroll window';
- else if(nearby(23,-9,4.4))msg='E or R · Express aisle transport';
+ else if(nearbyExpress())msg='E or R · Express aisle transport';
  else if(V.z>=11){
    const id=cellToStock();
    if(id>=0)msg='Hold E · Stock '+['LOW (1¢)','SECOND (1¢)','LADDER (2¢)','EXTENDED LADDER (3¢)'][id%TIERS]+(canReach(id%TIERS)?'':' · NEEDS A HIGHER ACCESS UPGRADE')+' · B builds conveyor';
@@ -1616,7 +1623,7 @@ if(DEV_MODE){
    return {windows,cutWallSections,screws,vents,pipeBrackets,freeWindowOverlays};
   },
   portraitInfo(){
-   const portraits=world.children.filter(child=>child.name==='employeeOfMonthPortrait');
+   const portraits=[];world.traverse(child=>{if(child.name==='employeeOfMonthPortrait')portraits.push(child);});
    return portraits.map(p=>{
     const image=p.getObjectByName('uniqueWorkingPortrait');
     const canvas=image?.material?.map?.image;
