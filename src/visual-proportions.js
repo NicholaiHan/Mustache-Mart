@@ -8,7 +8,7 @@ export function restoreObjectProportions(world,widthMultiplier){
  // rather than decomposing thousands of instance matrices every floor load.
  const exemptParentNames=new Set(['integratedDaylightWall','daylightWindows','recessedBlueWindow',
   'solidStructuralWall']);
- let normalized=0,instances=0;
+ let normalized=0,instances=0;const normalizedGeometry=new Set();
  function visit(object,exempt=false){
   if(object.userData?.proportionFixed)return;
   if(object.name==='megaRobotCrab'){object.userData.proportionFixed=true;return;}
@@ -20,8 +20,10 @@ export function restoreObjectProportions(world,widthMultiplier){
    // Only geometry dimensions shrink; 3D instance positions still spread to
    // wider aisle coordinates. A single geometry update replaces thousands
    // of expensive matrix decompose/recompose operations.
-   object.geometry.scale(1/widthMultiplier,1,1);
-   object.geometry.computeBoundingSphere();
+   if(!normalizedGeometry.has(object.geometry)){
+    object.geometry.scale(1/widthMultiplier,1,1);object.geometry.computeBoundingSphere();normalizedGeometry.add(object.geometry);
+   }
+   if(!object.userData.fixedChunkBounds)object.computeBoundingSphere();
    instances+=object.count;
    object.userData.proportionFixed=true;return;
   }
