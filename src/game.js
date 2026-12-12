@@ -169,7 +169,7 @@ const placeRay=new THREE.Raycaster(),groundForPlacement=new THREE.Plane(new THRE
 
 const {add,cube,roundedGeo,round,textLabel,clearWorld}=createRendering({getWorld:()=>world,scene,toon});
 const {makeMike,botAppearance,makeMegaCrab}=createCharacters({s,add,round,toon,textLabel,getWorld:()=>world});
-const {buildShell,buildService,buildShelves,refreshStock,drawProduct,getMike}=createEnvironment({
+const {buildShell,buildService,buildShelves,updateDetail,refreshStock,drawProduct,getMike}=createEnvironment({
  s,scene,add,cube,round,roundedGeo,textLabel,toon,dummy,color,goods,pastel,
  FLOOR_W,FLOOR_D,CEILING_Y,RACK_HEIGHT,TIER_Y,makeMike
 });
@@ -1222,6 +1222,7 @@ function animate(now){
  }
  if(!modal){updatePrompt();}
  if(now-savingAt>260){uiUpdate();updateSecretCoinOffer();savingAt=now;}
+ updateDetail(V.x,V.z);
  studioLighting.update(toWideX(V.x),V.z,now);
  renderer.render(scene,camera);
 }
@@ -1526,7 +1527,8 @@ if(DEV_MODE){
     animatedClaws:crabModel.userData.jaws?.length||0,
     clawScales:(crabModel.userData.jaws||[]).map(j=>({x:j.scale.x,y:j.scale.y,z:j.scale.z,crusher:!!j.userData.crusherClaw}))};
   },
-  capturePreview(){renderer.render(scene,camera);return renderer.domElement.toDataURL('image/png');},
+  capturePreview(){updateDetail(V.x,V.z);renderer.render(scene,camera);return renderer.domElement.toDataURL('image/png');},
+  visualV2Stats(){const wall=world.getObjectByName('structuralWall'),deck=world.getObjectByName('shelfBoard'),back=world.getObjectByName('shelfBackPanel');const lum=m=>.2126*m.color.r+.7152*m.color.g+.0722*m.color.b;return {wall:wall?.material.color.getHexString(),deck:deck?.material.color.getHexString(),back:back?.material.color.getHexString(),contrast:wall&&deck?lum(wall.material)/lum(deck.material):0,roofTrusses:world.getObjectByName('roofTrussDiagonalWeb')?.count||0,fixtureCount:world.getObjectByName('alignedLuminaireDiffuser')?.count||0};},
   conveyorRoutingStats(){let bridges=0,lifts=0;world.traverse(o=>{if(o.name==='overheadConveyorTransfer')bridges++;if(o.name==='transferLiftCasing')lifts++;});return {bridges,lifts,linked:s.freeBelts.filter(b=>b.routeTo>0).length,warehouseFeeds:s.claws.filter(c=>c.warehouseFeed).length};},
   megaFloorStats(){let renderedStock=0;world.traverse(o=>{if(o.isInstancedMesh&&o.name.startsWith('shelfStockedProductsType'))renderedStock+=o.count;});return {stocked:s.stocked,renderedStock,staticId:staticWorld?.uuid,frame:renderer.info.render.frame,contextLost:renderer.getContext().isContextLost(),crabUnlocked:s.crab.unlocked};},
   worldLayoutStats(){return {scaleX:world.scale.x,originX:world.position.x,proportions:world.userData.proportionStats,
