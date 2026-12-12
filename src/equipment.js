@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {REAR_SHIFT} from './mega-layout.mjs';
-import {BAYS,aisleX,bayZ} from './rules.mjs';
+import {BAYS,aisleX,bayZ,isTransferBridge} from './rules.mjs';
 import {addPackedCarton,addInventoryPallet,cartonMaterials} from './carton-model.js';
 // Equipment design and conveyor/cart/ladder geometry.
 export function equipmentMaterial(hex, metalness=.12, roughness=.48){
@@ -135,6 +135,32 @@ function makeBelt(f,a,segment,freePiece=null){
   const crate=P(.59,.37,.48,beltCardboard,0,.88,.78-slot*.78,'conveyorInventoryCarton');crate.visible=false;
   beltPart(.056,.382,.49,beltStripe,crate,0,0,.03,'cartonPackingTape');
   getBeltCrates().push({crate,segment,aisle:a,slot,freeId:freePiece?.id||null});
+ }
+ return group;
+}
+// Physical, elevated transfer lifts for imported links whose old aisle-to-
+// aisle connection crossed solid shelving. No new equipment charge.
+function makeTransferBridges(){
+ const byId=new Map(s.freeBelts.map(b=>[b.id,b])),group=new THREE.Group();group.name='migratedConveyorTransferSystem';group.userData.proportionFixed=true;getWorld().add(group);
+ const steel=equipmentMaterial('#a6b0b0',.45,.36),panel=equipmentMaterial('#728482',.30,.45),amber=new THREE.MeshBasicMaterial({color:'#efc781'});
+ const beams=new Set(),lifts=new Set(),top=16.45;
+ function piece(name,w,h,d,x,y,z,mat,rotation=0){const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);mesh.name=name;mesh.position.set(x,y,z);mesh.rotation.y=rotation;group.add(mesh);return mesh;}
+ function lift(b){
+  if(lifts.has(b.id))return;lifts.add(b.id);
+  for(const dz of [-.60,.60])piece('transferLiftGuide',.12,top-.65,.12,b.x,(top+.65)/2,b.z+dz,steel);
+  piece('transferLiftCasing',.48,top-.65,.08,b.x-.32,(top+.65)/2,b.z,panel);
+  piece('transferLiftStatus',.42,.12,.06,b.x,1.6,b.z-.66,amber);
+ }
+ function span(x1,z1,x2,z2){
+  const length=Math.hypot(x2-x1,z2-z1);if(length<.01)return;
+  const k=[x1+':'+z1,x2+':'+z2].sort().join('|');if(beams.has(k))return;beams.add(k);
+  const midX=(x1+x2)/2,midZ=(z1+z2)/2,rotation=Math.atan2(x2-x1,z2-z1);
+  piece('overheadConveyorTransfer',.78,.34,length+.12,midX,top,midZ,panel,rotation);
+  piece('overheadConveyorGuard',.82,.08,length+.12,midX,top+.21,midZ,steel,rotation);
+ }
+ for(const b of s.freeBelts){
+  const dest=byId.get(b.routeTo);if(!dest||dest.floor!==b.floor||b.floor!==s.floor||!isTransferBridge(b,dest))continue;
+  lift(b);lift(dest);span(b.x,b.z,dest.x,b.z);span(dest.x,b.z,dest.x,dest.z);
  }
  return group;
 }
@@ -302,6 +328,7 @@ function makeClaws(){
   }
   const box=round(.48,.33,.46,equipmentMaterial('#bfa681',0,.87),gripping);box.position.set(0,1.17,0);box.name='clawCargo';
   const label=round(.66,.11,.065,yellow,root);label.position.set(0,2.52,-.28);
+  if(claw.warehouseFeed){const feed=round(.55,3.0,.55,steel,root);feed.name='legacyWarehouseFeedChute';feed.position.set(-.83,4.5,.31);const lamp=round(.24,.1,.08,new THREE.MeshBasicMaterial({color:'#a3e5b3'}),root);lamp.position.set(-.83,3.05,-.01);}
   groups.push({id:claw.id,root,gripping,box});
  }
  return groups;
@@ -358,5 +385,5 @@ function makeLadder(){
  }
  return group;
 }
-return {makeBelt,makeReceivingSystem,makeCart,makeLadder,makePalletJack,makeClaws,makeStockPiles};
+return {makeBelt,makeTransferBridges,makeReceivingSystem,makeCart,makeLadder,makePalletJack,makeClaws,makeStockPiles};
 }
