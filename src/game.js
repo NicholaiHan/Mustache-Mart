@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import {createRendering} from './rendering.js';
+import {createStudioLighting} from './studio-lighting.js';
+import {convertLegacySave} from './mega-import.mjs';
 import {createEnvironment} from './environment.js';
 import {createCharacters} from './characters.js';
 import {createEquipment} from './equipment.js';
@@ -8,6 +10,7 @@ import {createCheckout} from './checkout.js';
 import {restoreObjectProportions} from './visual-proportions.js';
 import {normalizeRobotSpawns} from './robot-traffic.mjs';
 import {renderElevatorDirectory} from './elevator-ui.js';
+import {MEGA,REAR_SHIFT,REAR_WALK,LAST_BAY,crabEligible,EXPRESS_STATIONS} from './mega-layout.mjs';
 import {ladderHeight,canStockFromHeight} from './ladder.mjs';
 import {moveWithCollisions,isBlocked,blockedEquipment,PAYROLL_LAYOUT as PAY} from './collision.mjs';
 import {cartonTexture} from './textures.js';
@@ -23,10 +26,10 @@ const $=id=>document.getElementById(id);
 // Protect original browser-local progress BEFORE any new version can write.
 // Historical localStorage keys and non-destructive rolling snapshots are
 // visible to the player in the Save Recovery section on the title screen.
-const SAVE_ARCHIVE_KEY='mustacheMartSaveSnapshotsV1';
+const SAVE_ARCHIVE_KEY='mustacheMartMegaSaveSnapshotsV1';
 const validSave=raw=>{
  if(!raw)return false;
- try{const d=JSON.parse(raw);return [3,4].includes(d.version)&&Array.isArray(d.fill)&&d.fill.length>=10000;}catch{return false;}
+ try{const d=JSON.parse(raw);return d.version===5&&Array.isArray(d.fill)&&d.fill.length===36000;}catch{return false;}
 };
 const progressSummary=raw=>{
  if(!validSave(raw))return null;
@@ -50,13 +53,21 @@ function archiveSave(raw,reason='AUTOMATIC'){
  try{localStorage.setItem(SAVE_ARCHIVE_KEY,JSON.stringify(backups.slice(0,3)));return true;}
  catch{return false;} // Quota errors must never prevent writing the actual save.
 }
-const startup=bestStartupSave(localStorage.getItem(SAVE_KEY),localStorage.getItem(MIRROR_SAVE_KEY),readRecoveryArchives(),localStorage.getItem('mustacheMartV3'));
+const startup=bestStartupSave(localStorage.getItem(SAVE_KEY),localStorage.getItem(MIRROR_SAVE_KEY),readRecoveryArchives(),null);
 let ORIGINAL_SAVE_DATA=startup.raw;
 let ORIGINAL_SAVE_SOURCE=startup.origin;
 let lastConfirmedRaw=localStorage.getItem(SAVE_KEY);
 let saveWarning='';
 let lastSavedAt=0;
 if(validSave(ORIGINAL_SAVE_DATA))archiveSave(ORIGINAL_SAVE_DATA,'PRE-UPDATE SAVED PROGRESS');
+let legacyBlockedRaw=null;
+if(!ORIGINAL_SAVE_DATA){
+ const old=bestStartupSave(localStorage.getItem('mustacheMartV4'),localStorage.getItem('mustacheMartV4LatestConfirmed'),[],localStorage.getItem('mustacheMartV3'));
+ if(old.raw){
+  try{ORIGINAL_SAVE_DATA=convertLegacySave(old.raw);ORIGINAL_SAVE_SOURCE='converted original 15-floor save (original retained)';}
+  catch(error){legacyBlockedRaw=old.raw;saveWarning=String(error.message)+' — original save retained; download its backup or import a corrected save.';}
+ }
+}
 let s=loadState(ORIGINAL_SAVE_DATA);
 // Explicit opt-in dev mode: restore at least $1,000,000 in test cash while preserving larger balances.
 const DEV_MODE=location.hash==='#rich'||location.hash==='#dev';
@@ -94,6 +105,7 @@ function showPayReceipt(amount){
 }
 let lastSaveArchiveAt=0;
 function save(){
+ if(legacyBlockedRaw){const label=$('liveSaveStatus');if(label)label.textContent='LEGACY CONVERSION BLOCKED · original save is protected';return false;}
  try{
   const fresh=stampSave(serialize(s));
   const result=guardedSave(localStorage,SAVE_KEY,MIRROR_SAVE_KEY,fresh,lastConfirmedRaw);
@@ -136,44 +148,54 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.4));
 renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.08;
+renderer.toneMappingExposure=1.02;
 document.body.prepend(renderer.domElement);
-const scene=new THREE.Scene();scene.background=new THREE.Color('#d9dfe0');scene.fog=new THREE.Fog('#d9dfe0',75,190);
-const camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.1,1100);camera.rotation.order='YXZ';
+const scene=new THREE.Scene();scene.background=new THREE.Color('#d9dfe0');scene.fog=new THREE.Fog('#d9dfe0',60,225);
+const camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.1,255);camera.rotation.order='YXZ';
 scene.add(camera);
-const skyLight=new THREE.HemisphereLight('#fff9ef','#b7bdc1',1.40);scene.add(skyLight);
-const sunlight=new THREE.DirectionalLight('#fffaf2',.90);sunlight.position.set(-30,75,35);scene.add(sunlight);
-const toon=(c,extra={})=>new THREE.MeshToonMaterial({color:c,...extra});
+const skyLight=new THREE.HemisphereLight('#fff9ef','#aeb5b9',.95);scene.add(skyLight);
+const sunlight=new THREE.DirectionalLight('#fffaf2',1.25);scene.add(sunlight);
+const studioLighting=createStudioLighting(renderer,scene,sunlight);
+const toon=(c,extra={})=>new THREE.MeshStandardMaterial({color:c,roughness:.65,metalness:.035,...extra});
 const baseMat=new THREE.MeshStandardMaterial({color:'#d9dedf',roughness:.52,metalness:.12});
 const pastel=['#849b92','#83949c','#b5a28b','#9aaba9','#a5a19a'];
 const goods=['SOUP','WATER','WINE','CEREAL','SODA'];
-const FLOOR_W=113,FLOOR_D=114,FRONT=-13,BACK=101;
+const FLOOR_W=MEGA.right-MEGA.left,FLOOR_D=MEGA.back-MEGA.front,FRONT=MEGA.front,BACK=MEGA.back;
 // Roughly four times taller than the prototype: 13.5m industrial racks.
-const RACK_HEIGHT=13.5,CEILING_Y=16.2;
-const TIER_Y=[.65,2.65,6.9,11.8],CHEST_REACH=1.8;
+const RACK_HEIGHT=MEGA.rackHeight,CEILING_Y=MEGA.ceilingHeight;
+const TIER_Y=MEGA.tierY,CHEST_REACH=1.8;
 const dummy=new THREE.Object3D(),color=new THREE.Color();
 const placeRay=new THREE.Raycaster(),groundForPlacement=new THREE.Plane(new THREE.Vector3(0,1,0),0),placeHit=new THREE.Vector3();
 
 const {add,cube,roundedGeo,round,textLabel,clearWorld}=createRendering({getWorld:()=>world,scene,toon});
 const {makeMike,botAppearance,makeMegaCrab}=createCharacters({s,add,round,toon,textLabel,getWorld:()=>world});
-const {buildShell,buildService,buildShelves,drawProduct,getMike}=createEnvironment({
+const {buildShell,buildService,buildShelves,refreshStock,drawProduct,getMike}=createEnvironment({
  s,scene,add,cube,round,roundedGeo,textLabel,toon,dummy,color,goods,pastel,
  FLOOR_W,FLOOR_D,CEILING_Y,RACK_HEIGHT,TIER_Y,makeMike
 });
-const {makeBelt,makeReceivingSystem,makeCart,makeLadder,makePalletJack,makeClaws,makeStockPiles}=createEquipment({
+const {makeBelt,makeTransferBridges,makeReceivingSystem,makeCart,makeLadder,makePalletJack,makeClaws,makeStockPiles}=createEquipment({
  s,round,getWorld:()=>world,getBeltCrates:()=>beltCrates,getFeedCrates:()=>feederCrates,setClawVisual:claw=>clawVisual=claw
 });
 const doors=createDoors({getWorld:()=>world,getFloor:()=>s.floor,round,cube,textLabel});
 const checkout=createCheckout({getWorld:()=>world,getFloor:()=>s.floor,round,textLabel});
+let staticWorld=null;
 function buildWorld(){
  // Saved overlapping robot placements are repaired before meshes spawn.
  normalizeRobotSpawns(s,s.floor);
+ if(world&&staticWorld)world.remove(staticWorld);
  clearWorld(world);
  world=new THREE.Group();world.scale.x=MAP_WIDTH_MULTIPLIER;world.position.x=MAP_WIDTH_CENTER*(1-MAP_WIDTH_MULTIPLIER);scene.add(world);
  currentFloor=s.floor;flyingCartons=[];incomingCartonCounts=new Map();beltCrates=[];feederCrates=[];clawVisual=null;cartMesh=null;cartMeshes=[];ladderMesh=null;palletMesh=null;placedClawMeshes=[];pileMeshes=[];robotModels=new Map();crabModel=null;robotGhost=null;
- buildShell();buildService();buildShelves();doors.build();checkout.build();makeReceivingSystem();
+ // Persistent architectural mesh: purchases and raids rebuild only dynamic equipment.
+ if(!staticWorld){
+  const main=world;staticWorld=new THREE.Group();staticWorld.name='staticSuperstore';world=staticWorld;
+  buildShell();buildService();buildShelves();doors.build();checkout.build();makeReceivingSystem();
+  restoreObjectProportions(staticWorld,MAP_WIDTH_MULTIPLIER);staticWorld.userData.proportionFixed=true;world=main;
+ }else refreshStock();
+ world.add(staticWorld);
  for(let a=0;a<AISLES;a++)for(let segment=0;segment<s.belts[s.floor][a];segment++)makeBelt(s.floor,a,segment);
  for(const b of s.freeBelts)if(b.floor===s.floor)makeBelt(s.floor,Math.max(0,Math.min(AISLES-1,Math.round((b.x-8)/10))),0,b);
+ makeTransferBridges();
  for(const robot of s.robots)if(robot.placed&&robot.floor===s.floor)robotModels.set(robot.id,botAppearance(robot));
  if(crabEnabled(s,DEV_MODE)&&(crabTamed(s)||s.crab.devOverride==='on'&&DEV_MODE||floorStocked(s,s.floor)<itemsPerFloor)){
   crabModel=makeMegaCrab();
@@ -192,7 +214,8 @@ function buildWorld(){
  ladderMesh=makeLadder();
  // Normalize actual mesh widths, preserving intentionally wider aisle coordinates.
  world.userData.proportionStats=restoreObjectProportions(world,MAP_WIDTH_MULTIPLIER);
- uiUpdate();
+ for(const child of world.children)if(child!==staticWorld)child.traverse(o=>{if(o.isMesh&&o.material&&!o.material.transparent&&!(o.material instanceof THREE.MeshBasicMaterial)){o.castShadow=true;o.receiveShadow=true;}});
+ studioLighting.invalidate();uiUpdate();
 }
 // A transfer is recorded at the exact point the logical carton moves. A
 // rendered carton now travels visibly from the old segment to the next one,
@@ -202,7 +225,9 @@ function beltRenderKey(type,id,a,segment){
  return type==='free'?'free:'+id:'legacy:'+a+':'+segment;
 }
 function enqueueBeltVisualTransfer(event){
- if(event.floor!==s.floor||flyingCartons.length>=110)return;
+ // Elevated links use a delayed enclosed transfer system, not a carton
+ // visibly flying through shelving at ground level.
+ if(event.bridge||event.floor!==s.floor||flyingCartons.length>=110)return;
  const fromKey=event.type==='free'?beltRenderKey('free',event.fromId):
   beltRenderKey('legacy',0,event.fromAisle,event.fromSegment);
  const toKey=event.type==='free'?beltRenderKey('free',event.toId):
@@ -248,6 +273,7 @@ function updateFlyingCartons(now){
 function nearestAisle(){let a=Math.round((V.x-8)/10);return Math.max(0,Math.min(AISLES-1,a));}
 function nearestBay(){return Math.max(0,Math.min(BAYS-1,Math.round((V.z-13)/2.65)));}
 function nearby(x,z,d){return Math.hypot(V.x-x,V.z-z)<d;}
+function nearbyExpress(){return EXPRESS_STATIONS.find(station=>nearby(station.x,station.arrivalZ,4.5))||null;}
 function cellToStock(){
  const a=nearestAisle(),bay=nearestBay();
  if(Math.abs(V.x-aisleX(a))>2.7||Math.abs(V.z-bayZ(bay))>1.75)return -1;
@@ -353,7 +379,7 @@ function act(source='keyboard'){
   return;
  }
  if(nearby(PAY.x,PAY.customerZ,PAY.interactionRadius)){const paid=payOut(s);if(paid)showPayReceipt(paid);else notify('Your payroll balance is currently $0.00. Stock more products to earn wages.');save();return;}
- if(nearby(23,-9,4.4)){openElevator();return;}
+ if(nearbyExpress()){openElevator();return;}
  if(V.carry<capacity(s)&&nearestWarehouseCrate(V.x,V.z,2.75)){
   V.carry++;notify('Picked up boxed inventory from the warehouse supply crates.');return;
  }
@@ -377,10 +403,10 @@ function toggleCrabRide(){
  if(crabRiding){
   crabRiding=false;
   const p=s.crab.patrol[s.floor];
-  V.x=p.x;V.z=Math.max(9.5,Math.min(90,p.z+5));V.y=0;V.vy=0;
+  V.x=p.x;V.z=Math.max(9.5,Math.min(LAST_BAY,p.z+5));V.y=0;V.vy=0;
   save();notify('Dismounted your crab · Press G near it to ride again.');return true;
  }
- if(!crabTamed(s)){notify('Buy King of the Crab from Mustache Mike after seven completed floors.');return false;}
+ if(!crabTamed(s)){notify('Buy King of the Crab from Mustache Mike after stocking 67,200 products.');return false;}
  if(!crabModel||s.pallet.driving||s.cart.mounted||climbingLadderId!==null){
   notify('Stand on foot near your tamed crab to ride it.');return false;
  }
@@ -485,7 +511,7 @@ function completeRobotPlacement(){
  if(placementRobotId===null)return false;
  const a=placementSpot?.aisle??nearestAisle(),bay=placementSpot?.bay??nearestBay();
  const x=aisleX(a),z=bayZ(bay);
- if(!placementSpot&&(V.z<11||V.z>91.8||Math.abs(V.x-x)>2.4)){
+ if(!placementSpot&&(V.z<11||V.z>LAST_BAY+1.8||Math.abs(V.x-x)>2.4)){
   notify('Walk to an aisle or aim your pointer at a visible aisle floor.');return false;
  }
  if(isBlocked(x,z,s.floor)||blockedEquipment(s,x,z)){notify('That location is occupied. Choose an open spot.');return false;}
@@ -558,10 +584,10 @@ const coinCash=cents=>new Intl.NumberFormat('en-US',{style:'currency',currency:'
 function renderCoinFlip(){
  const key=activeCoinOffer;if(!key)return;
  const stake=coinFlipStake(s,key),second=key==='floor3';
- $('coinTitle').textContent=second?'FLOOR 3 · ALL-IN COIN FLIP':'THE $3,000 SECRET FLIP';
+ $('coinTitle').textContent=second?'28,800 STOCKED · ALL-IN COIN FLIP':'THE $3,000 SECRET FLIP';
  $('coinStake').textContent=coinCash(stake|| (second?s.money:COIN_FLIP_FIRST_STAKE))+' AT STAKE';
  $('coinDescription').textContent=second?
-  'You finished Floor 3. YES flips a fair coin for your ENTIRE CURRENT CASH BALANCE. Heads doubles your money; tails takes ALL of it. NO permanently rejects this offer. This is your only decision.':
+  'You stocked 28,800 products. YES flips a fair coin for your ENTIRE CURRENT CASH BALANCE. Heads doubles your money; tails takes ALL of it. NO permanently rejects this offer. This is your only decision.':
   'You have reached $3,000 cash. YES flips a fair coin: HEADS wins another $3,000, TAILS loses $3,000. NO permanently rejects the offer. There is no waiting or retrying.';
  $('coinOutcome').textContent=stake?'Choose YES to risk this amount or NO to refuse forever. No postponing.':
   'You need the full wager in your account before deciding.';
@@ -655,7 +681,7 @@ const SKILL_X=[28,328,628,928];
 function makeUpgradeCard(u,view='economy'){
  const lv=s.levels[u.id],cost=price(u,lv),max=lv>=u.max;
  const scrapRequired=u.id==='robot'&&s.robots.some(r=>r.wrecked);
- const unlocked=skillAvailable(s,u)&&(u.id!=='crabKing'||s.crab.unlocked||completedFloors(s)>=CRAB_UNLOCK_FLOORS);
+ const unlocked=skillAvailable(s,u)&&(u.id!=='crabKing'||crabEligible(s.stocked,s.crab.unlocked));
  const state=max?'maxed':scrapRequired?'locked':!unlocked?'locked':s.money<cost?'unaffordable':'ready';
  const row=document.createElement('div');
  row.className='upgrade '+(view==='skills'?'skillNode ':view==='tools'?'toolUpgrade ':'')+'state-'+state;
@@ -866,21 +892,19 @@ function renderShop(){
  }
 }
 function openElevator(){
- if(!nearby(23,-9,4.5)){notify('Use the elevator near the front of the store.');return;}
+ const station=nearbyExpress();if(!station){notify('Use one of the six marked express stations along the front and rear crosswalks.');return;}
+ if(s.cart.mounted||s.pallet.driving||crabRiding||climbingLadderId!==null){notify('Dismount before using express transport.');return;}
  show('elevator');
- renderElevatorDirectory({
-  panel:$('elevator'),state:s,floorCount:FLOORS,itemsPerFloor,totalItems:TOTAL_ITEMS,floorStocked,
-  onChoose:f=>{
-   crabRiding=false;s.floor=f;V.x=23;V.z=-5;V.y=V.vy=0;V.carry=0;
-   buildWorld();save();
-   notify('Lift arrived at '+floorLabel(f)+' · '+itemsPerFloor.toLocaleString()+' pieces per floor.');
-   resume();
-  }
- });
+ renderElevatorDirectory({panel:$('elevator'),state:s,currentStation:station,totalItems:TOTAL_ITEMS,onChoose:destination=>{
+   if(isBlocked(destination.x,destination.arrivalZ,s.floor)||blockedEquipment(s,destination.x,destination.arrivalZ)){notify('Arrival point is obstructed. Choose another station.');return;}
+   V.x=destination.x;V.z=destination.arrivalZ;V.y=V.vy=0;V.yaw=destination.angle===0?Math.PI:0;
+   // Same-level travel preserves all carried inventory.
+   save();notify('Express transport arrived at '+destination.label);resume();
+ }});
 }
 function placeLadder(){
  if(!s.ladderInventory.length){notify('Buy a portable ladder from Mike first.');return;}
- if(V.z<11||V.z>92||Math.abs(V.x-aisleX(nearestAisle()))>2.5){notify('Stand in a supermarket aisle to install a ladder.');return;}
+ if(V.z<11||V.z>REAR_WALK||Math.abs(V.x-aisleX(nearestAisle()))>2.5){notify('Stand in a supermarket aisle to install a ladder.');return;}
  const l=deployLadder(s,s.floor,nearestAisle(),nearestBay());
  if(!l){notify('A ladder already occupies this area.');return;}
  buildWorld();save();notify('Ladder placed · C to climb, W/S to go up/down, X to sell.');
@@ -947,7 +971,7 @@ function updatePrompt(){
  else if(nearby(DOCK.x,DOCK.z,5.0))msg='RECEIVING · E COLLECT · B BUILD · Z ROTATE FREE BELT DIRECTION · K CONNECT CLAW';
  else if(nearby(1.5,-7,4.0))msg='E · Speak with Mustache Mike · E or Close returns to mouse look';
  else if(nearby(PAY.x,PAY.customerZ,PAY.interactionRadius))msg='E · Collect '+centsText(s.pending)+' at the WALL-MOUNTED payroll window';
- else if(nearby(23,-9,4.4))msg='E or R · Ride elevator to floors 1–15';
+ else if(nearbyExpress())msg='E or R · Express aisle transport';
  else if(V.z>=11){
    const id=cellToStock();
    if(id>=0)msg='Hold E · Stock '+['LOW (1¢)','SECOND (1¢)','LADDER (2¢)','EXTENDED LADDER (3¢)'][id%TIERS]+(canReach(id%TIERS)?'':' · NEEDS A HIGHER ACCESS UPGRADE')+' · B builds conveyor';
@@ -1082,7 +1106,7 @@ function animate(now){
   }else if(climbingLadderId!==null){
    const l=s.ladders.find(l=>l.id===climbingLadderId&&l.floor===s.floor);
    if(!l){climbingLadderId=null;V.y=0;}
-   else{const top=s.levels.ladderPlus?9.45:4.75;
+   else{const top=s.levels.ladderPlus?10.25:4.75;
     V.x=l.x;V.z=l.z;V.vy=0;V.y=ladderHeight(V.y,forward,elapsed,!!s.levels.ladderPlus);
    }
   }else if(forward||side){
@@ -1148,7 +1172,7 @@ function animate(now){
   for(const f of feederCrates){
    f.crate.visible=s.beltStock[s.floor][f.aisle]>0;
    if(f.crate.visible){
-     f.crate.position.z=91.76-(now*.00037+f.aisle*.19)%1.55;
+     f.crate.position.z=91.76+REAR_SHIFT-(now*.00037+f.aisle*.19)%1.55;
      f.crate.rotation.y=Math.sin(now*.0004+f.aisle)*.04;
    }
   }
@@ -1181,10 +1205,11 @@ function animate(now){
   const a=placementSpot?.aisle??nearestAisle(),b=placementSpot?.bay??nearestBay();
   const x=aisleX(a),z=bayZ(b);
   robotGhost.position.set(x,0,z);
-  robotGhost.visible=(!!placementSpot||(V.z>=11&&V.z<=92))&&!isBlocked(x,z,s.floor);
+  robotGhost.visible=(!!placementSpot||(V.z>=11&&V.z<=REAR_WALK))&&!isBlocked(x,z,s.floor);
  }
  if(!modal){updatePrompt();}
  if(now-savingAt>260){uiUpdate();updateSecretCoinOffer();savingAt=now;}
+ studioLighting.update(toWideX(V.x),V.z,now);
  renderer.render(scene,camera);
 }
 window.addEventListener('keydown',e=>{
@@ -1229,7 +1254,7 @@ window.addEventListener('keydown',e=>{
  if(e.code==='KeyL')placeLadder();
  if(e.code==='KeyC')toggleClimb();
  if(climbingLadderId!==null&&(e.code==='KeyW'||e.code==='KeyS')){
-  const top=s.levels.ladderPlus?9.45:4.75;
+  const top=s.levels.ladderPlus?10.25:4.75;
   V.y=ladderHeight(V.y,e.code==='KeyW'?1:-1,.56/3.1,!!s.levels.ladderPlus);
  }
  if(e.code==='KeyX')sellNearby();
@@ -1256,7 +1281,7 @@ window.addEventListener('mousemove',e=>{
   placeRay.setFromCamera(screen,camera);
   const point=placeRay.ray.intersectPlane(groundForPlacement,placeHit);
   placementSpot=null;
-  if(point&&Math.hypot(fromWideX(point.x)-V.x,point.z-V.z)<20&&point.z>=11&&point.z<=91.5){
+  if(point&&Math.hypot(fromWideX(point.x)-V.x,point.z-V.z)<20&&point.z>=11&&point.z<=LAST_BAY+1.5){
    const a=Math.max(0,Math.min(AISLES-1,Math.round((fromWideX(point.x)-8)/10)));
    const bay=Math.max(0,Math.min(BAYS-1,Math.round((point.z-13)/2.65)));
    if(!isBlocked(aisleX(a),bayZ(bay),s.floor))placementSpot={aisle:a,bay};
@@ -1316,7 +1341,7 @@ function showRecoveryCandidates(){
   {origin:'Current saved game',data:localStorage.getItem(SAVE_KEY),time:''},
   ...readRecoveryArchives().map((e,i)=>({origin:'Automatic backup '+(i+1)+' · '+e.reason,
     data:e.data,time:e.at})),
-  {origin:'Older original V3 save',data:localStorage.getItem('mustacheMartV3'),time:''}
+  {origin:'Legacy backups are kept in the original game',data:null,time:''}
  ].filter(e=>validSave(e.data));
  if(!candidates.length){
   list.textContent='No valid saved game exists at this specific address. Check the other host/port links above or import a previously downloaded backup.';
@@ -1341,7 +1366,7 @@ function showRecoveryCandidates(){
    if(validSave(current))archiveSave(current,'BEFORE MANUAL RESTORE');
    const candidate=loadState(entry.data);
    // Preserve complete original 15-floor stocking state and purchased skills.
-   s=candidate;if(DEV_MODE)s.money=Math.max(s.money,DEV_CASH_CENTS);
+   legacyBlockedRaw=null;s=candidate;if(DEV_MODE)s.money=Math.max(s.money,DEV_CASH_CENTS);
    lastConfirmedRaw=localStorage.getItem(SAVE_KEY); // User chose this recovery point.
    if(save())location.reload();
   });
@@ -1365,13 +1390,13 @@ $('devEnable').addEventListener('click',()=>{
 });
 $('play').addEventListener('click',resume);
 $('saveNow').addEventListener('click',()=>{if(save()){showSaveOrigin();showRecoveryCandidates();notify('Current progress saved and verified.');}});
-$('reset').addEventListener('click',e=>{e.stopPropagation();if(confirm('Reset the current game? This archives its previous save first. You can restore archived progress using Find saved backups.')){const old=localStorage.getItem(SAVE_KEY);if(validSave(old))archiveSave(old,'BEFORE USER RESET');s=newState();if(DEV_MODE)s.money=DEV_CASH_CENTS;lastConfirmedRaw=localStorage.getItem(SAVE_KEY);if(save())location.reload();}});
+$('reset').addEventListener('click',e=>{e.stopPropagation();if(confirm('Reset the current game? This archives its previous save first. You can restore archived progress using Find saved backups.')){const old=localStorage.getItem(SAVE_KEY);if(validSave(old))archiveSave(old,'BEFORE USER RESET');legacyBlockedRaw=null;s=newState();if(DEV_MODE)s.money=DEV_CASH_CENTS;lastConfirmedRaw=localStorage.getItem(SAVE_KEY);if(save())location.reload();}});
 // Browser localStorage is isolated by host+port. Portable save files provide
 // deliberate, lossless transfer without clearing either browser origin.
 $('saveExport').addEventListener('click',()=>{
  try{
-  if(!save())throw new Error('Save verification failed');
-  const data=localStorage.getItem(SAVE_KEY);
+  if(!legacyBlockedRaw&&!save())throw new Error('Save verification failed');
+  const data=legacyBlockedRaw||localStorage.getItem(SAVE_KEY);
   const url=URL.createObjectURL(new Blob([data],{type:'application/json'}));
   const a=document.createElement('a');
   const stamp=new Date(lastSavedAt).toISOString().replace(/[:.]/g,'-');
@@ -1387,15 +1412,16 @@ $('saveImportFile').addEventListener('change',async e=>{
  try{
   if(file.size>5000000)throw new Error('File is too large for a Mustache Mart save.');
   const raw=await file.text();const data=JSON.parse(raw);
-  if(![3,4].includes(data?.version)||!Array.isArray(data.fill)||data.fill.length<10000||!Number.isFinite(data.money))
-   throw new Error('This file is not a compatible Mustache Mart save.');
-  const restored=loadState(raw);
+  if(![3,4,5].includes(data?.version)||!Array.isArray(data.fill)||!Number.isFinite(data.money))throw Error('Invalid Mustache Mart backup.');
+  const converted=data.version===5?raw:convertLegacySave(raw);
+  const parsed=JSON.parse(converted);if(parsed.fill.length!==36000||parsed.fill.some(v=>!Number.isInteger(v)||v<0||v>4))throw Error('Invalid shelf inventory.');
+  const restored=loadState(converted);
   if(!confirm('Import this save? It will replace progress on this browser address only. Your backup file and any save on another port will not be deleted.')){status.textContent='Import canceled; progress unchanged.';return;}
   // Keep a recoverable copy of the current working save before importing.
   const active=localStorage.getItem(SAVE_KEY);if(validSave(active))archiveSave(active,'BEFORE FILE IMPORT');
   // Update the live state before reloading, because beforeunload calls save().
   // Otherwise that handler could overwrite the imported backup with old data.
-  s=restored;
+  legacyBlockedRaw=null;s=restored;
   if(DEV_MODE)s.money=Math.max(s.money,DEV_CASH_CENTS);
   lastConfirmedRaw=localStorage.getItem(SAVE_KEY); // Explicitly confirmed import.
   if(!save())throw new Error('Imported game could not be verified in browser storage');
@@ -1428,7 +1454,7 @@ function changeDevCrab(mode){
 function previewDevCrabSmack(){
  if(!DEV_MODE||ending)return null;
  if(crabTamed(s)){notify('King of the Crab permanently prevents attacks.');return null;}
- if(floorStocked(s,s.floor)===itemsPerFloor){notify('This floor is fully stocked. Raids affect unfinished floors only.');return null;}
+ if(floorStocked(s,s.floor)===itemsPerFloor){notify('The store is fully stocked. Raids stop after completion.');return null;}
  setDeveloperCrab(s,'on');updateDevCrabControls();
  let a=Math.max(0,Math.min(AISLES-1,Math.round((V.x-8)/10)));
  let b=Math.max(2,Math.min(BAYS-3,Math.round((V.z-13)/2.65)));
@@ -1481,14 +1507,17 @@ if(DEV_MODE){
     'carapaceRidgeBump','livingEye','crabEyeStalk','pincerTooth','legDactylus','legPropodus','crabAngularCarapaceScute','crabCarapaceSegmentationSeam','crabLegElbowJointCollar','naturalCrabRoundedShellRidge','naturalCrabEdgeSpine','naturalCrabPincerSpike','naturalCrabMandibleTusk','naturalShellFreckle','naturalCrabDorsalSpine','naturalCrabShellScar'];
    crabModel.traverse(node=>{if(names.includes(node.name))components[node.name]=(components[node.name]||0)+1;});
    const shell=crabModel.getObjectByName('naturalCrabShell');
-   const shellTriangles=shell?.geometry?.getAttribute('position')?.count/3||0;
+   const shellTriangles=(shell?.geometry?.index?.count??shell?.geometry?.getAttribute('position')?.count??0)/3;
    return {shellTriangles,components,...crabModel.userData.detailStats,walkingLegs:crabModel.userData.legs?.length||0,
     animatedClaws:crabModel.userData.jaws?.length||0,
     clawScales:(crabModel.userData.jaws||[]).map(j=>({x:j.scale.x,y:j.scale.y,z:j.scale.z,crusher:!!j.userData.crusherClaw}))};
   },
+  capturePreview(){renderer.render(scene,camera);return renderer.domElement.toDataURL('image/png');},
+  conveyorRoutingStats(){let bridges=0,lifts=0;world.traverse(o=>{if(o.name==='overheadConveyorTransfer')bridges++;if(o.name==='transferLiftCasing')lifts++;});return {bridges,lifts,linked:s.freeBelts.filter(b=>b.routeTo>0).length,warehouseFeeds:s.claws.filter(c=>c.warehouseFeed).length};},
+  megaFloorStats(){let renderedStock=0;world.traverse(o=>{if(o.isInstancedMesh&&o.name.startsWith('shelfStockedProductsType'))renderedStock+=o.count;});return {stocked:s.stocked,renderedStock,staticId:staticWorld?.uuid,frame:renderer.info.render.frame,contextLost:renderer.getContext().isContextLost(),crabUnlocked:s.crab.unlocked};},
   worldLayoutStats(){return {scaleX:world.scale.x,originX:world.position.x,proportions:world.userData.proportionStats,
-   width:113*world.scale.x,aisleSeparation:(toWideX(aisleX(1))-toWideX(aisleX(0))),
-   totalStocked:s.stocked,savedAisleX:aisleX(9),
+   width:FLOOR_W*world.scale.x,aisleSeparation:(toWideX(aisleX(1))-toWideX(aisleX(0))),
+   totalStocked:s.stocked,savedAisleX:aisleX(AISLES-1),
    crabWidthScale:crabModel?.scale.x??null,crabHeightScale:crabModel?.scale.y??null,crabDepthScale:crabModel?.scale.z??null,crabVisible:!!crabModel};},
   visualChecklist(){
    // Inspect the final rendered WORLD-space geometry after the store widener
@@ -1615,7 +1644,7 @@ if(DEV_MODE){
    return {windows,cutWallSections,screws,vents,pipeBrackets,freeWindowOverlays};
   },
   portraitInfo(){
-   const portraits=world.children.filter(child=>child.name==='employeeOfMonthPortrait');
+   const portraits=[];world.traverse(child=>{if(child.name==='employeeOfMonthPortrait')portraits.push(child);});
    return portraits.map(p=>{
     const image=p.getObjectByName('uniqueWorkingPortrait');
     const canvas=image?.material?.map?.image;
@@ -1627,7 +1656,7 @@ if(DEV_MODE){
    });
   },
   crabTest:{
-   completeFloors(n=7){for(let f=0;f<Math.min(FLOORS,n);f++)for(let i=f*CELLS_PER_FLOOR;i<(f+1)*CELLS_PER_FLOOR;i++)s.fill[i]=SLOTS;s.stocked=s.fill.reduce((sum,n)=>sum+n,0);crabEnabled(s);buildWorld();return s.crab.unlocked;},
+   completeFloors(n=7){for(let i=0;i<Math.min(CELLS_PER_FLOOR,Math.max(0,n|0)*2400);i++)s.fill[i]=SLOTS;s.stocked=s.fill.reduce((sum,n)=>sum+n,0);crabEnabled(s);buildWorld();return s.crab.unlocked;},
    advance(seconds){const events=advanceCrab(s,seconds,DEV_MODE);if(events.some(e=>e.floor===s.floor))buildWorld();return events;},
    demoSmack(){return previewDevCrabSmack();},
    swing(f,a,b){const event=performCrabSwing(s,f,a,b,DEV_MODE);if(event?.floor===s.floor)buildWorld();return event;},
@@ -1679,7 +1708,7 @@ if(DEV_MODE){
    coinOffers(){return JSON.parse(JSON.stringify(s.coinOffers));},
    coinTest:{
     setCash(cents){s.money=Math.max(0,Math.floor(cents));updateSecretCoinOffer();uiUpdate();return s.money;},
-    finishThirdFloor(){for(let id=2*CELLS_PER_FLOOR;id<3*CELLS_PER_FLOOR;id++){s.stocked+=SLOTS-s.fill[id];s.fill[id]=SLOTS;}updateSecretCoinOffer();return s.coinOffers.floor3.unlocked;},
+    finishThirdFloor(){for(let id=0;id<MEGA.coinUnlockItems/SLOTS;id++){s.stocked+=SLOTS-s.fill[id];s.fill[id]=SLOTS;}updateSecretCoinOffer();return s.coinOffers.floor3.unlocked;},
     refresh(){updateSecretCoinOffer();return JSON.parse(JSON.stringify(s.coinOffers));},
     accept(event,unit){const result=acceptCoinFlip(s,event,unit);if(result){save();uiUpdate();}return result;},
     decline(event){const ok=declineCoinFlip(s,event);if(ok)save();return ok;}

@@ -1,6 +1,7 @@
 // Pure, deterministic first-person collision model (world units are metres).
 // Player radius is shared by player movement and automated collision regression tests.
 import {AISLES,BAYS,DOCK,aisleX,bayZ,WAREHOUSE_CRATE_SOURCES,WAREHOUSE_STORAGE_LAYOUT} from './rules.mjs';
+import {MEGA,REAR_SHIFT,LAST_BAY,rackBlocked,EXPRESS_STATIONS} from './mega-layout.mjs';
 export const PLAYER_RADIUS=.34;
 // One shared layout contract for the payroll window, its physical solid,
 // the renderer, and the E interaction. Back faces deliberately intersect the
@@ -24,10 +25,10 @@ const boxes=[
  {name:'Mike concierge chassis',x:1.5,z:-10.48,hx:.53,hz:.51},
  {name:'Payroll counter',x:PAYROLL_LAYOUT.x,z:PAYROLL_LAYOUT.counterZ,hx:2.75,hz:PAYROLL_LAYOUT.counterDepth/2},
  {name:'Payroll wall-mounted facade',x:PAYROLL_LAYOUT.x,z:PAYROLL_LAYOUT.fasciaZ,hx:2.85,hz:PAYROLL_LAYOUT.fasciaDepth/2},
- {name:'Elevator housing',x:23,z:-11.4,hx:2.75,hz:.47},
+ ...EXPRESS_STATIONS.map(e=>({name:'Express station '+e.id,x:e.x,z:e.z,hx:1.95,hz:.49})),
  // Receiving desk, terminal, racking and pallets are solid.
  {name:'Receiving loading counter',x:DOCK.x,z:DOCK.z,hx:2.35,hz:1.47},
- {name:'Receiving terminal',x:DOCK.x+2.2,z:95.8,hx:.5,hz:.4},
+ {name:'Receiving terminal',x:DOCK.x+2.2,z:95.8+REAR_SHIFT,hx:.5,hz:.4},
  {name:'Receiving rotated warehouse divider',x:WAREHOUSE_STORAGE_LAYOUT.divider.x,z:WAREHOUSE_STORAGE_LAYOUT.divider.z,hx:.38,hz:2.55},
  {name:'Receiving shutter',x:WAREHOUSE_STORAGE_LAYOUT.shutter.x,z:WAREHOUSE_STORAGE_LAYOUT.shutter.z,hx:5.6,hz:.24}
 ];
@@ -39,7 +40,7 @@ for(const x of [32,57,70,83]){
 for(const crate of WAREHOUSE_CRATE_SOURCES){
  boxes.push({name:'Warehouse inventory pallet '+crate.id,x:crate.x,z:crate.z,hx:1.11,hz:1.05});
 }
-for(let z=6;z<98;z+=20)for(const x of [-9.44,102.48]){
+for(let z=6;z<MEGA.back-2;z+=20)for(const x of [-9.44,MEGA.right-.52]){
  // The fire exit at z=85 must never be obstructed by a phantom upright.
  if(x<0&&z===86)continue;
  boxes.push({name:'Structural wall column',x,z,hx:.29,hz:.29});
@@ -49,14 +50,9 @@ const overlaps=(x,z,b,r)=>Math.abs(x-b.x)<b.hx+r&&Math.abs(z-b.z)<b.hz+r;
 export function isBlocked(x,z,floor=0,radius=PLAYER_RADIUS){
  if(!Number.isFinite(x)||!Number.isFinite(z)||radius<0)return true;
  // Building walls: no physical access outside the supermarket.
- if(x-radius< -9.73||x+radius>102.72||z-radius< -12.36||z+radius>100.42)return true;
+ if(x-radius< -9.73||x+radius>MEGA.right-.28||z-radius< -12.36||z+radius>MEGA.back-.28)return true;
  // High-bay shelving is continuous along every rack, not just at one bay center.
- if(z+radius>11.75&&z-radius<91.25){
-   for(let a=0;a<AISLES;a++){
-     const dx=Math.abs(x-aisleX(a));
-     if(dx+radius>2.56&&dx-radius<4.25)return true;
-   }
- }
+ if(rackBlocked(x,z,radius))return true;
  for(const b of boxes)if((b.floor===undefined||b.floor===floor)&&overlaps(x,z,b,radius))return true;
  // Sliding entrance glass is a physical boundary before or after opening.
  // Do not let the player walk outside before the game ends.

@@ -1,10 +1,11 @@
 // Solid robot-to-robot navigation in logical game coordinates.
 // No renderer or storage dependency: existing saves retain the same schema.
+import {MEGA,LAST_BAY} from './mega-layout.mjs';
 export const ROBOT_RADIUS=.44;
 export const ROBOT_CLEARANCE=ROBOT_RADIUS*2+.045;
 // 10 inches of AIR between the .925m-wide robots, not centers 10 inches apart.
 export const ROBOT_ENTRY_CLEARANCE=ROBOT_CLEARANCE+.254;
-const MIN_X=-8.8,MAX_X=101.9,MIN_Z=9.15,MAX_Z=99.2;
+const MIN_X=-8.8,MAX_X=MEGA.right-1.1,MIN_Z=9.15,MAX_Z=MEGA.back-1.5;
 const AISLE_START=8,AISLE_STEP=10;
 const aisleBand=x=>Math.round((x-AISLE_START)/AISLE_STEP);
 
@@ -12,9 +13,9 @@ const aisleBand=x=>Math.round((x-AISLE_START)/AISLE_STEP);
 // their own aisle, not in the solid shelves that run along either side.
 export function robotWalkable(x,z){
  if(!Number.isFinite(x)||!Number.isFinite(z)||x<MIN_X||x>MAX_X||z<MIN_Z||z>MAX_Z)return false;
- if(z>91.7||z<11.0)return true;
+ if(z>LAST_BAY+1.85||z<11.0)return true;
  const near=aisleBand(x),center=AISLE_START+near*AISLE_STEP;
- return near>=0&&near<10&&Math.abs(x-center)<2.05;
+ return near>=0&&near<MEGA.aisles&&Math.abs(x-center)<2.05;
 }
 export function robotBlocker(s,bot,x,z,radius=ROBOT_CLEARANCE){
  for(const other of s.robots){
@@ -68,11 +69,11 @@ export function normalizeRobotSpawns(s,floor=null){
    const currentFree=robotWalkable(bot.x,bot.z)&&occupied.every(p=>
     Math.hypot(p.x-bot.x,p.z-bot.z)>=ROBOT_ENTRY_CLEARANCE-1e-6);
    if(currentFree){occupied.push({x:bot.x,z:bot.z});continue;}
-   const center=AISLE_START+Math.max(0,Math.min(9,bot.aisle??0))*AISLE_STEP;
-   const originZ=Math.min(89.5,Math.max(13,Number.isFinite(bot.z)?bot.z:76));
+   const center=AISLE_START+Math.max(0,Math.min(MEGA.aisles-1,bot.aisle??0))*AISLE_STEP;
+   const originZ=Math.min(LAST_BAY,Math.max(13,Number.isFinite(bot.z)?bot.z:76));
    const sites=[];
    // Prefer a nearby position rather than relocating the robot far away.
-   for(let bay=0;bay<73;bay++){
+   for(let bay=0;bay<Math.ceil((LAST_BAY-13)/1.28)+1;bay++){
     const z=13+bay*1.28;
     for(const offset of [0,-1.28,1.28]){
      const x=center+offset;

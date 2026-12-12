@@ -1,32 +1,33 @@
 import {walkRobotAround,rescueStackedRobot,normalizeRobotSpawns,robotBlocker} from './robot-traffic.mjs';
 import {ROBOT_SPAWN_PITCH,ACTIVE_QUEUE_SLOTS,queueRank,queueWaitingPoint,pickupAvailable,reservePickup,releasePickup,canCollectPickup} from './robot-pickup-queue.mjs';
+import {MEGA,REAR_SHIFT,REAR_WALK,LAST_BAY,crabEligible} from './mega-layout.mjs';
 // Pure rules for Mustache Mart. No rendering, network, or OS dependencies.
-export const FLOORS=15, AISLES=10, BAYS=30, TIERS=4, SLOTS=4;
+export const FLOORS=MEGA.floors, AISLES=MEGA.aisles, BAYS=MEGA.bays, TIERS=MEGA.tiers, SLOTS=MEGA.slots;
 export const CELLS_PER_FLOOR=AISLES*2*BAYS*TIERS, TOTAL_CELLS=FLOORS*CELLS_PER_FLOOR, TOTAL_ITEMS=TOTAL_CELLS*SLOTS;
-export const CENTS=[1,1,2,3], SAVE_KEY='mustacheMartV4';
+export const CENTS=[1,1,2,3], SAVE_KEY='mustacheMartMegaV5';
 export const BELT_CAPACITY=3, BELT_MOVE_SECONDS=.85, CLAW_PICK_SECONDS=1.45;
-export const CRAB_UNLOCK_FLOORS=7, CRAB_ATTACK_SECONDS=20*60;
+export const CRAB_UNLOCK_ITEMS=MEGA.crabUnlockItems, CRAB_UNLOCK_FLOORS=7, CRAB_ATTACK_SECONDS=20*60;
 export const COIN_FLIP_FIRST_STAKE=300000; // $3,000 in stored cents
 // Render-only widening. Logical aisle coordinates and all saved items remain
 // unchanged. Drawing the entire showroom on a centered, wider X-axis avoids
 // invalidating legacy robots, conveyors, tools, or historical saves.
-export const MAP_WIDTH_MULTIPLIER=1.60, MAP_WIDTH_CENTER=46.5;
+export const MAP_WIDTH_MULTIPLIER=1.60, MAP_WIDTH_CENTER=(MEGA.left+MEGA.right)/2;
 export const toWideX=x=>MAP_WIDTH_CENTER+(x-MAP_WIDTH_CENTER)*MAP_WIDTH_MULTIPLIER;
 export const fromWideX=x=>MAP_WIDTH_CENTER+(x-MAP_WIDTH_CENTER)/MAP_WIDTH_MULTIPLIER;
 export const aisleX=a=>8+a*10, bayZ=b=>13+b*2.65;
 // The entire Supply Portal and its real pickup counter share one location.
 // Align it with the left-wall gantry so the roof, counter and floor sign never drift apart.
-export const DOCK={x:-1.8,z:96};
+export const DOCK={x:-1.8,z:96+REAR_SHIFT};
 // Visible, inexhaustible boxed-pallet inventory shared by every floor and supply mechanism.
 // Shared compact receiving layout just to the RIGHT of the left-wall portal.
 // The player pickup counter remains separate and accessible. All stock sources,
 // collision boxes, robot routes and pallet loads read these same positions.
 export const WAREHOUSE_STORAGE_LAYOUT=Object.freeze({
- divider:Object.freeze({x:11.95,z:96.35}),
- shutter:Object.freeze({x:17.7,z:100.24}),
- decoration:Object.freeze([14.5,17.7,20.9].map(x=>Object.freeze({x,z:98.75})))
+ divider:Object.freeze({x:11.95,z:96.35+REAR_SHIFT}),
+ shutter:Object.freeze({x:17.7,z:100.24+REAR_SHIFT}),
+ decoration:Object.freeze([14.5,17.7,20.9].map(x=>Object.freeze({x,z:98.75+REAR_SHIFT})))
 });
-export const WAREHOUSE_CRATE_SOURCES=Object.freeze([{x:5.1,z:95.95},{x:9.4,z:95.95}].map((c,i)=>Object.freeze({...c,id:i+1})));
+export const WAREHOUSE_CRATE_SOURCES=Object.freeze([{x:5.1,z:95.95+REAR_SHIFT},{x:9.4,z:95.95+REAR_SHIFT}].map((c,i)=>Object.freeze({...c,id:i+1})));
 // Box pallets sit directly beside, not BEHIND, the portal's right-hand upright.
 // Front faces are near the portal, with a clear aisle-sized passage between stacks.
 // Source points are shared by 3D geometry, collisions, robots, claws and pallet jack.
@@ -35,7 +36,7 @@ export function nearestWarehouseCrate(x,z,range=2.75){
  for(const crate of WAREHOUSE_CRATE_SOURCES){const d=Math.hypot(x-crate.x,z-crate.z);if(d<best){closest=crate;best=d;}}
  return closest;
 }
-export const floorLabel=f=>'F'+String(f+1).padStart(2,'0');
+export const floorLabel=f=>'SUPERSTORE';
 export const centsText=c=>'$'+(Math.max(0,Math.floor(c))/100).toFixed(2);
 export const UPGRADES=[
 {id:'capacity',name:'Double Grip',detail:'Carry one more product per trip (starts at one).',base:8,factor:1.22,max:18},
@@ -50,7 +51,7 @@ export const UPGRADES=[
 {id:'itemClaw',name:'Automated Item Claw',detail:'One placeable claw picks from the nearest stocked inventory source and feeds a connected conveyor. Use K to deploy.',base:450,factor:1.35,max:40},
 {id:'robot',name:'Mustache Stocker Bot',detail:'Spawns immediately into the first unoccupied aisle on your working floor; if all aisles have bots, joins the nearest least-crowded aisle. Move robots from Mike’s management pad. Intact bots sell for 50%; crab wrecks for 25%.',base:250,factor:1.38,max:70},
 {id:'robotLift',name:'Motorized Robot Ladder',detail:'Allows robots to board a REAL raised Motorized Platform Ladder. Robots can stock the top shelf only while a deployed player platform is raised beside that shelf.',base:850,factor:1,max:1},
-{id:'crabKing',name:'King of the Crab',detail:'Complete seven floors, then tame the giant crab permanently. Press G near its shell to ride; steer with WASD. It stops swiping inventory and destroying robots on ALL floors.',base:2500000,factor:1,max:1,category:'skills',branch:'Crab Mastery'},
+{id:'crabKing',name:'King of the Crab',detail:'Stock 67,200 products, then tame the giant crab permanently. Press G near its shell to ride; steer with WASD. It stops swiping inventory and destroying robots throughout the store.',base:2500000,factor:1,max:1,category:'skills',branch:'Crab Mastery'},
 {id:'robotSpeed',name:'Robot Espresso',detail:'Faster robot movement and stocking.',base:160,factor:1.52,max:12},
 {id:'autoPay',name:'Automatic Payroll Terminal',detail:'Deposit wages instantly without visiting the desk.',base:420,factor:1,max:1},
 {id:'soupTriple',name:'Canned Goods Supercontract',detail:'ALL canned goods pay 3× their normal cents. A $50 investment.',base:5000,factor:1,max:1,category:'economy'},
@@ -75,12 +76,12 @@ export const UPGRADES=[
 export function cellId(f,a,side,bay,tier){return ((((f*AISLES+a)*2+side)*BAYS+bay)*TIERS+tier);}
 export function decode(id){const tier=id%TIERS;id=Math.floor(id/TIERS);const bay=id%BAYS;id=Math.floor(id/BAYS);const side=id%2;id=Math.floor(id/2);return {floor:Math.floor(id/AISLES),aisle:id%AISLES,side,bay,tier};}
 const limit=(v,max)=>Number.isFinite(Number(v))?Math.max(0,Math.min(max,Math.floor(Number(v)))):0;
-export function newState(){return {version:4,money:0,pending:0,floor:0,stocked:0,fill:new Uint8Array(TOTAL_CELLS),levels:Object.fromEntries(UPGRADES.map(u=>[u.id,0])),belts:Array.from({length:FLOORS},()=>Array(AISLES).fill(0)),beltReceipts:Array.from({length:FLOORS},()=>Array.from({length:AISLES},()=>[])),beltStock:Array.from({length:FLOORS},()=>Array(AISLES).fill(0)),beltItems:Array.from({length:FLOORS},()=>Array.from({length:AISLES},()=>Array(BAYS).fill(0))),beltFlowTimer:0,beltTimers:Array.from({length:FLOORS},()=>Array(AISLES).fill(0)),beltDirection:Array.from({length:FLOORS},()=>Array.from({length:AISLES},()=>Array(BAYS).fill(0))),freeBelts:[],freeBeltNextId:1,claws:[],clawInventory:[],clawNextId:1,stockPiles:[],pallet:{floor:0,x:DOCK.x+4,z:DOCK.z-3,load:0,yaw:0,driving:false},ladderInventory:[],ladders:[],ladderNextId:1,robots:[],robotNextId:1,robotQueueNextTicket:1,cart:{id:0,floor:0,aisle:0,z:13,acc:0,liftHeight:0,mounted:false},platforms:[],platformNextId:1,cursor:Array(FLOORS).fill(0),crab:{unlocked:false,devOverride:'auto',elapsed:Array(FLOORS).fill(0),attacks:Array(FLOORS).fill(0),seed:0x8d129bb5,patrol:Array.from({length:FLOORS},(_,i)=>({aisle:i%AISLES,x:aisleX(i%AISLES),z:15,targetAisle:(i+2)%AISLES,targetZ:46,roamTimer:45})),recent:[]},coinOffers:{cash:{unlocked:false,seen:false,played:false,declined:false,result:null},floor3:{unlocked:false,seen:false,played:false,declined:false,result:null}}};}
+export function newState(){return {version:5,money:0,pending:0,floor:0,stocked:0,fill:new Uint8Array(TOTAL_CELLS),levels:Object.fromEntries(UPGRADES.map(u=>[u.id,0])),belts:Array.from({length:FLOORS},()=>Array(AISLES).fill(0)),beltReceipts:Array.from({length:FLOORS},()=>Array.from({length:AISLES},()=>[])),beltStock:Array.from({length:FLOORS},()=>Array(AISLES).fill(0)),beltItems:Array.from({length:FLOORS},()=>Array.from({length:AISLES},()=>Array(BAYS).fill(0))),beltFlowTimer:0,beltTimers:Array.from({length:FLOORS},()=>Array(AISLES).fill(0)),beltDirection:Array.from({length:FLOORS},()=>Array.from({length:AISLES},()=>Array(BAYS).fill(0))),freeBelts:[],freeBeltNextId:1,claws:[],clawInventory:[],clawNextId:1,stockPiles:[],pallet:{floor:0,x:DOCK.x+4,z:DOCK.z-3,load:0,yaw:0,driving:false},ladderInventory:[],ladders:[],ladderNextId:1,robots:[],robotNextId:1,robotQueueNextTicket:1,cart:{id:0,floor:0,aisle:0,z:13,acc:0,liftHeight:0,mounted:false},platforms:[],platformNextId:1,cursor:Array(FLOORS).fill(0),crab:{unlocked:false,devOverride:'auto',elapsed:Array(FLOORS).fill(0),attacks:Array(FLOORS).fill(0),seed:0x8d129bb5,patrol:Array.from({length:FLOORS},(_,i)=>({aisle:i%AISLES,x:aisleX(i%AISLES),z:15,targetAisle:(i+2)%AISLES,targetZ:46,roamTimer:45})),recent:[]},coinOffers:{cash:{unlocked:false,seen:false,played:false,declined:false,result:null},floor3:{unlocked:false,seen:false,played:false,declined:false,result:null}}};}
 export function loadState(text){
  const s=newState();if(!text)return s;
  try{
- const d=JSON.parse(text);if(d.version!==4&&d.version!==3)return s;
- const old=d.version===3;
+ const d=JSON.parse(text);if(d.version!==5)return s;
+ const old=false;
  if(Array.isArray(d.fill))d.fill.slice(0,old?FLOORS*AISLES*2*BAYS*3:TOTAL_CELLS).forEach((v,i)=>{
   // Existing 15-floor save files keep their products when the 4th shelf band is added.
   const index=old?Math.floor(i/3)*TIERS+i%3:i;
@@ -100,7 +101,7 @@ export function loadState(text){
  }
  if(Array.isArray(d.ladders))s.ladders=d.ladders.slice(0,50).map((l,i)=>({id:limit(l.id,1000000)||i+1,floor:limit(l.floor,FLOORS-1),aisle:limit(l.aisle,AISLES-1),bay:limit(l.bay,BAYS-1),x:aisleX(limit(l.aisle,AISLES-1)),z:bayZ(limit(l.bay,BAYS-1)),paid:limit(l.paid,100000),kind:l.kind==='ladderUnit'?'ladderUnit':'ladder'}));
  s.ladderNextId=Math.max(limit(d.ladderNextId,1000000)||1,...s.ladders.map(l=>l.id+1));
- s.claws=Array.isArray(d.claws)?d.claws.slice(0,40).map((c,i)=>({id:limit(c.id,1000000)||i+1,floor:limit(c.floor,FLOORS-1),aisle:limit(c.aisle,AISLES-1),bay:limit(c.bay,BAYS-1),x:Number.isFinite(c.x)?Number(c.x):aisleX(limit(c.aisle,AISLES-1))+2.1,z:Number.isFinite(c.z)?Number(c.z):bayZ(limit(c.bay,BAYS-1)),paid:limit(c.paid,100000),timer:0,freeBeltId:limit(c.freeBeltId,1000000)})):[];
+ s.claws=Array.isArray(d.claws)?d.claws.slice(0,40).map((c,i)=>({id:limit(c.id,1000000)||i+1,floor:limit(c.floor,FLOORS-1),aisle:limit(c.aisle,AISLES-1),bay:limit(c.bay,BAYS-1),x:Number.isFinite(c.x)?Number(c.x):aisleX(limit(c.aisle,AISLES-1))+2.1,z:Number.isFinite(c.z)?Number(c.z):bayZ(limit(c.bay,BAYS-1)),paid:limit(c.paid,100000),timer:0,freeBeltId:limit(c.freeBeltId,1000000),warehouseFeed:c.warehouseFeed===true})):[];
  s.clawNextId=Math.max(limit(d.clawNextId,1000000)||1,...s.claws.map(c=>c.id+1));
  s.clawInventory=Array.isArray(d.clawInventory)?d.clawInventory.slice(0,40).map(x=>({paid:limit(x.paid,100000)})):[];
  s.stockPiles=Array.isArray(d.stockPiles)?d.stockPiles.slice(0,150).map(p=>({floor:limit(p.floor,FLOORS-1),aisle:limit(p.aisle,AISLES-1),x:Number(p.x)||aisleX(limit(p.aisle,AISLES-1)),z:Number(p.z)||bayZ(0),count:limit(p.count,100000),crabDebris:!!p.crabDebris})).filter(p=>p.count>0):[];
@@ -127,7 +128,7 @@ export function loadState(text){
   s.beltStock[floor][aisle]=s.beltItems[floor][aisle].reduce((sum,v)=>sum+v,0);
  }
  // New flexible floor conveyors are additive: old aisle conveyors remain intact.
- if(Array.isArray(d.freeBelts))s.freeBelts=d.freeBelts.slice(0,1600).filter(b=>Number.isFinite(b?.x)&&Number.isFinite(b?.z)).map((b,i)=>({id:limit(b.id,1000000)||i+1,floor:limit(b.floor,FLOORS-1),x:Math.round(b.x/2.65)*2.65,z:Math.round(b.z/2.65)*2.65,dir:limit(b.dir,3),items:limit(b.items,BELT_CAPACITY),paid:limit(b.paid,100000)}));
+ if(Array.isArray(d.freeBelts))s.freeBelts=d.freeBelts.slice(0,FREE_BELT_LIMIT).filter(b=>Number.isFinite(b?.x)&&Number.isFinite(b?.z)).map((b,i)=>({id:limit(b.id,1000000)||i+1,floor:limit(b.floor,FLOORS-1),x:Math.round(b.x/2.65)*2.65,z:Math.round(b.z/2.65)*2.65,dir:limit(b.dir,3),items:limit(b.items,BELT_CAPACITY),paid:limit(b.paid,100000),...(Number.isInteger(b.routeTo)?{routeTo:limit(b.routeTo,1000000),routeProgress:Math.max(0,Math.min(10000,Number(b.routeProgress)||0))}:{})}));
  s.freeBeltNextId=Math.max(limit(d.freeBeltNextId,1000000)||1,...s.freeBelts.map(b=>b.id+1));
  s.beltFlowTimer=Number.isFinite(d.beltFlowTimer)?
     Math.max(0,Math.min(BELT_MOVE_SECONDS,Number(d.beltFlowTimer))):0;
@@ -142,7 +143,7 @@ export function loadState(text){
  id:limit(r.id,1000000)||i+1,floor:limit(r.floor,FLOORS-1),
  aisle:limit(r.aisle??Math.round(((Number(r.x)||8)-8)/10),AISLES-1),
  x:old?DOCK.x:(Number.isFinite(r.x)?r.x:DOCK.x),
- z:old||(r.phase==='supply'&&Math.abs(Number(r.x)-DOCK.x)<3&&Number(r.z)>93&&Number(r.z)<98)?REAR_CROSSWALK:(Number.isFinite(r.z)?r.z:REAR_CROSSWALK),
+ z:old||(r.phase==='supply'&&Math.abs(Number(r.x)-DOCK.x)<3&&Number(r.z)>93+REAR_SHIFT&&Number(r.z)<98+REAR_SHIFT)?REAR_CROSSWALK:(Number.isFinite(r.z)?r.z:REAR_CROSSWALK),
  placed:r.placed!==false,paid:limit(r.paid??price(UPGRADES.find(u=>u.id==='robot'),i),100000),
  phase:!old&&['supply','shelf'].includes(r.phase)?r.phase:'supply',
  target:!old&&Number.isInteger(r.target)&&r.target>=0&&r.target<TOTAL_CELLS?r.target:-1,
@@ -156,13 +157,13 @@ export function loadState(text){
  }));
  s.robotNextId=Math.max(limit(d.robotNextId,1000000)||1,...s.robots.map(r=>r.id+1));
  s.robotQueueNextTicket=Math.max(limit(d.robotQueueNextTicket,1000000000)||1,...s.robots.map(r=>(r.source?.queueTicket||0)+1));
- while(s.robots.length<s.levels.robot)hireRobot(s,250,true);
+ while(s.robots.length<s.levels.robot){if(!hireRobot(s,250,true))break;}
  s.levels.robot=s.robots.length;
  const normalizePlatform=(c,id)=>({id:limit(c?.id,1000000)||id,
   floor:limit(c?.floor,FLOORS-1),aisle:limit(c?.aisle,AISLES-1),
-  x:Number.isFinite(Number(c?.x))?Math.max(-7,Math.min(100,Number(c.x))):aisleX(limit(c?.aisle,AISLES-1)),
-  z:Math.max(-9,Math.min(98,Number(c?.z)||13)),acc:0,
-  liftHeight:Math.max(0,Math.min(10,Number(c?.liftHeight)||0)),
+  x:Number.isFinite(Number(c?.x))?Math.max(-7,Math.min(MEGA.right-3,Number(c.x))):aisleX(limit(c?.aisle,AISLES-1)),
+  z:Math.max(-9,Math.min(MEGA.back-3,Number(c?.z)||13)),acc:0,
+  liftHeight:Math.max(0,Math.min(11,Number(c?.liftHeight)||0)),
   mounted:false,paid:limit(c?.paid,10000000)});
  if(Array.isArray(d.platforms)&&d.platforms.length){
   s.platforms=d.platforms.slice(0,10).map((c,i)=>normalizePlatform(c,i+1));
@@ -185,7 +186,7 @@ export function loadState(text){
  if(Array.isArray(crab.attacks))for(let f=0;f<FLOORS;f++)s.crab.attacks[f]=limit(crab.attacks[f],1000000);
  s.crab.seed=(Number(crab.seed)>>>0)||0x8d129bb5;
  if(Array.isArray(crab.patrol))for(let f=0;f<FLOORS;f++){
-  const p=crab.patrol[f]||{};const aisle=limit(p.aisle,AISLES-1);s.crab.patrol[f]={aisle,x:Number.isFinite(Number(p.x))?Math.max(aisleX(0),Math.min(aisleX(AISLES-1),Number(p.x))):aisleX(aisle),z:Math.max(9,Math.min(90,Number(p.z)||15)),targetAisle:limit(p.targetAisle??((aisle+2)%AISLES),AISLES-1),targetZ:Math.max(14,Math.min(90,Number(p.targetZ)||46)),roamTimer:Math.max(0,Math.min(180,Number(p.roamTimer)||45))};
+  const p=crab.patrol[f]||{};const aisle=limit(p.aisle,AISLES-1);s.crab.patrol[f]={aisle,x:Number.isFinite(Number(p.x))?Math.max(aisleX(0),Math.min(aisleX(AISLES-1),Number(p.x))):aisleX(aisle),z:Math.max(9,Math.min(LAST_BAY,Number(p.z)||15)),targetAisle:limit(p.targetAisle??((aisle+2)%AISLES),AISLES-1),targetZ:Math.max(14,Math.min(LAST_BAY,Number(p.targetZ)||46)),roamTimer:Math.max(0,Math.min(1800,Number(p.roamTimer)||45))};
  }
  if(Array.isArray(crab.recent))s.crab.recent=crab.recent.slice(-8).filter(e=>Number.isInteger(e?.floor)&&e.floor>=0&&e.floor<FLOORS);
  // Newly introduced one-time wagers also load correctly from legacy V4 saves.
@@ -207,7 +208,7 @@ export function loadState(text){
  normalizeRobotSpawns(s);
  return s;
 }
-export function serialize(s){return JSON.stringify({version:4,money:s.money,pending:s.pending,floor:s.floor,fill:Array.from(s.fill),levels:s.levels,belts:s.belts,beltReceipts:s.beltReceipts,beltStock:s.beltStock,beltItems:s.beltItems,beltFlowTimer:s.beltFlowTimer,beltTimers:s.beltTimers,beltDirection:s.beltDirection,freeBelts:s.freeBelts,freeBeltNextId:s.freeBeltNextId,claws:s.claws,clawInventory:s.clawInventory,clawNextId:s.clawNextId,stockPiles:s.stockPiles,pallet:{...s.pallet,driving:false},ladderInventory:s.ladderInventory,ladders:s.ladders,ladderNextId:s.ladderNextId,robots:s.robots,robotNextId:s.robotNextId,robotQueueNextTicket:s.robotQueueNextTicket,cart:s.cart,platforms:s.platforms,platformNextId:s.platformNextId,activePlatformId:s.cart?.id,cursor:s.cursor,crab:s.crab,coinOffers:s.coinOffers});}
+export function serialize(s){return JSON.stringify({version:5,money:s.money,pending:s.pending,floor:s.floor,fill:Array.from(s.fill),levels:s.levels,belts:s.belts,beltReceipts:s.beltReceipts,beltStock:s.beltStock,beltItems:s.beltItems,beltFlowTimer:s.beltFlowTimer,beltTimers:s.beltTimers,beltDirection:s.beltDirection,freeBelts:s.freeBelts,freeBeltNextId:s.freeBeltNextId,claws:s.claws,clawInventory:s.clawInventory,clawNextId:s.clawNextId,stockPiles:s.stockPiles,pallet:{...s.pallet,driving:false},ladderInventory:s.ladderInventory,ladders:s.ladders,ladderNextId:s.ladderNextId,robots:s.robots,robotNextId:s.robotNextId,robotQueueNextTicket:s.robotQueueNextTicket,cart:s.cart,platforms:s.platforms,platformNextId:s.platformNextId,activePlatformId:s.cart?.id,cursor:s.cursor,crab:s.crab,coinOffers:s.coinOffers});}
 // Two fair-coin, once-per-save events. All money values are cents.
 // The $3,000 milestone is remembered after the first time it is reached,
 // even if equipment spending temporarily reduces the current balance.
@@ -218,7 +219,7 @@ export function refreshCoinOffers(s){
  if(!cash.unlocked&&s.money>=COIN_FLIP_FIRST_STAKE){
   cash.unlocked=true;unlocked.push('cash');
  }
- if(!floor3.unlocked&&floorStocked(s,2)===itemsPerFloor){
+ if(!floor3.unlocked&&s.stocked>=MEGA.coinUnlockItems){
   floor3.unlocked=true;unlocked.push('floor3');
  }
  return unlocked;
@@ -270,7 +271,7 @@ export function purchase(s,id){
  const level=s.levels[id],cost=price(u,level);if(level>=u.max||s.money<cost||!skillAvailable(s,u))return false;
  // Salvage the permanently destroyed crab victim first. This frees the slot.
  if(id==='robot'&&s.robots.some(r=>r.wrecked))return false;
- if(id==='crabKing'&&!(s.crab.unlocked||completedFloors(s)>=CRAB_UNLOCK_FLOORS))return false;
+ if(id==='crabKing'&&!(crabEligible(s.stocked,s.crab.unlocked)))return false;
  if(id==='cart'&&!s.levels.ladder&&!s.levels.ladderUnit)return false;
  if(id==='ladderPlus'&&!s.levels.ladder&&!s.levels.ladderUnit)return false;
  s.money-=cost;s.money+=Math.floor(cost*Math.min(.1,(s.levels.cashback||0)*.02));s.levels[id]++;if(id==='robotReliability'&&s.levels.robotReliability===4){
@@ -309,24 +310,28 @@ export function buildBelt(s,f,a,segment){
 // indices. A piece may begin anywhere in open floor space, facing any of the
 // four cardinal directions. Adjacent pieces are connected by their positions,
 // including corners and branches. Existing legacy aisle belts stay unchanged.
-export const FREE_BELT_PITCH=2.65, FREE_BELT_LIMIT=1600;
+export const FREE_BELT_PITCH=2.65, FREE_BELT_LIMIT=6100;
 export const snapFreeCoordinate=v=>Math.round(v/FREE_BELT_PITCH)*FREE_BELT_PITCH;
 export const FREE_BELT_VECTORS=[[0,-1],[1,0],[0,1],[-1,0]];
 export const freeBeltAt=(s,f,x,z)=>(s.freeBelts||[]).find(b=>b.floor===f&&Math.abs(b.x-x)<.05&&Math.abs(b.z-z)<.05)||null;
 export function placeFreeBelt(s,f,x,z,dir=0,canPlace=null){
  if(!Number.isInteger(f)||f<0||f>=FLOORS||!Number.isFinite(x)||!Number.isFinite(z)||!Number.isInteger(dir)||dir<0||dir>3)return null;
  x=snapFreeCoordinate(x);z=snapFreeCoordinate(z);
- if(x< -6||x>99||z< -9||z>97||s.freeBelts.length>=FREE_BELT_LIMIT||freeBeltAt(s,f,x,z))return null;
+ if(x< -6||x>MEGA.right-4||z< -9||z>MEGA.back-4||s.freeBelts.length>=FREE_BELT_LIMIT||freeBeltAt(s,f,x,z))return null;
  if(canPlace&&!canPlace(x,z))return null;
  const cost=12+Math.floor(s.freeBelts.filter(b=>b.floor===f).length*.65);
  if(s.money<cost)return null;
  s.money-=cost;
  const piece={id:s.freeBeltNextId++,floor:f,x,z,dir,items:0,paid:cost};
- s.freeBelts.push(piece);return piece;
+ s.freeBelts.push(piece);
+ // An imported endpoint accepts a genuinely new adjacent extension, not an
+ // unrelated pre-existing conveyor that happened to occupy the next tile.
+ for(const b of s.freeBelts)if(b!==piece&&b.routeTo===0&&b.floor===f){const [dx,dz]=FREE_BELT_VECTORS[b.dir];if(Math.hypot(b.x+dx*FREE_BELT_PITCH-x,b.z+dz*FREE_BELT_PITCH-z)<.05){b.routeTo=piece.id;b.routeProgress=0;}}
+ return piece;
 }
 export function turnFreeBelt(s,id){
  const b=s.freeBelts.find(p=>p.id===id);if(!b)return -1;
- b.dir=(b.dir+1)%4;return b.dir;
+ b.dir=(b.dir+1)%4;delete b.routeTo;delete b.routeProgress;return b.dir;
 }
 export function takeFreeBelt(s,id){
  const b=s.freeBelts.find(p=>p.id===id);
@@ -337,7 +342,8 @@ export function sellFreeBelt(s,id){
  const [b]=s.freeBelts.splice(i,1);
  // Existing products stay recoverable instead of disappearing when sold.
  if(b.items)s.stockPiles.push({floor:b.floor,aisle:Math.max(0,Math.min(AISLES-1,Math.round((b.x-8)/10))),x:b.x,z:b.z,count:b.items});
- for(const claw of s.claws)if(claw.freeBeltId===id)claw.freeBeltId=0;
+ for(const claw of s.claws)if(claw.freeBeltId===id){claw.freeBeltId=0;claw.warehouseFeed=false;}
+ for(const other of s.freeBelts)if(other.routeTo===id){other.routeTo=0;other.routeProgress=0;}
  const refund=Math.floor(b.paid/2);s.money+=refund;return refund;
 }
 export function deployFreeClaw(s,id){
@@ -347,25 +353,33 @@ export function deployFreeClaw(s,id){
  const claw={id:s.clawNextId++,floor:belt.floor,aisle:Math.max(0,Math.min(AISLES-1,Math.round((belt.x-8)/10))),bay:0,x:belt.x+1.1,z:belt.z+1.1,freeBeltId:id,paid,timer:0};
  s.claws.push(claw);return claw;
 }
-function nextFreeBelt(s,b){
+export function nextFreeBelt(s,b){
+ if(Number.isInteger(b.routeTo))return b.routeTo>0?s.freeBelts.find(o=>o.id===b.routeTo&&o.floor===b.floor&&o!==b)||null:null;
  const [dx,dz]=FREE_BELT_VECTORS[b.dir];
  return freeBeltAt(s,b.floor,b.x+dx*FREE_BELT_PITCH,b.z+dz*FREE_BELT_PITCH);
 }
+export function isTransferBridge(from,to){return !!to&&Math.abs(Math.abs(from.x-to.x)+Math.abs(from.z-to.z)-FREE_BELT_PITCH)>.05;}
+export function bridgeTravelTicks(from,to){return isTransferBridge(from,to)?Math.max(2,Math.ceil((32+Math.abs(from.x-to.x)+Math.abs(from.z-to.z))/5)):1;}
 export function freeBeltConnected(s,id){
  const b=s.freeBelts.find(p=>p.id===id);return !!(b&&nextFreeBelt(s,b));
 }
 function moveFreeBeltsOneStep(s,onTransfer=null){
- const moves=[],reserved=new Map();
+ const moves=[],reserved=new Map(),byId=new Map(),byTile=new Map();
+ const tile=(f,x,z)=>f+':'+Math.round(x/FREE_BELT_PITCH)+':'+Math.round(z/FREE_BELT_PITCH);
+ for(const b of s.freeBelts){byId.set(b.id,b);byTile.set(tile(b.floor,b.x,b.z),b);}
  for(const b of s.freeBelts){
-  if(b.items<=0)continue;
-  const next=nextFreeBelt(s,b);
-  if(!next||next.id===b.id)continue;
+  if(b.items<=0){if(b.routeProgress)b.routeProgress=0;continue;}
+  const [dx,dz]=FREE_BELT_VECTORS[b.dir];
+  const next=Number.isInteger(b.routeTo)?byId.get(b.routeTo):byTile.get(tile(b.floor,b.x+dx*FREE_BELT_PITCH,b.z+dz*FREE_BELT_PITCH));
+  if(!next||next.id===b.id||next.floor!==b.floor){if(b.routeProgress)b.routeProgress=0;continue;}
   const qty=reserved.get(next.id)||0;
   if(next.items+qty>=BELT_CAPACITY)continue;
+  const ticks=bridgeTravelTicks(b,next);
+  if(ticks>1){b.routeProgress=(b.routeProgress||0)+1;if(b.routeProgress<ticks)continue;}
   reserved.set(next.id,qty+1);moves.push([b,next]);
  }
- for(const [from,to] of moves){from.items--;to.items++;
-  if(onTransfer)onTransfer({type:'free',floor:from.floor,fromId:from.id,toId:to.id});
+ for(const [from,to] of moves){from.items--;to.items++;if(from.routeProgress)from.routeProgress=0;
+  if(onTransfer)onTransfer({type:'free',floor:from.floor,fromId:from.id,toId:to.id,bridge:isTransferBridge(from,to)});
  }
  return moves.length;
 }
@@ -406,7 +420,7 @@ export function moveRobotFromMike(s,id,floor,aisle){
  // A three-lane stagger continues along successive bays, instead of
  // placing the ninth and every later stocker at the same location.
  const berth=residents.length;
- const bay=Math.max(2,Math.min(BAYS-1,29-Math.floor(berth/3)));
+ const bay=Math.max(2,Math.min(BAYS-1,BAYS-1-Math.floor(berth/3)));
  const offset=[0,-ROBOT_SPAWN_PITCH,ROBOT_SPAWN_PITCH][berth%3]; // 10 inches clear between collision bodies
  bot.floor=floor;bot.homeAisle=aisle;bot.aisle=aisle;
  bot.x=aisleX(aisle)+offset;bot.z=bayZ(bay);bot.placed=true;
@@ -489,14 +503,14 @@ export function drivePallet(s,forward,turn,dt,canTravel=null){
  const speed=4.2;const dx=Math.sin(p.yaw)*Math.max(-1,Math.min(1,forward))*dt*speed;
  const dz=-Math.cos(p.yaw)*Math.max(-1,Math.min(1,forward))*dt*speed;
  const x=p.x+dx,z=p.z+dz;
- if(x<1.8||x>100||z<10||z>99)return false;
+ if(x<MEGA.left+2||x>MEGA.right-3||z<10||z>MEGA.back-2)return false;
  if(canTravel&&!canTravel(x,z))return false;
  p.x=x;p.z=z;return true;
 }
 export function unloadPallet(s){
  const p=s.pallet;if(!p.load)return 0;
  const aisle=Math.round((p.x-8)/10);
- if(p.floor!==s.floor||aisle<0||aisle>=AISLES||Math.abs(p.x-aisleX(aisle))>3.5||p.z<10||p.z>94)return 0;
+ if(p.floor!==s.floor||aisle<0||aisle>=AISLES||Math.abs(p.x-aisleX(aisle))>3.5||p.z<10||p.z>REAR_WALK+1.65)return 0;
  const pile=s.stockPiles.find(q=>q.floor===p.floor&&q.aisle===aisle&&Math.hypot(p.x-q.x,p.z-q.z)<5);
  if(pile)pile.count+=p.load;
  else s.stockPiles.push({floor:p.floor,aisle,x:aisleX(aisle)+2.5,z:p.z,count:p.load});
@@ -549,6 +563,9 @@ export function beltInput(s,claw){
 export function nearestClawSource(s,claw){
  // Adjacent stock only; distant aisles cannot magically supply a claw.
  const choices=[];
+ // Existing warehouse-fed claws retain their receiving service after relocation.
+ // No new player-placed claw receives this entitlement.
+ if(claw.warehouseFeed===true&&claw.freeBeltId&&s.freeBelts.some(b=>b.id===claw.freeBeltId&&b.floor===claw.floor))choices.push({type:'dock',distance:0});
  const dockDistance=Math.hypot(claw.x-DOCK.x,claw.z-DOCK.z);
  // The dock shifted left by 3.3m with the portal; preserve the original
  // first-aisle receiving claw's usable feed reach instead of silently
@@ -659,7 +676,7 @@ export function crabEnabled(s,developer=false){
  if(s.levels.crabKing===1)return true; // A tamed crab remains available even on completed floors.
  if(developer&&s.crab.devOverride==='off')return false;
  if(developer&&s.crab.devOverride==='on')return true;
- if(!s.crab.unlocked&&s.stocked>=CRAB_UNLOCK_FLOORS*itemsPerFloor&&completedFloors(s)>=CRAB_UNLOCK_FLOORS)s.crab.unlocked=true;
+ if(!s.crab.unlocked&&crabEligible(s.stocked))s.crab.unlocked=true;
  return s.crab.unlocked;
 }
 function crabRandom(s){
@@ -709,7 +726,7 @@ export function moveTamedCrab(s,f,forward,side,dt,yaw=0){
  const dx=(-Math.sin(yaw)*forward+Math.cos(yaw)*side)*distance;
  const dz=(-Math.cos(yaw)*forward-Math.sin(yaw)*side)*distance;
  const x=Math.max(aisleX(0),Math.min(aisleX(AISLES-1),p.x+dx));
- const z=Math.max(9.5,Math.min(90,p.z+dz));
+ const z=Math.max(9.5,Math.min(LAST_BAY,p.z+dz));
  if(x===p.x&&z===p.z)return false;
  p.x=x;p.z=z;p.aisle=Math.max(0,Math.min(AISLES-1,Math.round((x-8)/10)));
  p.targetAisle=p.aisle;p.targetZ=p.z;p.roamTimer=90;
@@ -742,8 +759,8 @@ export function advanceCrab(s,seconds,developer=false,riddenFloor=-1){
    let next=crabRandom(s)%AISLES;
    if(next===oldAisle)next=(next+1+crabRandom(s)%(AISLES-1))%AISLES;
    p.targetAisle=next;
-   p.targetZ=14+crabRandom(s)%75;
-   p.roamTimer=65+crabRandom(s)%55;
+   p.targetZ=14+crabRandom(s)%Math.floor(LAST_BAY-14);
+   p.roamTimer=Math.max(65,(Math.abs(p.x-aisleX(next))+Math.abs(p.z-9.5)+Math.abs(p.targetZ-9.5))/1.2+20)+crabRandom(s)%30;
   }
   const targetX=aisleX(p.targetAisle);
   const approachingDifferentAisle=Math.abs(p.x-targetX)>.18;
@@ -762,11 +779,11 @@ export function advanceCrab(s,seconds,developer=false,riddenFloor=-1){
 
 export const remaining=s=>TOTAL_ITEMS-s.stocked;
 export const canOpenStore=s=>s.stocked===TOTAL_ITEMS&&remaining(s)===0;
-export function floorStocked(s,f){let sum=0,base=f*CELLS_PER_FLOOR;for(let i=0;i<CELLS_PER_FLOOR;i++)sum+=s.fill[base+i];return sum;}
+export function floorStocked(s,f){return f===0?s.stocked:0;}
 export const itemsPerFloor=CELLS_PER_FLOOR*SLOTS;
 // Robot lane routing. Transitions between aisles happen only in the open
 // rear crosswalk, away from high-bay shelves and rear warehouse pallets.
-export const REAR_CROSSWALK=92.35;
+export const REAR_CROSSWALK=REAR_WALK;
 // Compatibility entrypoint for previous crowd regressions. Unlike the
 // old soft repulsion this NEVER shoves a moving robot through another one:
 // it only repairs an already-fused position from a legacy save.
@@ -794,7 +811,7 @@ export function robotPlatformFor(s,id){
  if(tier!==3||!s.levels.robotLift)return null;
  // The top shelf requires a physically present RAISED motorized player
  // platform beside the same aisle and bay. Buying a robot lift alone is not enough.
- return (s.platforms||[]).find(p=>p.floor===floor&&!p.mounted&&p.liftHeight>=8.7&&
+ return (s.platforms||[]).find(p=>p.floor===floor&&!p.mounted&&p.liftHeight>=9.5&&
   Math.abs((p.x??aisleX(p.aisle))-aisleX(aisle))<=1.85&&
   Math.abs(p.z-bayZ(bay))<=2.35)||null;
 }
@@ -912,7 +929,7 @@ export function botStep(s,r,dt){
  if(robotBlocker(s,r,r.x,r.z))normalizeRobotSpawns(s,r.floor);
  if(!r.breakAt)r.breakAt=nextRobotBreakpoint(s,r);
  if(r.phase==='supply')r.liftY=Math.max(0,(r.liftY||0)-dt*5);
- if(incomplete(s,r.floor,0)<0){
+ if(s.stocked===TOTAL_ITEMS){
   const f=nextRobotFloor(s);if(f<0)return -1;
   r.floor=f;r.x=aisleX(r.aisle??0);r.z=REAR_CROSSWALK;
   r.phase='supply';r.target=-1;r.carry=0;r.source=null;
@@ -961,7 +978,7 @@ export function botStep(s,r,dt){
  const goalZ=platform?platform.z:bayZ(bay);
  if(approach(s,r,goalX,goalZ,dt,speed)){
   // Other tiers retain the robot lift motion; the platform supplies top height.
-  const desired=platform?0:tier<2?0:tier===2?5.0:9.4;
+  const desired=platform?0:tier<2?0:tier===2?5.6:10.2;
   r.liftY=platform?0:Math.min(desired,(r.liftY||0)+dt*4.5);
   if(r.liftY+0.1<desired)return -1;
   r.acc+=dt*(.7+s.levels.robotSpeed*.16)*(1+(s.levels.robotEfficiency||0)*.1);
@@ -1013,7 +1030,7 @@ export function drivePlatform(s,forward,side,dt,canTravel=null){
  // Full WASD platform travel across aisles AND free store areas. Real obstacle
  // checks prevent cutting through shelves, other lifts or service counters.
  const permitted=(x,z)=>{
-  if(x< -7||x>100||z< -9||z>98)return false;
+  if(x< -7||x>MEGA.right-3||z< -9||z>MEGA.back-3)return false;
   if((s.platforms||[]).some(p=>p.id!==c.id&&p.floor===c.floor&&Math.hypot((p.x??aisleX(p.aisle))-x,p.z-z)<1.95))return false;
   return !canTravel||!!canTravel(x,z);
  };
@@ -1029,7 +1046,7 @@ export function drivePlatform(s,forward,side,dt,canTravel=null){
 }
 export function liftPlatform(s,up,dt){
  if(!s.levels.cart||!s.cart.mounted)return 0;
- s.cart.liftHeight=Math.max(0,Math.min(9.6,s.cart.liftHeight+Math.max(-1,Math.min(1,up))*dt*3.5));
+ s.cart.liftHeight=Math.max(0,Math.min(10.4,s.cart.liftHeight+Math.max(-1,Math.min(1,up))*dt*3.5));
  return s.cart.liftHeight;
 }
 export function cartStep(){return -1;} // Legacy API: no autonomous shelf stocking.

@@ -1,12 +1,12 @@
 // Pure save-recovery rules, usable in Node tests without a browser.
 // Neither a stale tab nor a broken primary key should silently roll back progress.
-export const MIRROR_SAVE_KEY='mustacheMartV4LatestConfirmed';
+export const MIRROR_SAVE_KEY='mustacheMartMegaV5LatestConfirmed';
 export const SAVE_NOTICE_KEY='mustacheMartSaveWriteStatusV1';
 export function readSaveRecord(raw){
  if(typeof raw!=='string'||!raw)return null;
  try{
   const data=JSON.parse(raw);
-  if(![3,4].includes(data.version)||!Array.isArray(data.fill)||data.fill.length<10000)return null;
+  if(![3,4,5].includes(data.version)||!Array.isArray(data.fill)||data.fill.length<10000)return null;
   const sum=data.fill.reduce((a,b)=>a+(Number(b)||0),0);
   if(!Number.isFinite(sum)||sum<0)return null;
   return {raw,data,stamp:Number.isFinite(data.savedAt)?Math.max(0,data.savedAt):0,
@@ -23,7 +23,8 @@ export function bestStartupSave(primary,mirror,archives=[],legacy=null){
  ].map(c=>({...c,record:readSaveRecord(c.raw)})).filter(c=>c.record);
  if(!candidates.length)return {raw:null,origin:'no saved game'};
  // A valid V4 takes precedence over V3, whose cell layout may differ.
- const modern=candidates.filter(c=>c.record.data.version===4);
+ const newest=Math.max(...candidates.map(c=>c.record.data.version));
+ const modern=candidates.filter(c=>c.record.data.version===newest);
  const pool=modern.length?modern:candidates;
  // Timestamped copies are preferred over untimestamped copies only if they
  // are genuinely recent; no scoring heuristic may silently undo crab damage

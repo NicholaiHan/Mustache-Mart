@@ -1,0 +1,57 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const {chromium}=require('../.qa/node_modules/playwright');
+const {createServer}=require('../server.cjs');
+(async()=>{
+ const server=createServer();
+ await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
+ let browser;
+ try{
+  browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
+  const page=await browser.newPage({viewport:{width:640,height:420}});
+  const {fixture}=await import('./mega-routing.qa.mjs');const legacy=JSON.stringify(fixture(0));
+  await page.addInitScript(raw=>{if(!localStorage.getItem('mustacheMartV4'))localStorage.setItem('mustacheMartV4',raw);},legacy);
+  const errors=[];
+  page.on('pageerror',e=>{errors.push(String(e));console.error('PAGE ERROR',String(e));});
+  async function poll(predicate,arg){const deadline=Date.now()+120000;while(Date.now()<deadline){if(await page.evaluate(predicate,arg))return;await new Promise(resolve=>setTimeout(resolve,250));}throw Error('Browser condition timed out: '+predicate);}
+  page.on('response',r=>{if(r.status()>=400&&r.url().startsWith('http://127.0.0.1:'))errors.push(r.status()+' '+r.url());});
+  await page.goto('http://127.0.0.1:'+server.address().port+'/#dev');
+  await poll(()=>!!window.__martTest&&document.getElementById('loading').hidden);
+  await poll(()=>window.__martTest.megaFloorStats().frame>1);
+  const routing=await page.evaluate(()=>window.__martTest.conveyorRoutingStats());
+  assert(routing.bridges>0&&routing.lifts>0&&routing.linked>0&&routing.warehouseFeeds===1,'migrated route geometry and feed');
+  assert.equal(await page.evaluate(()=>localStorage.getItem('mustacheMartV4')),legacy,'original legacy save unchanged');
+  await page.locator('#play').click();
+  // Development funds trigger the original one-time cash offer; decline it
+  // so camera movement is not frozen behind the modal during the test.
+  await poll(()=>document.getElementById('coinflip').classList.contains('open'));
+  await page.locator('#coinTails').click({timeout:120000});
+  await poll(()=>!document.getElementById('coinflip').classList.contains('open'));
+  for(let a=0;a<30;a++){
+   const result=await page.evaluate(({a})=>{
+    const t=window.__martTest,b=1+a*5,x=8+10*a,z=13+2.65*b;
+    const before=t.megaFloorStats();
+    t.teleport(x,z);t.setLook(Math.PI,0.12);
+    const collision=[t.checkBlocked(x,z),t.checkBlocked(x+3.4,z)];
+    const inserted=t.crabTest.stockTarget(0,a,b,2);
+    const after=t.megaFloorStats();
+    return {before,after,collision,inserted};
+   },{a});
+   assert.deepEqual(result.collision,[false,true],'aisle '+a);
+   assert.equal(result.inserted,48);
+   assert.equal(result.after.stocked,result.before.stocked+48);
+   assert.equal(result.after.renderedStock,result.after.stocked);
+   assert.equal(result.after.staticId,result.before.staticId);
+   await poll(frame=>window.__martTest.megaFloorStats().frame>frame,result.after.frame);
+   assert.equal(await page.evaluate(()=>window.__martTest.megaFloorStats().contextLost),false);
+   assert.deepEqual(errors,[]);
+   console.log('PASS browser scenario '+(a+1)+'/30');
+  }
+  const finalFrame=await page.evaluate(()=>{window.__martTest.teleport(8,13);window.__martTest.setLook(Math.PI,0.12);return window.__martTest.megaFloorStats().frame;});
+  await poll(frame=>window.__martTest.megaFloorStats().frame>frame,finalFrame);
+  const uri=await page.evaluate(()=>window.__martTest.capturePreview());
+  assert(uri.startsWith('data:image/png;base64,'),'valid canvas capture');
+  fs.writeFileSync('mega-floor-preview.png',Buffer.from(uri.split(',')[1],'base64'));
+  console.log('PASS canvas preview capture');
+ }finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));}
+})().catch(e=>{console.error(e);process.exitCode=1;});
