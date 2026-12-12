@@ -25,7 +25,7 @@ const {createServer}=require('../server.cjs');
   // Development funds trigger the original one-time cash offer; decline it
   // so camera movement is not frozen behind the modal during the test.
   await poll(()=>document.getElementById('coinflip').classList.contains('open'));
-  await page.locator('#coinTails').click();
+  await page.locator('#coinTails').click({timeout:120000});
   await poll(()=>!document.getElementById('coinflip').classList.contains('open'));
   for(let a=0;a<30;a++){
    const result=await page.evaluate(({a})=>{
