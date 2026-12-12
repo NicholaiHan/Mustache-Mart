@@ -173,7 +173,7 @@ const {buildShell,buildService,buildShelves,refreshStock,drawProduct,getMike}=cr
  s,scene,add,cube,round,roundedGeo,textLabel,toon,dummy,color,goods,pastel,
  FLOOR_W,FLOOR_D,CEILING_Y,RACK_HEIGHT,TIER_Y,makeMike
 });
-const {makeBelt,makeReceivingSystem,makeCart,makeLadder,makePalletJack,makeClaws,makeStockPiles}=createEquipment({
+const {makeBelt,makeTransferBridges,makeReceivingSystem,makeCart,makeLadder,makePalletJack,makeClaws,makeStockPiles}=createEquipment({
  s,round,getWorld:()=>world,getBeltCrates:()=>beltCrates,getFeedCrates:()=>feederCrates,setClawVisual:claw=>clawVisual=claw
 });
 const doors=createDoors({getWorld:()=>world,getFloor:()=>s.floor,round,cube,textLabel});
@@ -195,6 +195,7 @@ function buildWorld(){
  world.add(staticWorld);
  for(let a=0;a<AISLES;a++)for(let segment=0;segment<s.belts[s.floor][a];segment++)makeBelt(s.floor,a,segment);
  for(const b of s.freeBelts)if(b.floor===s.floor)makeBelt(s.floor,Math.max(0,Math.min(AISLES-1,Math.round((b.x-8)/10))),0,b);
+ makeTransferBridges();
  for(const robot of s.robots)if(robot.placed&&robot.floor===s.floor)robotModels.set(robot.id,botAppearance(robot));
  if(crabEnabled(s,DEV_MODE)&&(crabTamed(s)||s.crab.devOverride==='on'&&DEV_MODE||floorStocked(s,s.floor)<itemsPerFloor)){
   crabModel=makeMegaCrab();
@@ -224,7 +225,9 @@ function beltRenderKey(type,id,a,segment){
  return type==='free'?'free:'+id:'legacy:'+a+':'+segment;
 }
 function enqueueBeltVisualTransfer(event){
- if(event.floor!==s.floor||flyingCartons.length>=110)return;
+ // Elevated links use a delayed enclosed transfer system, not a carton
+ // visibly flying through shelving at ground level.
+ if(event.bridge||event.floor!==s.floor||flyingCartons.length>=110)return;
  const fromKey=event.type==='free'?beltRenderKey('free',event.fromId):
   beltRenderKey('legacy',0,event.fromAisle,event.fromSegment);
  const toKey=event.type==='free'?beltRenderKey('free',event.toId):
