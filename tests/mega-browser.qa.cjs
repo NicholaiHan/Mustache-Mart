@@ -16,11 +16,16 @@ const {createServer}=require('../server.cjs');
   await poll(()=>!!window.__martTest&&document.getElementById('loading').hidden);
   await poll(()=>window.__martTest.megaFloorStats().frame>1);
   await page.locator('#play').click();
+  // Development funds trigger the original one-time cash offer; decline it
+  // so camera movement is not frozen behind the modal during the test.
+  await poll(()=>document.getElementById('coinflip').classList.contains('open'));
+  await page.locator('#coinTails').click();
+  await poll(()=>!document.getElementById('coinflip').classList.contains('open'));
   for(let a=0;a<30;a++){
    const result=await page.evaluate(({a})=>{
     const t=window.__martTest,b=1+a*5,x=8+10*a,z=13+2.65*b;
     const before=t.megaFloorStats();
-    t.teleport(x,z);
+    t.teleport(x,z);t.setLook(Math.PI,0.12);
     const collision=[t.checkBlocked(x,z),t.checkBlocked(x+3.4,z)];
     const inserted=t.crabTest.stockTarget(0,a,b,2);
     const after=t.megaFloorStats();
@@ -36,7 +41,8 @@ const {createServer}=require('../server.cjs');
    assert.deepEqual(errors,[]);
    console.log('PASS browser scenario '+(a+1)+'/30');
   }
-  await page.evaluate(()=>{window.__martTest.teleport(8,13);window.__martTest.setLook(Math.PI,0.12);});
+  const finalFrame=await page.evaluate(()=>{window.__martTest.teleport(8,13);window.__martTest.setLook(Math.PI,0.12);return window.__martTest.megaFloorStats().frame;});
+  await poll(frame=>window.__martTest.megaFloorStats().frame>frame,finalFrame);
   await page.screenshot({path:'mega-floor-preview.png'});
  }finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(e=>{console.error(e);process.exitCode=1;});
