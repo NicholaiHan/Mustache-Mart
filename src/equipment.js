@@ -11,10 +11,17 @@ export function cylinder(radius,depth,material,parent,x,y,z,rotation=0){
  part.rotation.z=rotation;part.position.set(x,y,z);parent.add(part);return part;
 }
 export function industrialWheel(parent,x,y,z,r=.26){
- const rubber=equipmentMaterial('#292f32',.08,.85),rim=equipmentMaterial('#8d999a',.55,.3);
- cylinder(r,.17,rubber,parent,x,y,z,Math.PI/2);
- cylinder(r*.55,.18,rim,parent,x,y,z,Math.PI/2);
- cylinder(r*.16,.19,equipmentMaterial('#c77a34',.25,.4),parent,x,y,z,Math.PI/2);
+ const rubber=equipmentMaterial('#292d2f',.025,.85),rim=equipmentMaterial('#b0b8b8',.52,.32);
+ const tireProfile=[[-.085,.68],[-.085,.84],[-.073,.96],[-.045,1],[.045,1],[.073,.96],[.085,.84],[.085,.68]]
+  .map(([height,radius])=>new THREE.Vector2(r*radius,height));
+ const tire=new THREE.Mesh(new THREE.LatheGeometry(tireProfile,24),rubber);
+ tire.name='roundedIndustrialRubberTire';tire.rotation.z=Math.PI/2;tire.position.set(x,y,z);parent.add(tire);
+ cylinder(r*.68,.17,rim,parent,x,y,z,Math.PI/2);
+ cylinder(r*.43,.182,equipmentMaterial('#596568',.43,.39),parent,x,y,z,Math.PI/2);
+ cylinder(r*.19,.195,equipmentMaterial('#bb8446',.24,.42),parent,x,y,z,Math.PI/2);
+ const side=x<0?-1:1;
+ const hubRing=new THREE.Mesh(new THREE.TorusGeometry(r*.54,r*.045,6,24),rim);
+ hubRing.rotation.y=Math.PI/2;hubRing.position.set(x+side*.094,y,z);parent.add(hubRing);
 }
 
 export function createEquipment({s,round,getWorld,getLadder,getBeltCrates,getFeedCrates,setClawVisual}){
