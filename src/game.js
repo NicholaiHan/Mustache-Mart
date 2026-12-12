@@ -19,7 +19,7 @@ import {
  FLOORS,AISLES,BAYS,TIERS,SLOTS,CENTS,DOCK,nearestWarehouseCrate,CELLS_PER_FLOOR,TOTAL_ITEMS,SAVE_KEY,MAP_WIDTH_MULTIPLIER,MAP_WIDTH_CENTER,toWideX,fromWideX,
  aisleX,bayZ,floorLabel,centsText,UPGRADES,cellId,decode,loadState,serialize,
  capacity,walkSpeed,playerMoveMultiplier,tryPlayerJump,price,skillAvailable,purchase,autoPlaceRobot,moveRobotFromMike,chooseRobotSpawnAisle,refreshCoinOffers,coinFlipStake,markCoinOfferSeen,declineCoinFlip,acceptCoinFlip,COIN_FLIP_FIRST_STAKE,payOut,place,earnings,buildBelt,beltCost,incomplete,
- floorStocked,itemsPerFloor,remaining,canOpenStore,hireRobot,FREE_BELT_PITCH,FREE_BELT_VECTORS,snapFreeCoordinate,freeBeltAt,placeFreeBelt,turnFreeBelt,takeFreeBelt,sellFreeBelt,deployFreeClaw,freeBeltConnected,completedFloors,crabEnabled,crabTamed,moveTamedCrab,setDeveloperCrab,advanceCrab,performCrabSwing,CRAB_UNLOCK_FLOORS,CRAB_ATTACK_SECONDS,botStep,cartStep,drivePlatform,liftPlatform,platformsOnFloor,closestPlatform,selectPlatform,loadPallet,unloadPallet,drivePallet,palletCapacity,assignRobot,setRobotAisle,repairRobot,resetRobotRepair,repairRange,ROBOT_REPAIR_SECONDS,robotPlatformFor,sellRobot,deployLadder,sellLadder,sellBelt,sellClaw,advanceBelts,takeBelt,beltInput,clawReceivingSegment,beltPickupSegment,BELT_CAPACITY,BELT_MOVE_SECONDS,deployClaw,rotateBelt,nearestClawSource,takePile
+ floorStocked,itemsPerFloor,remaining,canOpenStore,hireRobot,FREE_BELT_PITCH,FREE_BELT_VECTORS,snapFreeCoordinate,freeBeltAt,placeFreeBelt,turnFreeBelt,takeFreeBelt,sellFreeBelt,deployFreeClaw,freeBeltConnected,nextFreeBelt,isTransferBridge,completedFloors,crabEnabled,crabTamed,moveTamedCrab,setDeveloperCrab,advanceCrab,performCrabSwing,CRAB_UNLOCK_FLOORS,CRAB_ATTACK_SECONDS,botStep,cartStep,drivePlatform,liftPlatform,platformsOnFloor,closestPlatform,selectPlatform,loadPallet,unloadPallet,drivePallet,palletCapacity,assignRobot,setRobotAisle,repairRobot,resetRobotRepair,repairRange,ROBOT_REPAIR_SECONDS,robotPlatformFor,sellRobot,deployLadder,sellLadder,sellBelt,sellClaw,advanceBelts,takeBelt,beltInput,clawReceivingSegment,beltPickupSegment,BELT_CAPACITY,BELT_MOVE_SECONDS,deployClaw,rotateBelt,nearestClawSource,takePile
 } from './rules.mjs';
 
 const $=id=>document.getElementById(id);
@@ -148,13 +148,13 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.4));
 renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.02;
+renderer.toneMappingExposure=1.06;
 document.body.prepend(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color('#d9dfe0');scene.fog=new THREE.Fog('#d9dfe0',60,225);
 const camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.1,255);camera.rotation.order='YXZ';
 scene.add(camera);
-const skyLight=new THREE.HemisphereLight('#fff9ef','#aeb5b9',.95);scene.add(skyLight);
-const sunlight=new THREE.DirectionalLight('#fffaf2',1.25);scene.add(sunlight);
+const skyLight=new THREE.HemisphereLight('#f5f9ff','#b9c1c5',1.35);scene.add(skyLight);
+const sunlight=new THREE.DirectionalLight('#f9fbff',1.02);scene.add(sunlight);
 const studioLighting=createStudioLighting(renderer,scene,sunlight);
 const toon=(c,extra={})=>new THREE.MeshStandardMaterial({color:c,roughness:.65,metalness:.035,...extra});
 const baseMat=new THREE.MeshStandardMaterial({color:'#d9dedf',roughness:.52,metalness:.12});
@@ -173,7 +173,7 @@ const {buildShell,buildService,buildShelves,refreshStock,drawProduct,getMike}=cr
  s,scene,add,cube,round,roundedGeo,textLabel,toon,dummy,color,goods,pastel,
  FLOOR_W,FLOOR_D,CEILING_Y,RACK_HEIGHT,TIER_Y,makeMike
 });
-const {makeBelt,makeTransferBridges,makeReceivingSystem,makeCart,makeLadder,makePalletJack,makeClaws,makeStockPiles}=createEquipment({
+const {makeBelt,makeTransferBridges,syncTransferBridges,makeReceivingSystem,makeCart,makeLadder,makePalletJack,makeClaws,makeStockPiles}=createEquipment({
  s,round,getWorld:()=>world,getBeltCrates:()=>beltCrates,getFeedCrates:()=>feederCrates,setClawVisual:claw=>clawVisual=claw
 });
 const doors=createDoors({getWorld:()=>world,getFloor:()=>s.floor,round,cube,textLabel});
@@ -254,7 +254,8 @@ function enqueueBeltVisualTransfer(event){
  graphic.position.copy(start);
  graphic.quaternion.copy(src.crate.getWorldQuaternion(new THREE.Quaternion()));
  world.add(graphic);
- flyingCartons.push({graphic,start,finish,fromRotation:graphic.quaternion.clone(),
+ const corner=src.crate.parent.rotation.y!==dst.crate.parent.rotation.y?new THREE.Vector3(finish.x,start.y,start.z):null;
+ flyingCartons.push({graphic,start,finish,corner,fromRotation:graphic.quaternion.clone(),
   toRotation:dst.crate.getWorldQuaternion(new THREE.Quaternion()),toKey,
   started:performance.now(),duration:650});
 }
@@ -264,7 +265,7 @@ function updateFlyingCartons(now){
   const flight=flyingCartons[i],t=Math.max(0,Math.min(1,(now-flight.started)/flight.duration));
   if(t>=1){world.remove(flight.graphic);flyingCartons.splice(i,1);continue;}
   const smooth=t*t*(3-2*t);
-  flight.graphic.position.lerpVectors(flight.start,flight.finish,smooth);
+  if(flight.corner){const one=1-smooth;flight.graphic.position.copy(flight.start).multiplyScalar(one*one).addScaledVector(flight.corner,2*one*smooth).addScaledVector(flight.finish,smooth*smooth);}else flight.graphic.position.lerpVectors(flight.start,flight.finish,smooth);
   flight.graphic.position.y+=Math.sin(Math.PI*t)*.055;
   flight.graphic.quaternion.copy(flight.fromRotation).slerp(flight.toRotation,smooth);
   incomingCartonCounts.set(flight.toKey,(incomingCartonCounts.get(flight.toKey)||0)+1);
@@ -1035,6 +1036,7 @@ function syncRobots(){
    const jack=obj.getObjectByName('liftingJack');
    if(jack){const height=aboard?0:s.levels.robotLift===1?r.liftY||0:0;jack.scale.y=1+height;jack.position.y=.98+height*.5;}
    const crate=obj.getObjectByName('crate');if(crate)crate.visible=r.carry>0;
+   for(const side of [-1,1]){const arm=obj.getObjectByName('stockerArm'+side);if(arm){const reach=r.carry>0?-.65:r.phase==='shelf'?-.4:-.08;arm.rotation.x+=(reach-arm.rotation.x)*.13;arm.rotation.z=side*.10;}}
    const beacon=obj.getObjectByName('repairBeacon');
    if(beacon)beacon.visible=!!r.broken;
    if(r.broken)obj.rotation.y=Math.sin(performance.now()/600)*.06;
@@ -1059,6 +1061,7 @@ function syncCrab(now){
  for(const claw of crabModel.userData.jaws||[]){
   claw.rotation.y=Math.sin(wave*2)*.2+(striking?Math.sin(wave*23)*.95:0);
   claw.rotation.z=striking?Math.sin(wave*19)*.28:Math.sin(wave*2.5)*.09;
+  for(const finger of claw.children)if(finger.userData.pincerSign){finger.rotation.x=finger.userData.pincerSign*(striking?.26+.20*Math.sin(wave*15):.09+.065*Math.sin(wave*2.5));}
  }
 }
 function tickCrabRaids(elapsed,now){
@@ -1177,8 +1180,10 @@ function animate(now){
    }
   }
   updateFlyingCartons(now);
+  syncTransferBridges();
+  const freeById=new Map(s.freeBelts.map(b=>[b.id,b]));
   for(const b of beltCrates){
-   const free=b.freeId?s.freeBelts.find(p=>p.id===b.freeId):null;
+   const free=b.freeId?freeById.get(b.freeId):null;
    const actual=free?free.items:(s.beltItems[s.floor][b.aisle][b.segment]||0);
    const key=b.freeId?'free:'+b.freeId:'legacy:'+b.aisle+':'+b.segment;
    const arrivals=incomingCartonCounts.get(key)||0;
@@ -1189,10 +1194,12 @@ function animate(now){
    const destA=b.aisle+(direction===1?1:direction===3?-1:0);
    const destSeg=b.segment+(direction===0?1:direction===2?-1:0);
    const dx=FREE_BELT_VECTORS[direction][0]*FREE_BELT_PITCH,dz=FREE_BELT_VECTORS[direction][1]*FREE_BELT_PITCH;
-   const nextFree=free?freeBeltAt(s,s.floor,free.x+dx,free.z+dz):null;
+   const nextFree=free?nextFreeBelt(s,free):null;
+   const elevated=!!(free&&isTransferBridge(free,nextFree));
+   if(elevated&&free.routeProgress>0&&b.slot===actual-1)b.crate.visible=false;
    const hasNext=free?!!nextFree:destA>=0&&destA<AISLES&&destSeg>=0&&destSeg<(s.belts[s.floor][destA]||0);
    const space=free?!!nextFree&&nextFree.items<BELT_CAPACITY:hasNext&&s.beltItems[s.floor][destA][destSeg]<BELT_CAPACITY;
-   const pct=space&&b.slot===actual-1&&actual>0?
+   const pct=!elevated&&space&&b.slot===actual-1&&actual>0?
       (s.beltFlowTimer/BELT_MOVE_SECONDS):0;
    b.crate.position.set(0,.87,.78-b.slot*.78-pct*.6);
   }
