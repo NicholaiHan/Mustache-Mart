@@ -118,7 +118,7 @@ function makeReceivingSystem(){
  // The K-installed item claws supply the actual B-built conveyors.
  const root=new THREE.Group();getWorld().add(root);
  root.name='proportionalReceivingIntake';root.position.x=5.6;root.userData.keepProportion=true;
- const steel=equipmentMaterial('#8e9a9a',.63,.34);
+ const steel=equipmentMaterial('#b4b9b8',.40,.36);
  const dark=equipmentMaterial('#3a4a4d',.3,.5);
  const yellow=equipmentMaterial('#d6ab66',.22,.45);
  const concrete=equipmentMaterial('#aab3ac',.02,.94);
@@ -148,10 +148,10 @@ function makeReceivingSystem(){
 function makeCart(){
  if(!s.levels.cart)return null;
  const root=new THREE.Group();getWorld().add(root);root.userData.keepProportion=true;
- const shell=equipmentMaterial('#e5e2da',.25,.39);
- const steel=equipmentMaterial('#7e9091',.72,.31);
+ const shell=equipmentMaterial('#e8e6df',.13,.43);
+ const steel=equipmentMaterial('#9ca4a4',.40,.35);
  const dark=equipmentMaterial('#283536',.16,.69);
- const orange=equipmentMaterial('#d9a75b',.28,.43);
+ const orange=equipmentMaterial('#ce954c',.19,.43);
  const frame=round(1.44,.46,2.06,shell,root);frame.position.y=.49;
  const bumper=round(1.5,.16,.15,dark,root);bumper.position.set(0,.35,-1);
  for(const side of [-1,1]){
@@ -180,8 +180,8 @@ function makePalletJack(){
  // constructed around two real fork profiles and a central hydraulic pump.
  const root=new THREE.Group();root.name='fullWidthPalletJack';
  root.userData.keepProportion=true;getWorld().add(root);
- const chassis=equipmentMaterial('#cf9c2e',.31,.45);
- const bright=equipmentMaterial('#f0bd43',.32,.40);
+ const chassis=equipmentMaterial('#c6953e',.20,.46);
+ const bright=equipmentMaterial('#e4b452',.21,.42);
  const metal=equipmentMaterial('#9faeb0',.66,.32);
  const rubber=equipmentMaterial('#242b2e',.08,.88);
  const grease=equipmentMaterial('#404c4d',.24,.55);
@@ -261,7 +261,7 @@ function makeClaws(){
  for(const claw of s.claws.filter(c=>c.floor===s.floor)){
   const root=new THREE.Group();getWorld().add(root);
   root.userData.keepProportion=true;root.position.set(claw.x,0,claw.z);
-  const steel=equipmentMaterial('#76888a',.68,.33),yellow=equipmentMaterial('#e1af59',.24,.4),dark=equipmentMaterial('#344447',.22,.62);
+  const steel=equipmentMaterial('#a4aeae',.40,.36),yellow=equipmentMaterial('#dca650',.20,.43),dark=equipmentMaterial('#343b3d',.12,.62);
   for(const side of [-1,1]){
    const support=round(.11,2.9,.13,steel,root);support.position.set(side*.49,1.54,.31);
    const foot=round(.38,.1,.36,dark,root);foot.position.set(side*.49,.07,.31);
@@ -316,7 +316,7 @@ function makeLadder(){
   const ladderMesh=new THREE.Group();group.add(ladderMesh);
   const high=s.levels.ladderPlus;
   const h=high?10.6:6.2;
-  const metal=equipmentMaterial('#b5bdba',.68,.28),warning=equipmentMaterial('#d6aa48',.32,.4),rubber=equipmentMaterial('#2e3b40',.03,.86);
+  const metal=equipmentMaterial('#bfc3c0',.40,.34),warning=equipmentMaterial('#d6aa48',.22,.43),rubber=equipmentMaterial('#323536',.02,.82);
   for(const x of [-.43,.43]){
    const post=round(.11,h,.13,metal,ladderMesh);post.position.set(x,h/2+.1,0);
    const foot=round(.2,.2,.27,rubber,ladderMesh);foot.position.set(x,.14,0);
