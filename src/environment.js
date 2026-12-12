@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {polishedTileTexture,matteWallTexture,productTexture,cartonTexture} from './textures.js';
+import {polishedTileTexture,matteWallTexture,brushedMetalTexture,productTexture,cartonTexture} from './textures.js';
 import {addPackedCarton,addInventoryPallet,cartonMaterials} from './carton-model.js';
 import {AISLES,BAYS,TIERS,SLOTS,CELLS_PER_FLOOR,DOCK,WAREHOUSE_CRATE_SOURCES,WAREHOUSE_STORAGE_LAYOUT,MAP_WIDTH_MULTIPLIER,aisleX,bayZ,decode,floorLabel} from './rules.mjs';
 import {MEGA,REAR_SHIFT,REAR_WALK,LAST_BAY,EXPRESS_STATIONS} from './mega-layout.mjs';
@@ -610,14 +610,16 @@ function buildService(){
  // floor indicator, recessed frame, side control station and detailed seams.
  // Six identical same-storey express stations. Door frames, inset brushed
  // metal leaves and call controls are grouped so they cannot stretch apart.
- const brushed=new THREE.MeshStandardMaterial({color:'#c1c9c9',metalness:.68,roughness:.30});
+ const brushMap=brushedMetalTexture();
+ const brushed=new THREE.MeshStandardMaterial({color:'#b5c2cb',map:brushMap,metalness:.76,roughness:.29,bumpMap:brushMap,bumpScale:.003});
  const dark=new THREE.MeshStandardMaterial({color:'#354144',metalness:.22,roughness:.48});
- const pale=new THREE.MeshStandardMaterial({color:'#dfe3df',metalness:.28,roughness:.41});
+ const pale=new THREE.MeshStandardMaterial({color:'#c0cad1',map:brushMap,metalness:.68,roughness:.36});
  const brass=new THREE.MeshStandardMaterial({color:'#c2a36d',metalness:.48,roughness:.36});
  for(const station of EXPRESS_STATIONS){
   const root=new THREE.Group();root.name='expressStation';root.userData={station:station.id,keepProportion:true};
   root.position.set(station.x,0,station.z);root.rotation.y=station.angle;add(root);
   const R=(w,h,d,mat,x,y,z)=>{const m=round(w,h,d,mat,root);m.position.set(x,y,z);return m;};
+  R(5.84,6.95,.24,dark,0,3.475,-.05);
   R(5.52,6.70,.24,brushed,0,3.35,0);R(4.95,6.18,.18,dark,0,3.25,.20);
   for(const side of [-1,1]){
    R(2.37,5.84,.14,brushed,side*1.18,3.16,.365);
@@ -629,6 +631,7 @@ function buildService(){
   }
   R(.055,5.9,.06,dark,0,3.17,.53);R(5.83,.45,.39,dark,0,6.82,.05);
   R(5.28,.09,.62,brushed,0,.06,.63);
+  for(let i=0;i<6;i++)R(4.78,.012,.025,dark,0,.11,.42+i*.067);
   const display=textLabel('LEVEL 01  /  EXPRESS',3.9,.30,'#203738','#b1e8cb',30,'interior');
   display.position.set(0,6.82,.265);root.add(display);
   const title=textLabel(station.label,5.2,.53,'#394d4e','#f3f5ed',34,'interior');title.position.set(0,7.37,.37);root.add(title);
