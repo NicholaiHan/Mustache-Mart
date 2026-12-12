@@ -14,6 +14,11 @@ export const MEGA_ITEMS=MEGA_CELLS*MEGA.slots;
 export const LAST_BAY=MEGA.bayStart+(MEGA.bays-1)*MEGA.bayPitch;
 export const REAR_SHIFT=(MEGA.bays-LEGACY.bays)*MEGA.bayPitch;
 export const REAR_WALK=92.35+REAR_SHIFT;
+// Six same-level express stations, at real locations along both crosswalks.
+export const EXPRESS_STATIONS=Object.freeze([0,1,2].flatMap(i=>[
+ Object.freeze({id:'front-'+i,label:['WEST FRONT','CENTRAL FRONT','EAST FRONT'][i],x:23+100*i,z:MEGA.front+1.3,arrivalZ:MEGA.front+6.1,angle:0}),
+ Object.freeze({id:'rear-'+i,label:['WEST RECEIVING','CENTRAL REAR','EAST REAR'][i],x:33+100*i,z:MEGA.back-1.3,arrivalZ:MEGA.back-6.0,angle:Math.PI})
+]));
 export const aisleCenter=a=>MEGA.aisleStart+a*MEGA.aislePitch;
 export const bayCenter=b=>MEGA.bayStart+b*MEGA.bayPitch;
 export function megaCell(a,side,b,tier){
