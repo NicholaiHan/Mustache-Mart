@@ -60,15 +60,18 @@ function productAccentGeometry(type,secondary=false){
  const lid=new THREE.CylinderGeometry(water?.087:.075,water?.087:.075,water?.055:.075,22);
  lid.translate(0,top+.018,0);return lid;
 }
-function contactShadow(x,z,w,d,opacity=.18){
+function contactShadowMaterial(opacity=.18){
  const c=document.createElement('canvas');c.width=c.height=128;
  const ctx=c.getContext('2d'),grad=ctx.createRadialGradient(64,64,10,64,64,61);
- grad.addColorStop(0,'rgba(18,30,28,.65)');
- grad.addColorStop(1,'rgba(18,30,28,0)');
+ grad.addColorStop(0,'rgba(23,23,20,.70)');
+ grad.addColorStop(.55,'rgba(23,23,20,.45)');
+ grad.addColorStop(1,'rgba(23,23,20,0)');
  ctx.fillStyle=grad;ctx.fillRect(0,0,128,128);
  const tex=new THREE.CanvasTexture(c);
- const mat=new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
- const shadow=add(new THREE.Mesh(new THREE.PlaneGeometry(w,d),mat));
+ return new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
+}
+function contactShadow(x,z,w,d,opacity=.18){
+ const shadow=add(new THREE.Mesh(new THREE.PlaneGeometry(w,d),contactShadowMaterial(opacity)));
  shadow.rotation.x=-Math.PI/2;shadow.position.set(x,.018,z);
 }
 // One offline-rendered "photographic" employee portrait per floor. Mike's
@@ -984,6 +987,10 @@ function buildShelves(){
  }),per*TIERS*4));
  const braceGeo=roundedGeo(.055,RACK_HEIGHT*.84,.058,.009);
  const braces=add(new THREE.InstancedMesh(braceGeo,darkMetal,per*2));
+ // One shared texture and one instanced draw call for all grounded racks.
+ const shadowGeo=new THREE.PlaneGeometry(1.98,2.62);shadowGeo.rotateX(-Math.PI/2);
+ const rackShadows=add(new THREE.InstancedMesh(shadowGeo,contactShadowMaterial(.36),per));
+ rackShadows.name='shelfContactShadows';rackShadows.frustumCulled=false;
  bolts.frustumCulled=false;braces.frustumCulled=false;
  for(const inst of [boards,backs,posts,lips,kicks])inst.frustumCulled=false;
  let bi=0,ri=0,pi=0,ki=0,boltIndex=0,braceIndex=0;
@@ -994,6 +1001,7 @@ function buildShelves(){
   for(let side=0;side<2;side++)for(let bay=0;bay<BAYS;bay++){
    const sg=side===0?-1:1,x=aisleX(a)+sg*3.4,z=bayZ(bay);
    dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);
+   dummy.position.set(x,.018,z);dummy.updateMatrix();rackShadows.setMatrixAt(ri,dummy.matrix);
    dummy.position.set(x+sg*.46,RACK_HEIGHT/2,z);dummy.updateMatrix();
    backs.setMatrixAt(ri,dummy.matrix);
    backs.setColorAt(ri,color.set('#c1c4bf'));ri++;
@@ -1020,12 +1028,12 @@ function buildShelves(){
    for(const direction of [-1,1]){
      dummy.position.set(x+sg*.54,RACK_HEIGHT/2,z);
      dummy.rotation.set(direction*.18,0,0);
-     dummy.updateMatrix();braces.setMatrixAt(braceIndex++,dummy.matrix);
+     dummy.updateMatrix();braces.setMatrixAt(braceIndex,dummy.matrix);braces.setColorAt(braceIndex++,color.set('#8c9695'));
    }
    dummy.rotation.set(0,0,0);
   }
  }
- for(const m of [boards,backs,posts,lips,kicks,bolts,braces]){
+ for(const m of [boards,backs,posts,lips,kicks,bolts,braces,rackShadows]){
   m.instanceMatrix.needsUpdate=true;
   if(m.instanceColor)m.instanceColor.needsUpdate=true;
  }
