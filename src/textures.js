@@ -19,11 +19,14 @@ function texture(c,repeatX=1,repeatY=1){
 }
 export function polishedTileTexture(){
  const [c,ctx]=canvas();
- ctx.fillStyle='#b7bcb9';ctx.fillRect(0,0,512,512);
+ ctx.fillStyle='#bfc0ba';ctx.fillRect(0,0,512,512);
  for(let y=0;y<4;y++)for(let x=0;x<4;x++){
   const k=(x*5+y*3)%4;
-  ctx.fillStyle=['#d5d8d3','#d9dbd6','#d4d6d3','#dce0d9'][k];
-  ctx.fillRect(x*128+3,y*128+3,122,122);
+  ctx.fillStyle=['#d8d7d1','#deddd6','#d6d5cf','#e1dfd8'][k];
+  ctx.fillRect(x*128+2,y*128+2,124,124);
+  const glaze=ctx.createLinearGradient(x*128,y*128,(x+1)*128,(y+1)*128);
+  glaze.addColorStop(0,'rgba(255,255,255,.11)');glaze.addColorStop(.55,'rgba(255,255,255,0)');glaze.addColorStop(1,'rgba(50,48,43,.055)');
+  ctx.fillStyle=glaze;ctx.fillRect(x*128+2,y*128+2,124,124);
   ctx.fillStyle='rgba(255,255,255,.15)';
   ctx.fillRect(x*128+8,y*128+9,113,2);
  }
@@ -32,7 +35,7 @@ export function polishedTileTexture(){
 }
 export function matteWallTexture(){
  const [c,ctx]=canvas();
- ctx.fillStyle='#dce0dd';ctx.fillRect(0,0,512,512);
+ ctx.fillStyle='#e1dfd9';ctx.fillRect(0,0,512,512);
  for(let j=0;j<8;j++){
   ctx.fillStyle=j%2?'rgba(131,143,139,.11)':'rgba(255,255,255,.11)';
   ctx.fillRect(0,j*64,512,2);
@@ -41,7 +44,7 @@ export function matteWallTexture(){
   const x=i*64;
   ctx.fillStyle='rgba(70,91,84,.055)';ctx.fillRect(x,0,1,512);
  }
- noise(ctx,512,512,14000,71);
+ noise(ctx,512,512,6500,71);
  return texture(c,9,1.2);
 }
 const defs=[
