@@ -14,18 +14,18 @@ function itemGeometry(type){
  if(type===0||type===4){
   // Soup and soda cans have straight sides, flat metal ends and a real rim.
   const height=type===0?.40:.44;
-  const can=new THREE.CylinderGeometry(type===0?.18:.16,type===0?.18:.16,height,20,1,false);
-  can.translate(0,height/2,0);can.userData={productShape:'can'};
+  const rad=type===0?.18:.16;
+  const can=new THREE.LatheGeometry([[0,0],[rad*.80,0],[rad*.94,.012],[rad,.025],[rad,height-.035],[rad*.93,height-.012],[rad*.86,height],[0,height]].map(([r,y])=>new THREE.Vector2(r,y)),24);can.userData={productShape:'can'};
   return can;
  }
  if(type===3){
   // A cereal product is a crisp rectangular carton, not a curved bottle.
-  const carton=new THREE.BoxGeometry(.37,.55,.23);
+  const carton=roundedGeo(.37,.55,.23,.009);
   carton.translate(0,.275,0);carton.userData={productShape:'cereal-box'};
   return carton;
  }
  const points=type===1?[
-  [0,0],[.155,0],[.158,.035],[.158,.315],[.138,.375],
+  [0,0],[.145,0],[.155,.018],[.158,.035],[.151,.053],[.158,.071],[.158,.112],[.152,.128],[.158,.145],[.158,.236],[.151,.250],[.158,.265],[.158,.315],[.138,.375],
   [.076,.415],[.076,.50],[.084,.52],[.084,.545],[0,.545]
  ]:[
   [0,0],[.165,0],[.165,.045],[.16,.34],[.13,.405],
@@ -45,8 +45,7 @@ function productAccentGeometry(type,secondary=false){
    ring.rotateX(Math.PI/2);ring.translate(0,.019,0);
    return ring;
   }
-  const lid=new THREE.CylinderGeometry(radius-.018,radius-.018,.017,24);
-  lid.translate(0,height+.002,0);return lid;
+  const lid=new THREE.LatheGeometry([[0,height-.003],[radius*.76,height-.003],[radius*.83,height+.014],[radius*.94,height+.014],[radius*.98,height+.004],[radius*.98,height-.005],[0,height-.005]].map(([r,y])=>new THREE.Vector2(r,y)),24);return lid;
  }
  if(type===3){
   const fold=new THREE.BoxGeometry(.36,.025,.23);
@@ -275,19 +274,21 @@ function buildShell(){
  const left=MEGA.left,right=MEGA.right,front=MEGA.front,back=MEGA.back;
  const cx=(left+right)/2,cz=(front+back)/2,w=right-left,d=back-front,H=MEGA.ceilingHeight;
  const floorTex=polishedTileTexture();floorTex.repeat.set(w/7,d/7);
- const floorMat=new THREE.MeshStandardMaterial({map:floorTex,roughness:.68,metalness:.015,bumpMap:floorTex,bumpScale:.003});
- const ground=add(new THREE.Mesh(new THREE.PlaneGeometry(w,d),floorMat));ground.rotation.x=-Math.PI/2;ground.position.set(cx,0,cz);ground.receiveShadow=true;
- const paint=new THREE.MeshStandardMaterial({color:'#e5e2da',roughness:.9});
- const lower=new THREE.MeshStandardMaterial({color:'#8e9894',roughness:.72,metalness:.08});
+ const floorMat=new THREE.MeshPhysicalMaterial({map:floorTex,roughness:.34,metalness:0,clearcoat:.18,clearcoatRoughness:.42,bumpMap:floorTex,bumpScale:.0018});
+ const ground=add(new THREE.Mesh(new THREE.PlaneGeometry(w,d),floorMat));ground.name='commercialPorcelainFloor';ground.rotation.x=-Math.PI/2;ground.position.set(cx,0,cz);ground.receiveShadow=true;
+ const wallMap=matteWallTexture();wallMap.repeat.set(1,1);
+ const paint=new THREE.MeshStandardMaterial({color:'#f0eee7',map:wallMap,roughness:.86,bumpMap:wallMap,bumpScale:.009});
+ const ceilingPaint=new THREE.MeshStandardMaterial({color:'#e5e8eb',roughness:.8});
+ const lower=new THREE.MeshStandardMaterial({color:'#9caab1',roughness:.58,metalness:.12});
  const concrete=new THREE.MeshStandardMaterial({color:'#c2c3bc',roughness:.88});
  const steel=new THREE.MeshStandardMaterial({color:'#a3acac',metalness:.32,roughness:.39});
  const trim=new THREE.MeshStandardMaterial({color:'#59666a',metalness:.22,roughness:.47});
  const enamel=new THREE.MeshStandardMaterial({color:'#e7e6de',metalness:.12,roughness:.43});
  const glass=new THREE.MeshStandardMaterial({color:'#b9dce5',roughness:.19,metalness:.08,emissive:'#6699aa',emissiveIntensity:.22});
- const diffuser=new THREE.MeshStandardMaterial({color:'#fff6df',emissive:'#fff1d0',emissiveIntensity:1.2,roughness:.52});
+ const diffuser=new THREE.MeshStandardMaterial({color:'#f8fbff',emissive:'#eaf3ff',emissiveIntensity:1.5,roughness:.45});
  const shell=new THREE.Group();shell.name='continuousMegaShell';shell.userData.proportionFixed=true;add(shell);
  const part=(name,ww,hh,dd,x,y,z,mat)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(ww,hh,dd),mat);m.name=name;m.position.set(x,y,z);shell.add(m);return m;};
- part('singleCeiling',w,.30,d,cx,H,cz,paint);
+ part('singleCeiling',w,.30,d,cx,H,cz,ceilingPaint);
  // Actual masonry segments create door apertures, never paint a false door
  // on a solid wall. Side windows are true cut-outs with recessed glazing.
  function wallRun(axis,fixed,min,max,openings){
@@ -296,6 +297,7 @@ function buildShell(){
    if(b-a<=.001||y1-y0<=.001)return;
    const m=part(name,axis==='x'?b-a:.50,y1-y0,axis==='x'?.50:b-a,
     axis==='x'?(a+b)/2:fixed,(y0+y1)/2,axis==='x'?fixed:(a+b)/2,mat);
+   if(mat===paint){const pos=m.geometry.attributes.position,uv=m.geometry.attributes.uv;for(let i=0;i<pos.count;i++){const u=(axis==='x'?pos.getX(i)+m.position.x:pos.getZ(i)+m.position.z)/4;uv.setXY(i,u,(pos.getY(i)+m.position.y)/4);}uv.needsUpdate=true;}
    m.receiveShadow=true;
   };
   const solid=(a,b)=>{panel(a,b,0,1.12,lower,'wallWainscot');panel(a,b,1.12,H,paint);};
@@ -324,15 +326,17 @@ function buildShell(){
  const matrix=new THREE.Object3D();
  function batch(name,geo,mat,points){
   if(!points.length)return null;const inst=new THREE.InstancedMesh(geo,mat,points.length);inst.name=name;
-  points.forEach((p,i)=>{matrix.position.set(p[0],p[1],p[2]);matrix.rotation.set(0,0,0);matrix.scale.set(1,1,1);matrix.updateMatrix();inst.setMatrixAt(i,matrix.matrix);});
+  points.forEach((p,i)=>{matrix.position.set(p[0],p[1],p[2]);matrix.rotation.set(0,0,p[3]||0);matrix.scale.set(1,1,1);matrix.updateMatrix();inst.setMatrixAt(i,matrix.matrix);});
   inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();shell.add(inst);return inst;
  }
- const lightPoints=[],mountPoints=[],ductPoints=[],beamPoints=[],sprinklerPoints=[],columnPoints=[];
+ const lightPoints=[],mountPoints=[],ductPoints=[],beamPoints=[],sprinklerPoints=[],columnPoints=[],bottomChords=[],webs=[],lightHangers=[];
  for(let z=4;z<back-7;z+=16){
-  beamPoints.push([cx,H-.38,z]);
+  beamPoints.push([cx,H-.38,z]);bottomChords.push([cx,H-1.22,z]);
+  for(let x=left+2.5;x<right-2.5;x+=5)webs.push([x,H-.80,z,Math.PI/2+(Math.round((x-left-2.5)/5)%2?-.17:.17)]);
   for(let a=0;a<AISLES;a++){
    const x=aisleX(a);
-   lightPoints.push([x,H-.86,z+2]);mountPoints.push([x,H-.66,z+2]);
+   lightPoints.push([x,H-1.03,z+2]);mountPoints.push([x,H-.83,z+2]);
+   lightHangers.push([x-1.9,H-.4,z+2],[x+1.9,H-.4,z+2]);
    if(a%3===0)sprinklerPoints.push([x-2.4,H-1.42,z+5]);
   }
  }
@@ -340,7 +344,10 @@ function buildShell(){
  for(let z=6;z<back-2;z+=20)for(const x of [left+.56,right-.52]){
   if(x<0&&Math.abs(z-85)<3)continue;columnPoints.push([x,H/2,z]);
  }
- batch('ceilingCrossBeams',new THREE.BoxGeometry(w,.42,.64),steel,beamPoints);
+ batch('ceilingCrossBeams',new THREE.BoxGeometry(w,.24,.58),steel,beamPoints);
+ batch('roofTrussLowerChord',new THREE.BoxGeometry(w,.13,.26),steel,bottomChords);
+ batch('roofTrussDiagonalWeb',new THREE.BoxGeometry(.105,5.05,.13),steel,webs);
+ batch('luminaireSuspensionRod',new THREE.CylinderGeometry(.025,.025,.78,8),trim,lightHangers);
  batch('alignedLuminaireHousing',roundedGeo(4.65,.20,.78,.06),enamel,mountPoints);
  batch('alignedLuminaireDiffuser',roundedGeo(4.42,.09,.60,.035),diffuser,lightPoints);
  batch('longitudinalAirDucts',new THREE.BoxGeometry(1.1,.65,d-5),steel,ductPoints);
@@ -677,19 +684,21 @@ const CHUNK_BAYS=15;
 let stockChunks=new Map(),bulkStock=false;
 function rackUprightTexture(){
  const canvas=document.createElement('canvas');canvas.width=64;canvas.height=512;
- const ctx=canvas.getContext('2d');ctx.fillStyle='#a9afab';ctx.fillRect(0,0,64,512);
- const grad=ctx.createLinearGradient(0,0,64,0);grad.addColorStop(0,'#7c8585');grad.addColorStop(.22,'#d7dad4');grad.addColorStop(.78,'#bec4c0');grad.addColorStop(1,'#737e7e');ctx.fillStyle=grad;ctx.fillRect(0,0,64,512);
- for(let y=11;y<512;y+=24){ctx.fillStyle='#495657';ctx.fillRect(25,y,14,10);ctx.fillStyle='#dce0db';ctx.fillRect(25,y+10,14,2);}
+ const ctx=canvas.getContext('2d');ctx.fillStyle='#65727c';ctx.fillRect(0,0,64,512);
+ const grad=ctx.createLinearGradient(0,0,64,0);grad.addColorStop(0,'#303a43');grad.addColorStop(.22,'#77848e');grad.addColorStop(.78,'#64727e');grad.addColorStop(1,'#303a43');ctx.fillStyle=grad;ctx.fillRect(0,0,64,512);
+ for(let y=11;y<512;y+=24){ctx.fillStyle='#242c32';ctx.fillRect(25,y,14,10);ctx.fillStyle='#909da7';ctx.fillRect(25,y+10,14,2);}
  const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;return tex;
 }
 function buildShelves(){
  stockChunks=new Map();
- const lightPaint=new THREE.MeshStandardMaterial({color:'#e6e4da',metalness:.14,roughness:.47});
- const darkPaint=new THREE.MeshStandardMaterial({color:'#919b99',metalness:.30,roughness:.42});
+ const lightPaint=new THREE.MeshStandardMaterial({color:'#697781',metalness:.40,roughness:.38});
+ const backingPaint=new THREE.MeshStandardMaterial({color:'#343e48',metalness:.16,roughness:.59});
+ const darkPaint=new THREE.MeshStandardMaterial({color:'#303942',metalness:.30,roughness:.46});
  const uprightMap=rackUprightTexture();
  const uprightMat=new THREE.MeshStandardMaterial({map:uprightMap,metalness:.29,roughness:.42,bumpMap:uprightMap,bumpScale:.009});
- const aluminum=new THREE.MeshStandardMaterial({color:'#c0c8c7',metalness:.58,roughness:.31});
- const priceMat=new THREE.MeshStandardMaterial({color:'#f5f2e5',metalness:.02,roughness:.72});
+ const aluminum=new THREE.MeshStandardMaterial({color:'#aeb9c1',metalness:.62,roughness:.33});
+ const labelCanvas=document.createElement('canvas');labelCanvas.width=512;labelCanvas.height=64;const lc=labelCanvas.getContext('2d');lc.fillStyle='#e6e8e7';lc.fillRect(0,0,512,64);for(let i=0;i<4;i++){const x=i*128;lc.fillStyle='#242f38';lc.font='bold 12px sans-serif';lc.fillText('MM / STOCK',x+8,17);lc.font='bold 24px sans-serif';lc.fillText('0.99',x+8,46);for(let k=0;k<12;k++){lc.fillRect(x+74+k*3,22,k%3===0?2:1,28);}}const labelMap=new THREE.CanvasTexture(labelCanvas);labelMap.colorSpace=THREE.SRGBColorSpace;
+ const priceMat=new THREE.MeshStandardMaterial({color:'#d9dfe3',map:labelMap,metalness:.02,roughness:.66});
  const bracketMat=new THREE.MeshStandardMaterial({color:'#6c7879',metalness:.34,roughness:.43});
  const capMat=new THREE.MeshStandardMaterial({color:'#333e41',roughness:.68});
  const shadowMat=contactShadowMaterial(.34);
@@ -723,7 +732,7 @@ function buildShelves(){
    chunk.add(m);return m;
   };
   const boards=batch('shelfBoard',geos.board,lightPaint,per*TIERS);
-  const backs=batch('shelfBackPanel',geos.back,lightPaint,per);
+  const backs=batch('shelfBackPanel',geos.back,backingPaint,per);
   const posts=batch('shelfSlottedUpright',geos.post,uprightMat,per*2);
   const rails=batch('shelfRolledEdge',geos.rail,aluminum,per*TIERS);
   const prices=batch('shelfPriceStrip',geos.price,priceMat,per*TIERS,false);
@@ -743,7 +752,7 @@ function buildShelves(){
    for(let tier=0;tier<TIERS;tier++){
     const y=TIER_Y[tier];
     set(boards,ti,x,y-.07,z);
-    set(rails,ti,x-sg*.72,y+.025,z,0,0,0,tier===3?'#b7a17a':tier===2?'#a4b1a5':'#ffffff');
+    set(rails,ti,x-sg*.72,y+.025,z,0,0,0,tier===3?'#a9b7c3':tier===2?'#b8c4cd':'#ffffff');
     set(prices,ti,x-sg*.782,y+.025,z);ti++;
     for(const off of [-1.05,1.05])set(brackets,bi++,x+sg*.19,y-.18,z+off,0,0,sg*.12);
    }
@@ -775,7 +784,7 @@ function drawProduct(id,slot){
  const m=entry.body,idx=m.count;if(idx>=m.instanceMatrix.count)return;
  const sg=side===0?-1:1;
  dummy.position.set(aisleX(aisle)+sg*3.4,TIER_Y[tier]+.015,bayZ(bay)+(slot-1.5)*.53);
- dummy.rotation.set(0,(slot+id)*1.14%6.28,0);dummy.scale.set(1,1,1);dummy.updateMatrix();
+ dummy.rotation.set(0,(side===0?Math.PI/2:-Math.PI/2)+((slot%3)-1)*.045,0);dummy.scale.set(1,1,1);dummy.updateMatrix();
  m.setMatrixAt(idx,dummy.matrix);m.count++;
  m.setColorAt(idx,color.set(['#ffffff','#e9eeea','#e0e7e2'][slot%3]));
  for(const extra of [entry.cap,entry.seal]){extra.setMatrixAt(idx,dummy.matrix);extra.count=m.count;if(!bulkStock)extra.instanceMatrix.needsUpdate=true;}
