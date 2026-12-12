@@ -13,6 +13,7 @@ export function convertLegacySave(raw){
  const isSafe=(x,z,r=.72)=>!isBlocked(x,z,0,r);
  const occupied=new Set(),key=(x,z)=>Math.round(x/pitch)+':'+Math.round(z/pitch);
  const legacyId=new Map(),freeBelts=[];
+ const oldFreeOriginal=new Map(),oldFreeSites=new Map();
  let next=Math.max(1,...plan.freeBelts.map(b=>Number(b.id)+1||1));
  function placeBelt(b,x,z,preferredX=null){
   const sx=snap(x),sz=snap(z);
@@ -39,11 +40,31 @@ export function convertLegacySave(raw){
  }
  for(const b of plan.freeBelts){
   assert(Number.isInteger(b.id)&&b.id>0,'invalid free conveyor ID');
+  const original=(data.freeBelts||[]).find(o=>o.id===b.id);
+  assert(original,'missing original free conveyor');
+  oldFreeOriginal.set(b.id,original);oldFreeSites.set(original.floor+':'+key(original.x,original.z),b.id);
   placeBelt(b,b.x,b.z);
  }
  assert(freeBelts.length<=FREE_BELT_LIMIT,'too many conveyors for supported save');
  const idSet=new Set(freeBelts.map(b=>b.id));assert(idSet.size===freeBelts.length,'duplicate conveyor ID');
  const oldFree=new Map(freeBelts.map(b=>[b.id,b]));
+ const vectors=[[0,-1],[1,0],[0,1],[-1,0]];
+ // Store original directed adjacency explicitly. Adjacent links remain ordinary
+ // belts; links separated by racks or changed grid alignment use transfer lifts.
+ for(const section of plan.beltSections){
+  const [dx,dz]=vectors[section.dir];const from=legacyId.get(section.legacyFloor+':'+section.legacyAisle+':'+section.legacySegment);
+  const dest=legacyId.get(section.legacyFloor+':'+(section.legacyAisle+dx)+':'+(section.legacySegment-dz));
+  from.routeTo=dest?.id||0;from.routeProgress=0;
+ }
+ for(const [id,old] of oldFreeOriginal){
+  const [dx,dz]=vectors[old.dir||0];const dest=oldFreeSites.get(old.floor+':'+key(old.x+dx*pitch,old.z+dz*pitch));
+  const from=oldFree.get(id);from.routeTo=dest||0;from.routeProgress=0;
+ }
+ for(const from of freeBelts){const dest=oldFree.get(from.routeTo);if(!dest)continue;
+  const dx=dest.x-from.x,dz=dest.z-from.z;
+  const direction=vectors.findIndex(([x,z])=>Math.abs(dx-x*pitch)<.05&&Math.abs(dz-z*pitch)<.05);
+  if(direction>=0)from.dir=direction;
+ }
  const safePoint=(o,r=.6)=>{
   let a=Number.isInteger(o.aisle)?o.aisle:Math.round((o.x-8)/10);a=clamp(a||0,0,MEGA.aisles-1);
   const x=Number.isFinite(o.x)?o.x:aisleCenter(a),z=Number.isFinite(o.z)?o.z:bayCenter(o.bay||0);
@@ -67,8 +88,11 @@ export function convertLegacySave(raw){
    }
   }
   if(!belt||claws.some(other=>other.freeBeltId===belt.id)){clawInventory.push({paid:c.paid});continue;}
+  const original=(data.claws||[]).find(o=>o.id===c.id)||{};
+  const ox=Number.isFinite(original.x)?original.x:8+10*(original.aisle||0)+2.1,oz=Number.isFinite(original.z)?original.z:13+2.65*(original.bay||0);
+  const warehouseFeed=Math.hypot(ox+1.8,oz-96)<=14||[[5.1,95.95],[9.4,95.95]].some(([x,z])=>Math.hypot(ox-x,oz-z)<=4.6);
   const pt=safePoint({...c,x:belt.x-1.1,z:belt.z+1.1},.45);
-  claws.push({...pt,freeBeltId:belt.id,timer:0});
+  claws.push({...pt,freeBeltId:belt.id,timer:0,warehouseFeed});
  }
  const robots=plan.robots.map(r=>({...safePoint(r,.45),source:null,phase:r.carry>0?'shelf':'supply',target:r.carry>0?r.target:-1}));
  const platforms=plan.platforms.map(p=>({...safePoint(p,.87),mounted:false}));
@@ -103,5 +127,8 @@ export function convertLegacySave(raw){
  // Re-read the exact saved representation before exposing it to browser writes.
  const canonical=serialize(state),roundtrip=loadState(canonical);
  assert(roundtrip.stocked===state.stocked&&roundtrip.freeBelts.length===state.freeBelts.length,'reload mismatch');
+ const loadedById=new Map(roundtrip.freeBelts.map(b=>[b.id,b]));
+ for(const b of freeBelts)assert(loadedById.get(b.id)?.routeTo===b.routeTo,'routing link mismatch: '+b.id);
+ for(const c of claws)assert(roundtrip.claws.find(o=>o.id===c.id)?.warehouseFeed===c.warehouseFeed,'receiving link mismatch');
  return canonical;
 }
