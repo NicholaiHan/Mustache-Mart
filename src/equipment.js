@@ -18,13 +18,13 @@ export function industrialWheel(parent,x,y,z,r=.26){
 
 export function createEquipment({s,round,getWorld,getLadder,getBeltCrates,getFeedCrates,setClawVisual}){
 // Shared materials keep hundreds of seamless conveyor segments inexpensive.
-const beltSteel=equipmentMaterial('#a6b2b3',.72,.29);
-const beltRim=equipmentMaterial('#68797b',.63,.36);
-const beltRubber=equipmentMaterial('#252e31',.07,.83);
-const beltGroove=equipmentMaterial('#455155',.12,.75);
-const beltGold=equipmentMaterial('#bb934f',.31,.48);
+const beltSteel=equipmentMaterial('#c1c5c3',.38,.36);
+const beltRim=equipmentMaterial('#858e90',.43,.34);
+const beltRubber=equipmentMaterial('#303436',.02,.76);
+const beltGroove=equipmentMaterial('#373c3e',.03,.79);
+const beltGold=equipmentMaterial('#c58b43',.23,.42);
 const beltShadow=equipmentMaterial('#172125',.08,.74);
-const beltStripe=equipmentMaterial('#c1d4d0',.07,.55);
+const beltStripe=equipmentMaterial('#aab4b2',.04,.62);
 const beltCardboard=equipmentMaterial('#bca582',0,.9);
 function makeBelt(f,a,segment,freePiece=null){
  const group=new THREE.Group();getWorld().add(group);
@@ -38,6 +38,11 @@ function makeBelt(f,a,segment,freePiece=null){
  // for routing, placement, resale, and independent inventory quantities.
  const pitch=2.65,skinLength=2.68;
  const chassis=round(1.25,.21,pitch,beltSteel,group);chassis.position.y=.43;
+ // Recessed powder-coated side panels and a narrow brushed-metal highlight.
+ for(const side of [-1,1]){
+  const fascia=round(.025,.105,pitch-.12,beltRim,group);fascia.position.set(side*.624,.43,0);
+  const seam=round(.018,.018,pitch-.12,beltStripe,group);seam.position.set(side*.638,.49,0);
+ }
  const recessed=round(1.13,.071,skinLength,beltShadow,group);recessed.position.y=.565;
  const continuousRubber=round(.96,.054,skinLength,beltRubber,group);
  continuousRubber.position.y=.607;
@@ -83,6 +88,10 @@ function makeBelt(f,a,segment,freePiece=null){
   const shroud=round(.12,.22,.32,beltSteel,group);shroud.position.set(.67,.52,end*1.10);
   if(segment===0){
    const motor=round(.28,.29,.43,beltShadow,group);motor.position.set(.79,.43,1.02);
+   // Cooling fins stay within the existing motor footprint.
+   for(let k=0;k<4;k++){
+    const fin=round(.022,.20,.035,beltRim,group);fin.position.set(.926,.43,.87+k*.09);
+   }
    const collar=round(.12,.19,.20,beltGold,group);collar.position.set(.83,.55,.82);
   }
  }
