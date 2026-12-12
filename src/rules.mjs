@@ -101,7 +101,7 @@ export function loadState(text){
  }
  if(Array.isArray(d.ladders))s.ladders=d.ladders.slice(0,50).map((l,i)=>({id:limit(l.id,1000000)||i+1,floor:limit(l.floor,FLOORS-1),aisle:limit(l.aisle,AISLES-1),bay:limit(l.bay,BAYS-1),x:aisleX(limit(l.aisle,AISLES-1)),z:bayZ(limit(l.bay,BAYS-1)),paid:limit(l.paid,100000),kind:l.kind==='ladderUnit'?'ladderUnit':'ladder'}));
  s.ladderNextId=Math.max(limit(d.ladderNextId,1000000)||1,...s.ladders.map(l=>l.id+1));
- s.claws=Array.isArray(d.claws)?d.claws.slice(0,40).map((c,i)=>({id:limit(c.id,1000000)||i+1,floor:limit(c.floor,FLOORS-1),aisle:limit(c.aisle,AISLES-1),bay:limit(c.bay,BAYS-1),x:Number.isFinite(c.x)?Number(c.x):aisleX(limit(c.aisle,AISLES-1))+2.1,z:Number.isFinite(c.z)?Number(c.z):bayZ(limit(c.bay,BAYS-1)),paid:limit(c.paid,100000),timer:0,freeBeltId:limit(c.freeBeltId,1000000)})):[];
+ s.claws=Array.isArray(d.claws)?d.claws.slice(0,40).map((c,i)=>({id:limit(c.id,1000000)||i+1,floor:limit(c.floor,FLOORS-1),aisle:limit(c.aisle,AISLES-1),bay:limit(c.bay,BAYS-1),x:Number.isFinite(c.x)?Number(c.x):aisleX(limit(c.aisle,AISLES-1))+2.1,z:Number.isFinite(c.z)?Number(c.z):bayZ(limit(c.bay,BAYS-1)),paid:limit(c.paid,100000),timer:0,freeBeltId:limit(c.freeBeltId,1000000),warehouseFeed:c.warehouseFeed===true})):[];
  s.clawNextId=Math.max(limit(d.clawNextId,1000000)||1,...s.claws.map(c=>c.id+1));
  s.clawInventory=Array.isArray(d.clawInventory)?d.clawInventory.slice(0,40).map(x=>({paid:limit(x.paid,100000)})):[];
  s.stockPiles=Array.isArray(d.stockPiles)?d.stockPiles.slice(0,150).map(p=>({floor:limit(p.floor,FLOORS-1),aisle:limit(p.aisle,AISLES-1),x:Number(p.x)||aisleX(limit(p.aisle,AISLES-1)),z:Number(p.z)||bayZ(0),count:limit(p.count,100000),crabDebris:!!p.crabDebris})).filter(p=>p.count>0):[];
@@ -128,7 +128,7 @@ export function loadState(text){
   s.beltStock[floor][aisle]=s.beltItems[floor][aisle].reduce((sum,v)=>sum+v,0);
  }
  // New flexible floor conveyors are additive: old aisle conveyors remain intact.
- if(Array.isArray(d.freeBelts))s.freeBelts=d.freeBelts.slice(0,FREE_BELT_LIMIT).filter(b=>Number.isFinite(b?.x)&&Number.isFinite(b?.z)).map((b,i)=>({id:limit(b.id,1000000)||i+1,floor:limit(b.floor,FLOORS-1),x:Math.round(b.x/2.65)*2.65,z:Math.round(b.z/2.65)*2.65,dir:limit(b.dir,3),items:limit(b.items,BELT_CAPACITY),paid:limit(b.paid,100000)}));
+ if(Array.isArray(d.freeBelts))s.freeBelts=d.freeBelts.slice(0,FREE_BELT_LIMIT).filter(b=>Number.isFinite(b?.x)&&Number.isFinite(b?.z)).map((b,i)=>({id:limit(b.id,1000000)||i+1,floor:limit(b.floor,FLOORS-1),x:Math.round(b.x/2.65)*2.65,z:Math.round(b.z/2.65)*2.65,dir:limit(b.dir,3),items:limit(b.items,BELT_CAPACITY),paid:limit(b.paid,100000),...(Number.isInteger(b.routeTo)?{routeTo:limit(b.routeTo,1000000),routeProgress:Math.max(0,Math.min(10000,Number(b.routeProgress)||0))}:{})}));
  s.freeBeltNextId=Math.max(limit(d.freeBeltNextId,1000000)||1,...s.freeBelts.map(b=>b.id+1));
  s.beltFlowTimer=Number.isFinite(d.beltFlowTimer)?
     Math.max(0,Math.min(BELT_MOVE_SECONDS,Number(d.beltFlowTimer))):0;
@@ -323,11 +323,15 @@ export function placeFreeBelt(s,f,x,z,dir=0,canPlace=null){
  if(s.money<cost)return null;
  s.money-=cost;
  const piece={id:s.freeBeltNextId++,floor:f,x,z,dir,items:0,paid:cost};
- s.freeBelts.push(piece);return piece;
+ s.freeBelts.push(piece);
+ // An imported endpoint accepts a genuinely new adjacent extension, not an
+ // unrelated pre-existing conveyor that happened to occupy the next tile.
+ for(const b of s.freeBelts)if(b!==piece&&b.routeTo===0&&b.floor===f){const [dx,dz]=FREE_BELT_VECTORS[b.dir];if(Math.hypot(b.x+dx*FREE_BELT_PITCH-x,b.z+dz*FREE_BELT_PITCH-z)<.05){b.routeTo=piece.id;b.routeProgress=0;}}
+ return piece;
 }
 export function turnFreeBelt(s,id){
  const b=s.freeBelts.find(p=>p.id===id);if(!b)return -1;
- b.dir=(b.dir+1)%4;return b.dir;
+ b.dir=(b.dir+1)%4;delete b.routeTo;delete b.routeProgress;return b.dir;
 }
 export function takeFreeBelt(s,id){
  const b=s.freeBelts.find(p=>p.id===id);
@@ -338,7 +342,8 @@ export function sellFreeBelt(s,id){
  const [b]=s.freeBelts.splice(i,1);
  // Existing products stay recoverable instead of disappearing when sold.
  if(b.items)s.stockPiles.push({floor:b.floor,aisle:Math.max(0,Math.min(AISLES-1,Math.round((b.x-8)/10))),x:b.x,z:b.z,count:b.items});
- for(const claw of s.claws)if(claw.freeBeltId===id)claw.freeBeltId=0;
+ for(const claw of s.claws)if(claw.freeBeltId===id){claw.freeBeltId=0;claw.warehouseFeed=false;}
+ for(const other of s.freeBelts)if(other.routeTo===id){other.routeTo=0;other.routeProgress=0;}
  const refund=Math.floor(b.paid/2);s.money+=refund;return refund;
 }
 export function deployFreeClaw(s,id){
@@ -348,25 +353,33 @@ export function deployFreeClaw(s,id){
  const claw={id:s.clawNextId++,floor:belt.floor,aisle:Math.max(0,Math.min(AISLES-1,Math.round((belt.x-8)/10))),bay:0,x:belt.x+1.1,z:belt.z+1.1,freeBeltId:id,paid,timer:0};
  s.claws.push(claw);return claw;
 }
-function nextFreeBelt(s,b){
+export function nextFreeBelt(s,b){
+ if(Number.isInteger(b.routeTo))return b.routeTo>0?s.freeBelts.find(o=>o.id===b.routeTo&&o.floor===b.floor&&o!==b)||null:null;
  const [dx,dz]=FREE_BELT_VECTORS[b.dir];
  return freeBeltAt(s,b.floor,b.x+dx*FREE_BELT_PITCH,b.z+dz*FREE_BELT_PITCH);
 }
+export function isTransferBridge(from,to){return !!to&&Math.abs(Math.abs(from.x-to.x)+Math.abs(from.z-to.z)-FREE_BELT_PITCH)>.05;}
+export function bridgeTravelTicks(from,to){return isTransferBridge(from,to)?Math.max(2,Math.ceil((32+Math.abs(from.x-to.x)+Math.abs(from.z-to.z))/5)):1;}
 export function freeBeltConnected(s,id){
  const b=s.freeBelts.find(p=>p.id===id);return !!(b&&nextFreeBelt(s,b));
 }
 function moveFreeBeltsOneStep(s,onTransfer=null){
- const moves=[],reserved=new Map();
+ const moves=[],reserved=new Map(),byId=new Map(),byTile=new Map();
+ const tile=(f,x,z)=>f+':'+Math.round(x/FREE_BELT_PITCH)+':'+Math.round(z/FREE_BELT_PITCH);
+ for(const b of s.freeBelts){byId.set(b.id,b);byTile.set(tile(b.floor,b.x,b.z),b);}
  for(const b of s.freeBelts){
-  if(b.items<=0)continue;
-  const next=nextFreeBelt(s,b);
-  if(!next||next.id===b.id)continue;
+  if(b.items<=0){if(b.routeProgress)b.routeProgress=0;continue;}
+  const [dx,dz]=FREE_BELT_VECTORS[b.dir];
+  const next=Number.isInteger(b.routeTo)?byId.get(b.routeTo):byTile.get(tile(b.floor,b.x+dx*FREE_BELT_PITCH,b.z+dz*FREE_BELT_PITCH));
+  if(!next||next.id===b.id||next.floor!==b.floor){if(b.routeProgress)b.routeProgress=0;continue;}
   const qty=reserved.get(next.id)||0;
   if(next.items+qty>=BELT_CAPACITY)continue;
+  const ticks=bridgeTravelTicks(b,next);
+  if(ticks>1){b.routeProgress=(b.routeProgress||0)+1;if(b.routeProgress<ticks)continue;}
   reserved.set(next.id,qty+1);moves.push([b,next]);
  }
- for(const [from,to] of moves){from.items--;to.items++;
-  if(onTransfer)onTransfer({type:'free',floor:from.floor,fromId:from.id,toId:to.id});
+ for(const [from,to] of moves){from.items--;to.items++;if(from.routeProgress)from.routeProgress=0;
+  if(onTransfer)onTransfer({type:'free',floor:from.floor,fromId:from.id,toId:to.id,bridge:isTransferBridge(from,to)});
  }
  return moves.length;
 }
@@ -550,6 +563,9 @@ export function beltInput(s,claw){
 export function nearestClawSource(s,claw){
  // Adjacent stock only; distant aisles cannot magically supply a claw.
  const choices=[];
+ // Existing warehouse-fed claws retain their receiving service after relocation.
+ // No new player-placed claw receives this entitlement.
+ if(claw.warehouseFeed===true&&claw.freeBeltId&&s.freeBelts.some(b=>b.id===claw.freeBeltId&&b.floor===claw.floor))choices.push({type:'dock',distance:0});
  const dockDistance=Math.hypot(claw.x-DOCK.x,claw.z-DOCK.z);
  // The dock shifted left by 3.3m with the portal; preserve the original
  // first-aisle receiving claw's usable feed reach instead of silently
