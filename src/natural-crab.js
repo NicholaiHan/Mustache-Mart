@@ -7,15 +7,15 @@ export function createNaturalCrab({getWorld,tamed=false}){
  const root=new THREE.Group();
  root.name='megaRobotCrab'; // Retained historic scene identifier for dev QA.
  getWorld().add(root);
- const shell=new THREE.MeshStandardMaterial({color:'#9f4939',roughness:.73,metalness:0,flatShading:true});
- const rusty=new THREE.MeshStandardMaterial({color:'#7c352b',roughness:.82,metalness:0});
- const warm=new THREE.MeshStandardMaterial({color:'#c87451',roughness:.78,metalness:0});
- const pale=new THREE.MeshStandardMaterial({color:'#e3b58c',roughness:.86,metalness:0});
+ const shell=new THREE.MeshStandardMaterial({color:'#a65a43',roughness:.62,metalness:0,flatShading:false});
+ const rusty=new THREE.MeshStandardMaterial({color:'#793e31',roughness:.74,metalness:0});
+ const warm=new THREE.MeshStandardMaterial({color:'#bb7953',roughness:.68,metalness:0});
+ const pale=new THREE.MeshStandardMaterial({color:'#d6b28c',roughness:.77,metalness:0});
  const underside=new THREE.MeshStandardMaterial({color:'#d0a58a',roughness:.9,metalness:0});
  const joints=new THREE.MeshStandardMaterial({color:'#63372d',roughness:.88,metalness:0});
  const ebony=new THREE.MeshStandardMaterial({color:'#191a14',roughness:.24,metalness:0});
  const glint=new THREE.MeshStandardMaterial({color:'#f5dfbd',roughness:.39,metalness:0});
- const sphere=new THREE.SphereGeometry(1,20,14);
+ const sphere=new THREE.SphereGeometry(1,28,20);
  function ellipsoid(parent,name,material,x,y,z,sx,sy,sz){
   const mesh=new THREE.Mesh(sphere,material);mesh.name=name;
   mesh.position.set(x,y,z);mesh.scale.set(sx,sy,sz);
@@ -23,35 +23,44 @@ export function createNaturalCrab({getWorld,tamed=false}){
  }
  function branch(parent,name,material,a,b,r1,r2){
   const from=new THREE.Vector3(...a),to=new THREE.Vector3(...b),dif=to.clone().sub(from);
-  const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,dif.length(),10,1),material);
+  const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,dif.length(),18,1),material);
   mesh.name=name;mesh.position.copy(from.add(to).multiplyScalar(.5));
   mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dif.normalize());
   parent.add(mesh);return mesh;
  }
- // A genuinely polygonal crab shell with flat shoulders, a broad frontal
- // apron, a low crown, and an angular tapered hind edge; no spherical oval.
+ // A natural crab silhouette with broad shoulders and a tapered hind edge.
  const outline=[
   [-2.05,-1.63],[-1.35,-2.03],[-.47,-2.20],[.47,-2.20],
   [1.35,-2.03],[2.05,-1.63],[2.63,-.90],[2.78,-.08],
   [2.45,1.07],[1.62,1.85],[.60,2.18],[-.60,2.18],
   [-1.62,1.85],[-2.45,1.07],[-2.78,-.08],[-2.63,-.90]
  ];
- const facets=[];
- const triangle=(a,b,c)=>facets.push(...a,...b,...c);
- for(let n=0;n<outline.length;n++){
-  const [x,z]=outline[n],[nx,nz]=outline[(n+1)%outline.length];
-  const topA=[x,3.95-.045*Math.abs(z),z],topB=[nx,3.95-.045*Math.abs(nz),nz];
-  const edgeA=[x*.96,3.39,z*.975],edgeB=[nx*.96,3.39,nz*.975];
-  triangle([0,4.32,.02],topB,topA);
-  triangle(topA,topB,edgeB);triangle(topA,edgeB,edgeA);
-  triangle([0,3.17,.05],edgeA,edgeB);
+ // Shared vertices and intermediate contour rings create a gently domed,
+ // broad crab carapace with smooth normals instead of triangular facets.
+ const perimeter=new THREE.CatmullRomCurve3(outline.map(([x,z])=>new THREE.Vector3(x,0,z)),true,'centripetal');
+ const count=64,positions=[0,4.32,.02],colors=[] ,indices=[];
+ const base=new THREE.Color('#a65a43');
+ const tint=(x,y,z)=>{const m=.97+.035*Math.sin(x*4.3+z*3.7)+.025*Math.sin(z*9.2-x*7.1);const v=base.clone().multiplyScalar(m*(.87+.13*(y-3.17)/1.15));colors.push(v.r,v.g,v.b);};
+ tint(0,4.32,.02);
+ const rings=[[.24,4.30],[.52,4.23],[.78,4.10],[.94,3.98],[1,3.86],[.99,3.59],[.96,3.39],[.72,3.23]];
+ for(const [scale,y] of rings)for(let n=0;n<count;n++){
+  const p=perimeter.getPoint(n/count),x=p.x*scale,z=p.z*scale;
+  positions.push(x,y-.035*Math.abs(z),z);tint(x,y,z);
  }
+ for(let n=0;n<count;n++){const next=(n+1)%count;indices.push(0,1+next,1+n);}
+ for(let ring=0;ring<rings.length-1;ring++)for(let n=0;n<count;n++){
+  const a=1+ring*count+n,b=1+ring*count+(n+1)%count,c=a+count,d=b+count;indices.push(a,b,d,a,d,c);
+ }
+ const bottom=positions.length/3;positions.push(0,3.17,.05);tint(0,3.17,.05);
+ for(let n=0;n<count;n++)indices.push(bottom,1+(rings.length-1)*count+n,1+(rings.length-1)*count+(n+1)%count);
  const shellGeo=new THREE.BufferGeometry();
- shellGeo.setAttribute('position',new THREE.Float32BufferAttribute(facets,3));
- shellGeo.computeVertexNormals();
+ shellGeo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+ shellGeo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+ shellGeo.setIndex(indices);shellGeo.computeVertexNormals();
  const shellBodyMaterial=shell.clone();
  shellBodyMaterial.side=THREE.DoubleSide;
- shellBodyMaterial.flatShading=true;
+ shellBodyMaterial.flatShading=false;
+ shellBodyMaterial.color.set('#ffffff');shellBodyMaterial.vertexColors=true;
  const mainShell=new THREE.Mesh(shellGeo,shellBodyMaterial);
  mainShell.name='naturalCrabShell';root.add(mainShell);
  // Subtle continuous seam lines trace the natural armored carapace. The
@@ -64,7 +73,7 @@ export function createNaturalCrab({getWorld,tamed=false}){
  ellipsoid(root,'naturalCrabUnderside',underside,0,3.02,.09,2.53,.56,2.09);
  ellipsoid(root,'naturalCrabFrontRim',warm,0,3.53,-1.81,2.62,.19,.34);
  // Carapace rim is a continuous smooth chitin edge, not rows of balls.
- // The polygon body already gives natural mottled highlights.
+ // The curved carapace carries natural mottled highlights.
  for(const side of [-1,1]){
   // Two eyes on organic stalks and wet-looking black pupils.
   const eye=new THREE.Group();eye.name='crabEyeStalk';root.add(eye);
