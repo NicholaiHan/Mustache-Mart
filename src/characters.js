@@ -163,20 +163,31 @@ function botAppearance(r){
  const seam=round(.864,.025,.884,trim,b);seam.position.y=.66;
  const shoulder=round(.79,.15,.78,trim,b);shoulder.position.y=1.27;
  const head=round(.69,.51,.65,shell,b);head.position.y=1.57;
+ const backPlate=round(.60,.38,.035,trim,b);backPlate.position.set(0,1.57,.331);
+ for(let i=0;i<5;i++){const vent=round(.43,.022,.025,black,b);vent.position.set(0,1.45+i*.05,.352);}
+ const neck=new THREE.Mesh(new THREE.CylinderGeometry(.23,.29,.10,24),black);neck.position.y=1.32;b.add(neck);
  const visorGasket=round(.625,.325,.052,trim,b);visorGasket.position.set(0,1.59,-.329);
  const visorGlass=new THREE.MeshPhysicalMaterial({color:'#171e22',metalness:.08,roughness:.19,clearcoat:.8,clearcoatRoughness:.13});
  const visor=round(.59,.29,.07,visorGlass,b);visor.position.set(0,1.59,-.34);
  for(const side of [-1,1]){
-  const eye=new THREE.Mesh(new THREE.SphereGeometry(.073,16,12),new THREE.MeshBasicMaterial({color:'#a3d8d5'}));
+  const eye=new THREE.Mesh(new THREE.SphereGeometry(.073,16,12),new THREE.MeshBasicMaterial({color:'#f7fcff'}));
   eye.position.set(side*.16,1.64,-.388);b.add(eye);
-  const stache=new THREE.Mesh(new THREE.SphereGeometry(.155,16,12),black);
+  const stache=new THREE.Mesh(new THREE.SphereGeometry(.155,20,12),new THREE.MeshBasicMaterial({color:'#f7fcff'}));
   stache.scale.set(1,.33,.5);stache.position.set(side*.13,1.46,-.39);
   stache.rotation.z=side*.22;b.add(stache);
   industrialWheel(b,side*.48,.27,-.3,.22);
   industrialWheel(b,side*.48,.27,.32,.22);
-  const arm=round(.16,.48,.18,trim,b);arm.position.set(side*.54,1.01,-.06);
-  const armCover=round(.168,.31,.184,shell,b);armCover.position.set(side*.54,1.00,-.06);
-  const joint=new THREE.Mesh(new THREE.CylinderGeometry(.085,.085,.045,16),black);joint.rotation.z=Math.PI/2;joint.position.set(side*.59,1.20,-.06);b.add(joint);
+  const armRig=new THREE.Group();armRig.name='stockerArm'+side;armRig.position.set(side*.49,1.20,-.06);b.add(armRig);
+  const arm=round(.16,.30,.17,trim,armRig);arm.position.set(side*.045,-.13,0);
+  const armCover=round(.17,.22,.19,shell,armRig);armCover.position.set(side*.045,-.12,0);
+  const joint=new THREE.Mesh(new THREE.CylinderGeometry(.092,.092,.065,24),black);joint.rotation.z=Math.PI/2;joint.position.x=side*.045;armRig.add(joint);
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.052,.052,.075,18),trim);hub.rotation.z=Math.PI/2;hub.position.x=side*.07;armRig.add(hub);
+  const elbow=new THREE.Mesh(new THREE.CylinderGeometry(.071,.071,.12,20),black);elbow.rotation.z=Math.PI/2;elbow.position.set(side*.045,-.27,0);armRig.add(elbow);
+  const forearm=round(.135,.135,.25,shell,armRig);forearm.position.set(side*.045,-.29,-.13);
+  const grip=round(.13,.11,.12,trim,armRig);grip.position.set(side*.045,-.29,-.29);
+  for(const offset of [-.05,.05]){const finger=round(.035,.11,.10,black,armRig);finger.position.set(side*.045+offset,-.29,-.36);}
+  const ventPanel=round(.016,.24,.33,black,b);ventPanel.position.set(side*.45,.89,.12);
+  for(let i=0;i<4;i++){const grille=round(.024,.025,.28,trim,b);grille.position.set(side*.46,.805+i*.055,.12);}
  }
  const light=round(.26,.08,.12,orange,b);light.position.set(0,1.84,-.07);
  // A prominent fault lamp stays on the chassis even when the lifting mast rises.
@@ -198,6 +209,7 @@ function botAppearance(r){
  }
  const crate=round(.45,.33,.39,equipmentMaterial('#b89e79',0,.75),b);
  crate.position.set(0,1.55,-.16);crate.name='crate';
+ const tape=round(.055,.337,.395,equipmentMaterial('#e1cc9d',0,.67),crate);tape.position.set(0,0,0);
  if(s.levels.robotLift){
   // Motorized lift: wheels stay planted while the upper robot rises.
   const liftBody=new THREE.Group();liftBody.name='liftBody';
