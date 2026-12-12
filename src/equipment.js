@@ -70,6 +70,9 @@ function makeBelt(f,a,segment,freePiece=null){
  else group.position.set(aisleX(a)+1.4,0,bayZ(BAYS-1-segment));
  const direction=freePiece?freePiece.dir:(s.beltDirection?.[f]?.[a]?.[segment]||0);
  group.rotation.y=-direction*Math.PI/2;
+ // Logical X spacing is intentionally widened. East/west belt length must
+ // span the actual grid interval; parcel proportions remain independent.
+ if(freePiece&&(direction%2===1||freePiece.junctionMode)){group.userData.proportionFixed=true;delete group.userData.keepProportion;}
  const pitch=2.65,skinLength=2.68;
  const P=(w,h,d,m,x,y,z,name)=>beltPart(w,h,d,m,group,x,y,z,name);
  // Aluminum extrusion frame with open lower return run and independent
@@ -81,8 +84,8 @@ function makeBelt(f,a,segment,freePiece=null){
   P(.115,.245,pitch,brushedFrame,side*.57,.465,0,'extrudedConveyorSideBeam');
   P(.021,.064,pitch-.06,anodized,side*.635,.453,0,'longitudinalExtrusionSlot');
   P(.024,.025,pitch-.06,fastenerMat,side*.647,.531,0,'machinedEdgeHighlight');
-  P(.065,.115,skinLength,safetyYellow,side*.548,.675,0,'conveyorSafetyGuide');
-  P(.025,.035,skinLength,beltGroove,side*.50,.70,0,'replaceableGuideLiner');
+  if(!freePiece?.junctionMode){P(.065,.115,skinLength,safetyYellow,side*.548,.675,0,'conveyorSafetyGuide');
+  P(.025,.035,skinLength,beltGroove,side*.50,.70,0,'replaceableGuideLiner');}
   for(const z of [-1.08,1.08]){
    const bolt=new THREE.Mesh(screwGeo,fastenerMat);bolt.rotation.z=Math.PI/2;bolt.position.set(side*.642,.505,z);group.add(bolt);
    P(.125,.185,.18,anodized,side*.57,.476,z,'rollerBearingBlock');
@@ -132,7 +135,14 @@ function makeBelt(f,a,segment,freePiece=null){
   P(.012,.045,.045,greenStatus,-.717,.52,-.91,'conveyorRunningIndicator');
   P(.025,.025,1.83,beltRubber,-.645,.37,.10,'conveyorPowerConduit');
  }
- if(direction){
+ if(freePiece?.junctionMode){
+  P(2.62,.18,2.62,anodized,0,.49,0,'sortingJunctionChassis');
+  P(2.59,.05,2.59,beltRubber,0,.61,0,'sortingJunctionDeck');
+  const disk=new THREE.Mesh(new THREE.CylinderGeometry(.52,.52,.028,32),fastenerMat);disk.name='sortingJunctionTurntable';disk.position.y=.65;group.add(disk);
+  for(const side of [-1,1])for(const z of [-1.15,1.15])P(.20,.22,.20,safetyYellow,side*1.18,.68,z,'sortingJunctionGuard');
+  for(const side of [-1,1])for(let k=0;k<3;k++){const roll=new THREE.Mesh(rollerGeo,fastenerMat);roll.rotation.x=Math.PI/2;roll.scale.y=.65;roll.position.set(side*(.68+k*.25),.56,0);group.add(roll);}
+  P(.16,.09,.18,greenStatus,-1.19,.82,1.18,'sortingJunctionStatus');
+ }else if(direction){
   const turnTable=new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,.026,24),brushedFrame);turnTable.position.set(0,.622,-1.16);group.add(turnTable);
   const turnInset=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,.028,24),beltRubber);turnInset.position.set(0,.642,-1.16);group.add(turnInset);
  }
@@ -140,6 +150,7 @@ function makeBelt(f,a,segment,freePiece=null){
  for(let slot=0;slot<3;slot++){
   const crate=P(.59,.37,.48,beltCardboard,0,.88,.78-slot*.78,'conveyorInventoryCarton');crate.visible=false;
   beltPart(.056,.382,.49,beltStripe,crate,0,0,.03,'cartonPackingTape');
+  if(freePiece&&(direction%2===1||freePiece.junctionMode)){if(direction%2===1)crate.scale.z=1/MAP_WIDTH_MULTIPLIER;else crate.scale.x=1/MAP_WIDTH_MULTIPLIER;}
   getBeltCrates().push({crate,segment,aisle:a,slot,freeId:freePiece?.id||null});
  }
  return group;
