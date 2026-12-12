@@ -19,7 +19,7 @@ import {
  FLOORS,AISLES,BAYS,TIERS,SLOTS,CENTS,DOCK,nearestWarehouseCrate,CELLS_PER_FLOOR,TOTAL_ITEMS,SAVE_KEY,MAP_WIDTH_MULTIPLIER,MAP_WIDTH_CENTER,toWideX,fromWideX,
  aisleX,bayZ,floorLabel,centsText,UPGRADES,cellId,decode,loadState,serialize,
  capacity,walkSpeed,playerMoveMultiplier,tryPlayerJump,price,skillAvailable,purchase,autoPlaceRobot,moveRobotFromMike,chooseRobotSpawnAisle,refreshCoinOffers,coinFlipStake,markCoinOfferSeen,declineCoinFlip,acceptCoinFlip,COIN_FLIP_FIRST_STAKE,payOut,place,earnings,buildBelt,beltCost,incomplete,
- floorStocked,itemsPerFloor,remaining,canOpenStore,hireRobot,FREE_BELT_PITCH,FREE_BELT_VECTORS,snapFreeCoordinate,freeBeltAt,placeFreeBelt,turnFreeBelt,takeFreeBelt,sellFreeBelt,deployFreeClaw,freeBeltConnected,nextFreeBelt,isTransferBridge,completedFloors,crabEnabled,crabTamed,moveTamedCrab,setDeveloperCrab,advanceCrab,performCrabSwing,CRAB_UNLOCK_FLOORS,CRAB_ATTACK_SECONDS,botStep,cartStep,drivePlatform,liftPlatform,platformsOnFloor,closestPlatform,selectPlatform,loadPallet,unloadPallet,drivePallet,palletCapacity,assignRobot,setRobotAisle,repairRobot,resetRobotRepair,repairRange,ROBOT_REPAIR_SECONDS,robotPlatformFor,sellRobot,deployLadder,sellLadder,sellBelt,sellClaw,advanceBelts,takeBelt,beltInput,clawReceivingSegment,beltPickupSegment,BELT_CAPACITY,BELT_MOVE_SECONDS,deployClaw,rotateBelt,nearestClawSource,takePile
+ floorStocked,itemsPerFloor,remaining,canOpenStore,hireRobot,FREE_BELT_PITCH,FREE_BELT_VECTORS,snapFreeCoordinate,freeBeltAt,placeFreeBelt,turnFreeBelt,takeFreeBelt,sellFreeBelt,deployFreeClaw,freeBeltConnected,nextFreeBelt,isTransferBridge,toggleFreeBeltJunction,completedFloors,crabEnabled,crabTamed,moveTamedCrab,setDeveloperCrab,advanceCrab,performCrabSwing,CRAB_UNLOCK_FLOORS,CRAB_ATTACK_SECONDS,botStep,cartStep,drivePlatform,liftPlatform,platformsOnFloor,closestPlatform,selectPlatform,loadPallet,unloadPallet,drivePallet,palletCapacity,assignRobot,setRobotAisle,repairRobot,resetRobotRepair,repairRange,ROBOT_REPAIR_SECONDS,robotPlatformFor,sellRobot,deployLadder,sellLadder,sellBelt,sellClaw,advanceBelts,takeBelt,beltInput,clawReceivingSegment,beltPickupSegment,BELT_CAPACITY,BELT_MOVE_SECONDS,deployClaw,rotateBelt,nearestClawSource,takePile
 } from './rules.mjs';
 
 const $=id=>document.getElementById(id);
@@ -466,6 +466,12 @@ function installClaw(){
  const claw=deployClaw(s,s.floor,a,bay);
  if(!claw){notify('A claw is already placed at this belt endpoint.');return;}
  buildWorld();save();notify('Item claw installed. It draws ONLY from nearby inventory or pallet piles, then supplies the belt.');
+}
+function toggleJunction(){
+ const b=nearestFreeBelt(3.1);if(!b){notify('Stand near a custom conveyor and press J.');return;}
+ if(!b.junctionMode&&isBlocked(b.x,b.z,b.floor,1.30)){notify('A routing junction needs clear space for its transfer deck.');return;}
+ const enabled=toggleFreeBeltJunction(s,b.id);if(enabled===null){notify('Connect at least two outbound conveyor sections first. Imported elevated links keep their fixed routes.');return;}
+ buildWorld();save();notify(enabled?'SORTING JUNCTION ACTIVE · Round-robin routing, full exits skipped. J returns to fixed routing.':'FIXED CONVEYOR ROUTING RESTORED');
 }
 function turnBelt(){
  const free=nearestFreeBelt(2.7);
@@ -1272,6 +1278,7 @@ window.addEventListener('keydown',e=>{
  if(e.code==='KeyU')handlePalletCargo();
  if(e.code==='KeyK')installClaw();
  if(e.code==='KeyZ')turnBelt();
+ if(e.code==='KeyJ'&&!e.shiftKey)toggleJunction();
  if(e.code==='KeyE'&&!s.pallet.driving&&!s.cart.mounted){
   e.preventDefault();actionClock=0;
   if(nearestBrokenRobot())return; // Hold to repair; keydown is not an instant repair.
