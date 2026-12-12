@@ -33,6 +33,11 @@ export function polishedTileTexture(){
  noise(ctx,512,512,2000,14);
  return texture(c,16,16);
 }
+export function brushedMetalTexture(){
+ const [c,ctx]=canvas(256,256);ctx.fillStyle='#e2e4e6';ctx.fillRect(0,0,256,256);
+ let seed=31;for(let x=0;x<256;x++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const k=seed>>>28;ctx.fillStyle=k%2?'rgba(255,255,255,'+(.025+k*.004)+')':'rgba(47,58,66,'+(.014+k*.003)+')';ctx.fillRect(x,0,1,256);}
+ return texture(c);
+}
 export function matteWallTexture(){
  const [c,ctx]=canvas();
  ctx.fillStyle='#e8e6e1';ctx.fillRect(0,0,512,512);
