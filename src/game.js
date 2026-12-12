@@ -8,6 +8,7 @@ import {createCheckout} from './checkout.js';
 import {restoreObjectProportions} from './visual-proportions.js';
 import {normalizeRobotSpawns} from './robot-traffic.mjs';
 import {renderElevatorDirectory} from './elevator-ui.js';
+import {MEGA,REAR_SHIFT,REAR_WALK,LAST_BAY,crabEligible} from './mega-layout.mjs';
 import {ladderHeight,canStockFromHeight} from './ladder.mjs';
 import {moveWithCollisions,isBlocked,blockedEquipment,PAYROLL_LAYOUT as PAY} from './collision.mjs';
 import {cartonTexture} from './textures.js';
@@ -23,10 +24,10 @@ const $=id=>document.getElementById(id);
 // Protect original browser-local progress BEFORE any new version can write.
 // Historical localStorage keys and non-destructive rolling snapshots are
 // visible to the player in the Save Recovery section on the title screen.
-const SAVE_ARCHIVE_KEY='mustacheMartSaveSnapshotsV1';
+const SAVE_ARCHIVE_KEY='mustacheMartMegaSaveSnapshotsV1';
 const validSave=raw=>{
  if(!raw)return false;
- try{const d=JSON.parse(raw);return [3,4].includes(d.version)&&Array.isArray(d.fill)&&d.fill.length>=10000;}catch{return false;}
+ try{const d=JSON.parse(raw);return d.version===5&&Array.isArray(d.fill)&&d.fill.length===36000;}catch{return false;}
 };
 const progressSummary=raw=>{
  if(!validSave(raw))return null;
@@ -50,7 +51,7 @@ function archiveSave(raw,reason='AUTOMATIC'){
  try{localStorage.setItem(SAVE_ARCHIVE_KEY,JSON.stringify(backups.slice(0,3)));return true;}
  catch{return false;} // Quota errors must never prevent writing the actual save.
 }
-const startup=bestStartupSave(localStorage.getItem(SAVE_KEY),localStorage.getItem(MIRROR_SAVE_KEY),readRecoveryArchives(),localStorage.getItem('mustacheMartV3'));
+const startup=bestStartupSave(localStorage.getItem(SAVE_KEY),localStorage.getItem(MIRROR_SAVE_KEY),readRecoveryArchives(),null);
 let ORIGINAL_SAVE_DATA=startup.raw;
 let ORIGINAL_SAVE_SOURCE=startup.origin;
 let lastConfirmedRaw=localStorage.getItem(SAVE_KEY);
@@ -138,8 +139,8 @@ renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.08;
 document.body.prepend(renderer.domElement);
-const scene=new THREE.Scene();scene.background=new THREE.Color('#d9dfe0');scene.fog=new THREE.Fog('#d9dfe0',75,190);
-const camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.1,1100);camera.rotation.order='YXZ';
+const scene=new THREE.Scene();scene.background=new THREE.Color('#d9dfe0');scene.fog=new THREE.Fog('#d9dfe0',60,225);
+const camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.1,255);camera.rotation.order='YXZ';
 scene.add(camera);
 const skyLight=new THREE.HemisphereLight('#fff9ef','#b7bdc1',1.40);scene.add(skyLight);
 const sunlight=new THREE.DirectionalLight('#fffaf2',.90);sunlight.position.set(-30,75,35);scene.add(sunlight);
@@ -147,10 +148,10 @@ const toon=(c,extra={})=>new THREE.MeshToonMaterial({color:c,...extra});
 const baseMat=new THREE.MeshStandardMaterial({color:'#d9dedf',roughness:.52,metalness:.12});
 const pastel=['#849b92','#83949c','#b5a28b','#9aaba9','#a5a19a'];
 const goods=['SOUP','WATER','WINE','CEREAL','SODA'];
-const FLOOR_W=113,FLOOR_D=114,FRONT=-13,BACK=101;
+const FLOOR_W=MEGA.right-MEGA.left,FLOOR_D=MEGA.back-MEGA.front,FRONT=MEGA.front,BACK=MEGA.back;
 // Roughly four times taller than the prototype: 13.5m industrial racks.
-const RACK_HEIGHT=13.5,CEILING_Y=16.2;
-const TIER_Y=[.65,2.65,6.9,11.8],CHEST_REACH=1.8;
+const RACK_HEIGHT=MEGA.rackHeight,CEILING_Y=MEGA.ceilingHeight;
+const TIER_Y=MEGA.tierY,CHEST_REACH=1.8;
 const dummy=new THREE.Object3D(),color=new THREE.Color();
 const placeRay=new THREE.Raycaster(),groundForPlacement=new THREE.Plane(new THREE.Vector3(0,1,0),0),placeHit=new THREE.Vector3();
 
@@ -377,10 +378,10 @@ function toggleCrabRide(){
  if(crabRiding){
   crabRiding=false;
   const p=s.crab.patrol[s.floor];
-  V.x=p.x;V.z=Math.max(9.5,Math.min(90,p.z+5));V.y=0;V.vy=0;
+  V.x=p.x;V.z=Math.max(9.5,Math.min(LAST_BAY,p.z+5));V.y=0;V.vy=0;
   save();notify('Dismounted your crab · Press G near it to ride again.');return true;
  }
- if(!crabTamed(s)){notify('Buy King of the Crab from Mustache Mike after seven completed floors.');return false;}
+ if(!crabTamed(s)){notify('Buy King of the Crab from Mustache Mike after stocking 67,200 products.');return false;}
  if(!crabModel||s.pallet.driving||s.cart.mounted||climbingLadderId!==null){
   notify('Stand on foot near your tamed crab to ride it.');return false;
  }
@@ -485,7 +486,7 @@ function completeRobotPlacement(){
  if(placementRobotId===null)return false;
  const a=placementSpot?.aisle??nearestAisle(),bay=placementSpot?.bay??nearestBay();
  const x=aisleX(a),z=bayZ(bay);
- if(!placementSpot&&(V.z<11||V.z>91.8||Math.abs(V.x-x)>2.4)){
+ if(!placementSpot&&(V.z<11||V.z>LAST_BAY+1.8||Math.abs(V.x-x)>2.4)){
   notify('Walk to an aisle or aim your pointer at a visible aisle floor.');return false;
  }
  if(isBlocked(x,z,s.floor)||blockedEquipment(s,x,z)){notify('That location is occupied. Choose an open spot.');return false;}
@@ -558,10 +559,10 @@ const coinCash=cents=>new Intl.NumberFormat('en-US',{style:'currency',currency:'
 function renderCoinFlip(){
  const key=activeCoinOffer;if(!key)return;
  const stake=coinFlipStake(s,key),second=key==='floor3';
- $('coinTitle').textContent=second?'FLOOR 3 · ALL-IN COIN FLIP':'THE $3,000 SECRET FLIP';
+ $('coinTitle').textContent=second?'28,800 STOCKED · ALL-IN COIN FLIP':'THE $3,000 SECRET FLIP';
  $('coinStake').textContent=coinCash(stake|| (second?s.money:COIN_FLIP_FIRST_STAKE))+' AT STAKE';
  $('coinDescription').textContent=second?
-  'You finished Floor 3. YES flips a fair coin for your ENTIRE CURRENT CASH BALANCE. Heads doubles your money; tails takes ALL of it. NO permanently rejects this offer. This is your only decision.':
+  'You stocked 28,800 products. YES flips a fair coin for your ENTIRE CURRENT CASH BALANCE. Heads doubles your money; tails takes ALL of it. NO permanently rejects this offer. This is your only decision.':
   'You have reached $3,000 cash. YES flips a fair coin: HEADS wins another $3,000, TAILS loses $3,000. NO permanently rejects the offer. There is no waiting or retrying.';
  $('coinOutcome').textContent=stake?'Choose YES to risk this amount or NO to refuse forever. No postponing.':
   'You need the full wager in your account before deciding.';
@@ -655,7 +656,7 @@ const SKILL_X=[28,328,628,928];
 function makeUpgradeCard(u,view='economy'){
  const lv=s.levels[u.id],cost=price(u,lv),max=lv>=u.max;
  const scrapRequired=u.id==='robot'&&s.robots.some(r=>r.wrecked);
- const unlocked=skillAvailable(s,u)&&(u.id!=='crabKing'||s.crab.unlocked||completedFloors(s)>=CRAB_UNLOCK_FLOORS);
+ const unlocked=skillAvailable(s,u)&&(u.id!=='crabKing'||crabEligible(s.stocked,s.crab.unlocked));
  const state=max?'maxed':scrapRequired?'locked':!unlocked?'locked':s.money<cost?'unaffordable':'ready';
  const row=document.createElement('div');
  row.className='upgrade '+(view==='skills'?'skillNode ':view==='tools'?'toolUpgrade ':'')+'state-'+state;
@@ -880,7 +881,7 @@ function openElevator(){
 }
 function placeLadder(){
  if(!s.ladderInventory.length){notify('Buy a portable ladder from Mike first.');return;}
- if(V.z<11||V.z>92||Math.abs(V.x-aisleX(nearestAisle()))>2.5){notify('Stand in a supermarket aisle to install a ladder.');return;}
+ if(V.z<11||V.z>REAR_WALK||Math.abs(V.x-aisleX(nearestAisle()))>2.5){notify('Stand in a supermarket aisle to install a ladder.');return;}
  const l=deployLadder(s,s.floor,nearestAisle(),nearestBay());
  if(!l){notify('A ladder already occupies this area.');return;}
  buildWorld();save();notify('Ladder placed · C to climb, W/S to go up/down, X to sell.');
@@ -947,7 +948,7 @@ function updatePrompt(){
  else if(nearby(DOCK.x,DOCK.z,5.0))msg='RECEIVING · E COLLECT · B BUILD · Z ROTATE FREE BELT DIRECTION · K CONNECT CLAW';
  else if(nearby(1.5,-7,4.0))msg='E · Speak with Mustache Mike · E or Close returns to mouse look';
  else if(nearby(PAY.x,PAY.customerZ,PAY.interactionRadius))msg='E · Collect '+centsText(s.pending)+' at the WALL-MOUNTED payroll window';
- else if(nearby(23,-9,4.4))msg='E or R · Ride elevator to floors 1–15';
+ else if(nearby(23,-9,4.4))msg='E or R · Express aisle transport';
  else if(V.z>=11){
    const id=cellToStock();
    if(id>=0)msg='Hold E · Stock '+['LOW (1¢)','SECOND (1¢)','LADDER (2¢)','EXTENDED LADDER (3¢)'][id%TIERS]+(canReach(id%TIERS)?'':' · NEEDS A HIGHER ACCESS UPGRADE')+' · B builds conveyor';
@@ -1082,7 +1083,7 @@ function animate(now){
   }else if(climbingLadderId!==null){
    const l=s.ladders.find(l=>l.id===climbingLadderId&&l.floor===s.floor);
    if(!l){climbingLadderId=null;V.y=0;}
-   else{const top=s.levels.ladderPlus?9.45:4.75;
+   else{const top=s.levels.ladderPlus?10.25:4.75;
     V.x=l.x;V.z=l.z;V.vy=0;V.y=ladderHeight(V.y,forward,elapsed,!!s.levels.ladderPlus);
    }
   }else if(forward||side){
@@ -1148,7 +1149,7 @@ function animate(now){
   for(const f of feederCrates){
    f.crate.visible=s.beltStock[s.floor][f.aisle]>0;
    if(f.crate.visible){
-     f.crate.position.z=91.76-(now*.00037+f.aisle*.19)%1.55;
+     f.crate.position.z=91.76+REAR_SHIFT-(now*.00037+f.aisle*.19)%1.55;
      f.crate.rotation.y=Math.sin(now*.0004+f.aisle)*.04;
    }
   }
@@ -1181,7 +1182,7 @@ function animate(now){
   const a=placementSpot?.aisle??nearestAisle(),b=placementSpot?.bay??nearestBay();
   const x=aisleX(a),z=bayZ(b);
   robotGhost.position.set(x,0,z);
-  robotGhost.visible=(!!placementSpot||(V.z>=11&&V.z<=92))&&!isBlocked(x,z,s.floor);
+  robotGhost.visible=(!!placementSpot||(V.z>=11&&V.z<=REAR_WALK))&&!isBlocked(x,z,s.floor);
  }
  if(!modal){updatePrompt();}
  if(now-savingAt>260){uiUpdate();updateSecretCoinOffer();savingAt=now;}
@@ -1229,7 +1230,7 @@ window.addEventListener('keydown',e=>{
  if(e.code==='KeyL')placeLadder();
  if(e.code==='KeyC')toggleClimb();
  if(climbingLadderId!==null&&(e.code==='KeyW'||e.code==='KeyS')){
-  const top=s.levels.ladderPlus?9.45:4.75;
+  const top=s.levels.ladderPlus?10.25:4.75;
   V.y=ladderHeight(V.y,e.code==='KeyW'?1:-1,.56/3.1,!!s.levels.ladderPlus);
  }
  if(e.code==='KeyX')sellNearby();
@@ -1256,7 +1257,7 @@ window.addEventListener('mousemove',e=>{
   placeRay.setFromCamera(screen,camera);
   const point=placeRay.ray.intersectPlane(groundForPlacement,placeHit);
   placementSpot=null;
-  if(point&&Math.hypot(fromWideX(point.x)-V.x,point.z-V.z)<20&&point.z>=11&&point.z<=91.5){
+  if(point&&Math.hypot(fromWideX(point.x)-V.x,point.z-V.z)<20&&point.z>=11&&point.z<=LAST_BAY+1.5){
    const a=Math.max(0,Math.min(AISLES-1,Math.round((fromWideX(point.x)-8)/10)));
    const bay=Math.max(0,Math.min(BAYS-1,Math.round((point.z-13)/2.65)));
    if(!isBlocked(aisleX(a),bayZ(bay),s.floor))placementSpot={aisle:a,bay};
@@ -1316,7 +1317,7 @@ function showRecoveryCandidates(){
   {origin:'Current saved game',data:localStorage.getItem(SAVE_KEY),time:''},
   ...readRecoveryArchives().map((e,i)=>({origin:'Automatic backup '+(i+1)+' · '+e.reason,
     data:e.data,time:e.at})),
-  {origin:'Older original V3 save',data:localStorage.getItem('mustacheMartV3'),time:''}
+  {origin:'Legacy backups are kept in the original game',data:null,time:''}
  ].filter(e=>validSave(e.data));
  if(!candidates.length){
   list.textContent='No valid saved game exists at this specific address. Check the other host/port links above or import a previously downloaded backup.';
@@ -1387,8 +1388,8 @@ $('saveImportFile').addEventListener('change',async e=>{
  try{
   if(file.size>5000000)throw new Error('File is too large for a Mustache Mart save.');
   const raw=await file.text();const data=JSON.parse(raw);
-  if(![3,4].includes(data?.version)||!Array.isArray(data.fill)||data.fill.length<10000||!Number.isFinite(data.money))
-   throw new Error('This file is not a compatible Mustache Mart save.');
+  if(![5].includes(data?.version)||!Array.isArray(data.fill)||data.fill.length!==36000||!Number.isFinite(data.money))
+   throw new Error('This draft accepts only the new mega-floor V5 save. Old 15-floor backups remain intact; their equipment migration has not been enabled.');
   const restored=loadState(raw);
   if(!confirm('Import this save? It will replace progress on this browser address only. Your backup file and any save on another port will not be deleted.')){status.textContent='Import canceled; progress unchanged.';return;}
   // Keep a recoverable copy of the current working save before importing.
@@ -1428,7 +1429,7 @@ function changeDevCrab(mode){
 function previewDevCrabSmack(){
  if(!DEV_MODE||ending)return null;
  if(crabTamed(s)){notify('King of the Crab permanently prevents attacks.');return null;}
- if(floorStocked(s,s.floor)===itemsPerFloor){notify('This floor is fully stocked. Raids affect unfinished floors only.');return null;}
+ if(floorStocked(s,s.floor)===itemsPerFloor){notify('The store is fully stocked. Raids stop after completion.');return null;}
  setDeveloperCrab(s,'on');updateDevCrabControls();
  let a=Math.max(0,Math.min(AISLES-1,Math.round((V.x-8)/10)));
  let b=Math.max(2,Math.min(BAYS-3,Math.round((V.z-13)/2.65)));
@@ -1627,7 +1628,7 @@ if(DEV_MODE){
    });
   },
   crabTest:{
-   completeFloors(n=7){for(let f=0;f<Math.min(FLOORS,n);f++)for(let i=f*CELLS_PER_FLOOR;i<(f+1)*CELLS_PER_FLOOR;i++)s.fill[i]=SLOTS;s.stocked=s.fill.reduce((sum,n)=>sum+n,0);crabEnabled(s);buildWorld();return s.crab.unlocked;},
+   completeFloors(n=7){for(let i=0;i<Math.min(CELLS_PER_FLOOR,Math.max(0,n|0)*2400);i++)s.fill[i]=SLOTS;s.stocked=s.fill.reduce((sum,n)=>sum+n,0);crabEnabled(s);buildWorld();return s.crab.unlocked;},
    advance(seconds){const events=advanceCrab(s,seconds,DEV_MODE);if(events.some(e=>e.floor===s.floor))buildWorld();return events;},
    demoSmack(){return previewDevCrabSmack();},
    swing(f,a,b){const event=performCrabSwing(s,f,a,b,DEV_MODE);if(event?.floor===s.floor)buildWorld();return event;},
@@ -1679,7 +1680,7 @@ if(DEV_MODE){
    coinOffers(){return JSON.parse(JSON.stringify(s.coinOffers));},
    coinTest:{
     setCash(cents){s.money=Math.max(0,Math.floor(cents));updateSecretCoinOffer();uiUpdate();return s.money;},
-    finishThirdFloor(){for(let id=2*CELLS_PER_FLOOR;id<3*CELLS_PER_FLOOR;id++){s.stocked+=SLOTS-s.fill[id];s.fill[id]=SLOTS;}updateSecretCoinOffer();return s.coinOffers.floor3.unlocked;},
+    finishThirdFloor(){for(let id=0;id<MEGA.coinUnlockItems/SLOTS;id++){s.stocked+=SLOTS-s.fill[id];s.fill[id]=SLOTS;}updateSecretCoinOffer();return s.coinOffers.floor3.unlocked;},
     refresh(){updateSecretCoinOffer();return JSON.parse(JSON.stringify(s.coinOffers));},
     accept(event,unit){const result=acceptCoinFlip(s,event,unit);if(result){save();uiUpdate();}return result;},
     decline(event){const ok=declineCoinFlip(s,event);if(ok)save();return ok;}
