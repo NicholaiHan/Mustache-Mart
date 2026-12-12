@@ -1,32 +1,19 @@
-// Self-contained elevator control-panel rendering. This module never reads or
-// writes save storage, game motion, or the 3D world; callbacks are supplied by
-// the main game. Each button is keyboard accessible and has a real action.
-export function renderElevatorDirectory({panel,state,floorCount,itemsPerFloor,totalItems,floorStocked,onChoose}){
+import {EXPRESS_STATIONS} from './mega-layout.mjs';
+export function renderElevatorDirectory({panel,state,currentStation,totalItems,onChoose}){
  const el=id=>panel.querySelector('#'+id);
- const complete=Array.from({length:floorCount},(_,f)=>floorStocked(state,f)===itemsPerFloor).filter(Boolean).length;
- const pad=f=>String(f+1).padStart(2,'0');
- el('elevatorCurrent').innerHTML='CURRENT FLOOR <strong>'+pad(state.floor)+'</strong>';
+ el('elevatorCurrent').textContent='LEVEL 01 / '+currentStation.label;
  el('elevatorProgress').textContent=(state.stocked/totalItems*100).toFixed(1)+'% complete';
- el('elevatorComplete').textContent=complete+' / '+floorCount;
+ el('elevatorComplete').textContent=state.stocked.toLocaleString()+' / '+totalItems.toLocaleString();
  const list=el('elevatorlist');list.replaceChildren();
- const destination=el('elevatorDestination');
- if(destination)destination.textContent='F'+pad(state.floor)+' · CURRENT LANDING';
- for(let f=0;f<floorCount;f++){
-  const percent=Math.min(100,Math.round(floorStocked(state,f)/itemsPerFloor*100));
-  const btn=document.createElement('button');btn.className='elevatorFloor';
-  btn.type='button';btn.disabled=f===state.floor;
-  btn.dataset.floor=String(f+1);
-  if(percent===100)btn.classList.add('isComplete');
-  if(f===state.floor)btn.classList.add('isCurrent');
-  btn.setAttribute('aria-label','Travel to floor '+(f+1)+'. '+percent+' percent stocked.'+(f===state.floor?' Current landing.':''));
-  const number=document.createElement('strong');number.className='floorNumber';number.textContent=pad(f);
-  const status=document.createElement('span');status.className='floorState';
-  status.textContent=f===state.floor?'YOU ARE HERE':percent===100?'READY':'STOCKING';
-  const summary=document.createElement('small');summary.className='floorPercent';summary.textContent=percent+'% STOCKED';
-  const bar=document.createElement('span');bar.className='floorBar';
-  const fill=document.createElement('i');fill.style.width=percent+'%';bar.append(fill);
-  btn.append(number,status,summary,bar);
-  btn.addEventListener('click',()=>onChoose(f));
-  list.append(btn);
+ el('elevatorDestination').textContent=currentStation.label+' · CURRENT STATION';
+ for(const [i,station] of EXPRESS_STATIONS.entries()){
+  const current=station.id===currentStation.id;
+  const btn=document.createElement('button');btn.className='elevatorFloor'+(current?' isCurrent':'');
+  btn.type='button';btn.disabled=current;btn.dataset.station=station.id;
+  btn.setAttribute('aria-label','Travel to '+station.label+(current?' (current station)':''));
+  const number=document.createElement('strong');number.className='floorNumber';number.textContent=String(i+1).padStart(2,'0');
+  const status=document.createElement('span');status.className='floorState';status.textContent=current?'YOU ARE HERE':station.label;
+  const summary=document.createElement('small');summary.className='floorPercent';summary.textContent=current?station.label:'SAME LEVEL · EXPRESS';
+  btn.append(number,status,summary);btn.addEventListener('click',()=>onChoose(station));list.append(btn);
  }
 }
