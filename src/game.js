@@ -1493,14 +1493,14 @@ if(DEV_MODE){
     'carapaceRidgeBump','livingEye','crabEyeStalk','pincerTooth','legDactylus','legPropodus','crabAngularCarapaceScute','crabCarapaceSegmentationSeam','crabLegElbowJointCollar','naturalCrabRoundedShellRidge','naturalCrabEdgeSpine','naturalCrabPincerSpike','naturalCrabMandibleTusk','naturalShellFreckle','naturalCrabDorsalSpine','naturalCrabShellScar'];
    crabModel.traverse(node=>{if(names.includes(node.name))components[node.name]=(components[node.name]||0)+1;});
    const shell=crabModel.getObjectByName('naturalCrabShell');
-   const shellTriangles=shell?.geometry?.getAttribute('position')?.count/3||0;
+   const shellTriangles=(shell?.geometry?.index?.count??shell?.geometry?.getAttribute('position')?.count??0)/3;
    return {shellTriangles,components,...crabModel.userData.detailStats,walkingLegs:crabModel.userData.legs?.length||0,
     animatedClaws:crabModel.userData.jaws?.length||0,
     clawScales:(crabModel.userData.jaws||[]).map(j=>({x:j.scale.x,y:j.scale.y,z:j.scale.z,crusher:!!j.userData.crusherClaw}))};
   },
   worldLayoutStats(){return {scaleX:world.scale.x,originX:world.position.x,proportions:world.userData.proportionStats,
-   width:113*world.scale.x,aisleSeparation:(toWideX(aisleX(1))-toWideX(aisleX(0))),
-   totalStocked:s.stocked,savedAisleX:aisleX(9),
+   width:FLOOR_W*world.scale.x,aisleSeparation:(toWideX(aisleX(1))-toWideX(aisleX(0))),
+   totalStocked:s.stocked,savedAisleX:aisleX(AISLES-1),
    crabWidthScale:crabModel?.scale.x??null,crabHeightScale:crabModel?.scale.y??null,crabDepthScale:crabModel?.scale.z??null,crabVisible:!!crabModel};},
   visualChecklist(){
    // Inspect the final rendered WORLD-space geometry after the store widener
