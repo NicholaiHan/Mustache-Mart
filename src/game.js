@@ -1498,6 +1498,7 @@ if(DEV_MODE){
     animatedClaws:crabModel.userData.jaws?.length||0,
     clawScales:(crabModel.userData.jaws||[]).map(j=>({x:j.scale.x,y:j.scale.y,z:j.scale.z,crusher:!!j.userData.crusherClaw}))};
   },
+  megaFloorStats(){let renderedStock=0;world.traverse(o=>{if(o.isInstancedMesh&&o.name.startsWith('shelfStockedProductsType'))renderedStock+=o.count;});return {stocked:s.stocked,renderedStock,staticId:staticWorld?.uuid,frame:renderer.info.render.frame,contextLost:renderer.getContext().isContextLost(),crabUnlocked:s.crab.unlocked};},
   worldLayoutStats(){return {scaleX:world.scale.x,originX:world.position.x,proportions:world.userData.proportionStats,
    width:FLOOR_W*world.scale.x,aisleSeparation:(toWideX(aisleX(1))-toWideX(aisleX(0))),
    totalStocked:s.stocked,savedAisleX:aisleX(AISLES-1),
