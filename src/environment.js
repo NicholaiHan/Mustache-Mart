@@ -681,7 +681,7 @@ function buildService(){
 // Chunked shelf rows avoid rendering 144,000 items and every rack in the
 // giant store at once. Each chunk owns immutable bounds and its stock buffers.
 const CHUNK_BAYS=15;
-let stockChunks=new Map(),bulkStock=false;
+let stockChunks=new Map(),bulkStock=false,detailChunks=[];
 function rackUprightTexture(){
  const canvas=document.createElement('canvas');canvas.width=64;canvas.height=512;
  const ctx=canvas.getContext('2d');ctx.fillStyle='#65727c';ctx.fillRect(0,0,64,512);
@@ -690,14 +690,14 @@ function rackUprightTexture(){
  const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;return tex;
 }
 function buildShelves(){
- stockChunks=new Map();
+ stockChunks=new Map();detailChunks=[];
  const lightPaint=new THREE.MeshStandardMaterial({color:'#697781',metalness:.40,roughness:.38});
  const backingPaint=new THREE.MeshStandardMaterial({color:'#343e48',metalness:.16,roughness:.59});
  const darkPaint=new THREE.MeshStandardMaterial({color:'#303942',metalness:.30,roughness:.46});
  const uprightMap=rackUprightTexture();
  const uprightMat=new THREE.MeshStandardMaterial({map:uprightMap,metalness:.29,roughness:.42,bumpMap:uprightMap,bumpScale:.009});
  const aluminum=new THREE.MeshStandardMaterial({color:'#aeb9c1',metalness:.62,roughness:.33});
- const labelCanvas=document.createElement('canvas');labelCanvas.width=512;labelCanvas.height=64;const lc=labelCanvas.getContext('2d');lc.fillStyle='#e6e8e7';lc.fillRect(0,0,512,64);for(let i=0;i<4;i++){const x=i*128;lc.fillStyle='#242f38';lc.font='bold 12px sans-serif';lc.fillText('MM / STOCK',x+8,17);lc.font='bold 24px sans-serif';lc.fillText('0.99',x+8,46);for(let k=0;k<12;k++){lc.fillRect(x+74+k*3,22,k%3===0?2:1,28);}}const labelMap=new THREE.CanvasTexture(labelCanvas);labelMap.colorSpace=THREE.SRGBColorSpace;
+ const labelCanvas=document.createElement('canvas');labelCanvas.width=512;labelCanvas.height=64;const lc=labelCanvas.getContext('2d');lc.fillStyle='#e6e8e7';lc.fillRect(0,0,512,64);for(let i=0;i<4;i++){const x=i*128;lc.fillStyle='#242f38';lc.font='bold 12px sans-serif';lc.fillText('MM / STOCK',x+8,17);lc.font='bold 24px sans-serif';lc.fillText('STOCK',x+8,46);for(let k=0;k<12;k++){lc.fillRect(x+74+k*3,22,k%3===0?2:1,28);}}const labelMap=new THREE.CanvasTexture(labelCanvas);labelMap.colorSpace=THREE.SRGBColorSpace;
  const priceMat=new THREE.MeshStandardMaterial({color:'#d9dfe3',map:labelMap,metalness:.02,roughness:.66});
  const bracketMat=new THREE.MeshStandardMaterial({color:'#6c7879',metalness:.34,roughness:.43});
  const capMat=new THREE.MeshStandardMaterial({color:'#333e41',roughness:.68});
@@ -711,6 +711,12 @@ function buildShelves(){
   price:new THREE.BoxGeometry(.022,.078,2.15),kick:roundedGeo(.16,.34,2.42,.035),
   bracket:roundedGeo(.55,.12,.11,.025),cap:roundedGeo(.20,.10,.21,.025),shadow:shadowGeo
  };
+ // Shared distant geometry has exactly the same silhouette envelope; small
+ // bevels and hardware are not rasterized at distances where they are subpixel.
+ const farBoard=new THREE.BoxGeometry(1.55,.11,2.46);farBoard.scale(1/MAP_WIDTH_MULTIPLIER,1,1);
+ const farPost=new THREE.BoxGeometry(.15,RACK_HEIGHT,.18);farPost.scale(1/MAP_WIDTH_MULTIPLIER,1,1);
+ const farRail=new THREE.BoxGeometry(.09,.18,2.44);farRail.scale(1/MAP_WIDTH_MULTIPLIER,1,1);
+ const farKick=new THREE.BoxGeometry(.16,.34,2.42);farKick.scale(1/MAP_WIDTH_MULTIPLIER,1,1);
  const stockGeo=Array.from({length:5},(_,i)=>({
   body:itemGeometry(i),cap:productAccentGeometry(i,false),seal:productAccentGeometry(i,true),
   material:new THREE.MeshStandardMaterial({map:productTexture(i),metalness:i===0||i===4?.26:.035,roughness:i===0||i===4?.34:.57}),
@@ -766,8 +772,20 @@ function buildShelves(){
   const seal=batch('shelfProductDetail'+type+'Seal',assets.seal,assets.finish,capacity,false);
   for(const m of [body,cap,seal]){m.count=0;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);}
   stockChunks.set(a+':'+first,{body,cap,seal});
+  detailChunks.push({chunk,center,radius,near:true,swaps:[[boards,geos.board,farBoard],[posts,geos.post,farPost],[rails,geos.rail,farRail],[kicks,geos.kick,farKick]],details:[brackets,caps,prices,cap,seal],shadow:[boards,backs,posts,rails,kicks,body]});
  }
  refreshStock();
+}
+function updateDetail(x,z){
+ for(const entry of detailChunks){
+  const distance=Math.hypot((entry.center.x-x)*MAP_WIDTH_MULTIPLIER,entry.center.z-z)-entry.radius;
+  entry.chunk.visible=distance<245;
+  const near=entry.near?distance<58:distance<46;
+  if(near===entry.near)continue;entry.near=near;
+  for(const [mesh,full,coarse] of entry.swaps)mesh.geometry=near?full:coarse;
+  for(const mesh of entry.details)mesh.visible=near;
+  for(const mesh of entry.shadow)mesh.castShadow=near;
+ }
 }
 function refreshStock(){
  bulkStock=true;
@@ -791,5 +809,5 @@ function drawProduct(id,slot){
  if(!bulkStock){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;}
 }
 
-return {buildShell,buildService,buildShelves,refreshStock,drawProduct,getMike:()=>mikeModel};
+return {buildShell,buildService,buildShelves,updateDetail,refreshStock,drawProduct,getMike:()=>mikeModel};
 }
