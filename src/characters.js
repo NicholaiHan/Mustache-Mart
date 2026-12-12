@@ -157,7 +157,7 @@ function botAppearance(r){
  const frame=round(.95,.36,.98,black,b);frame.position.y=.43;
  const body=round(.86,.75,.88,shell,b);body.position.y=.88;
  // Shallow inset casing seam, following the existing body silhouette.
- const seam=round(.79,.035,.81,trim,b);seam.position.y=.66;
+ const seam=round(.864,.025,.884,trim,b);seam.position.y=.66;
  const shoulder=round(.79,.15,.78,trim,b);shoulder.position.y=1.27;
  const head=round(.69,.51,.65,shell,b);head.position.y=1.57;
  const visor=round(.59,.29,.07,black,b);visor.position.set(0,1.59,-.34);
