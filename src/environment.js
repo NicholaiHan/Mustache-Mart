@@ -285,7 +285,7 @@ function buildShell(){
  const enamel=new THREE.MeshStandardMaterial({color:'#e7e6de',metalness:.12,roughness:.43});
  const glass=new THREE.MeshStandardMaterial({color:'#b9dce5',roughness:.19,metalness:.08,emissive:'#6699aa',emissiveIntensity:.22});
  const diffuser=new THREE.MeshStandardMaterial({color:'#fff6df',emissive:'#fff1d0',emissiveIntensity:1.2,roughness:.52});
- const shell=new THREE.Group();shell.name='continuousMegaShell';add(shell);
+ const shell=new THREE.Group();shell.name='continuousMegaShell';shell.userData.proportionFixed=true;add(shell);
  const part=(name,ww,hh,dd,x,y,z,mat)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(ww,hh,dd),mat);m.name=name;m.position.set(x,y,z);shell.add(m);return m;};
  part('singleCeiling',w,.30,d,cx,H,cz,paint);
  // Actual masonry segments create door apertures, never paint a false door
@@ -353,7 +353,7 @@ function buildShell(){
   const x=aisleX(a),label='AISLE '+String(a+1).padStart(2,'0')+'  /  '+goods[a%goods.length];
   for(const z of [8.0,REAR_WALK+1.0]){
    const sign=textLabel(label,5.5,.78,'#344944','#fffdf3',42,z<20?'entrance':'interior');
-   sign.name='alignedAisleSign';sign.position.set(x,5.1,z);add(sign);
+   sign.name='alignedAisleSign';sign.position.set(x,5.1,z);shell.add(sign);
    const signFrame=part('aisleSignFrame',5.7,.91,.12,x,5.1,z+(z<20?.10:-.10),trim);
    for(const side of [-1,1])part('aisleSignSuspension',.04,H-5.6,.04,x+side*2.25,(H+5.6)/2,z,steel);
   }
@@ -678,134 +678,116 @@ function buildService(){
  const rearArrow=textLabel('STOCKROOM / RECEIVING  ↑  405 m',8.0,.68,'#46594e','#ffffff',36);
  rearArrow.position.set(1.6,4.6,8.8);add(rearArrow);
 }
+// Chunked shelf rows avoid rendering 144,000 items and every rack in the
+// giant store at once. Each chunk owns immutable bounds and its stock buffers.
+const CHUNK_BAYS=15;
+let stockChunks=new Map(),bulkStock=false;
+function rackUprightTexture(){
+ const canvas=document.createElement('canvas');canvas.width=64;canvas.height=512;
+ const ctx=canvas.getContext('2d');ctx.fillStyle='#a9afab';ctx.fillRect(0,0,64,512);
+ const grad=ctx.createLinearGradient(0,0,64,0);grad.addColorStop(0,'#7c8585');grad.addColorStop(.22,'#d7dad4');grad.addColorStop(.78,'#bec4c0');grad.addColorStop(1,'#737e7e');ctx.fillStyle=grad;ctx.fillRect(0,0,64,512);
+ for(let y=11;y<512;y+=24){ctx.fillStyle='#495657';ctx.fillRect(25,y,14,10);ctx.fillStyle='#dce0db';ctx.fillRect(25,y+10,14,2);}
+ const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;return tex;
+}
 function buildShelves(){
- const per=AISLES*2*BAYS;
- // Reusable instancing gives the taller racks a convincing metal framework
- // without building tens of thousands of individual draw calls.
- const boardGeo=roundedGeo(1.55,.11,2.46,.035);
- const backGeo=roundedGeo(.11,RACK_HEIGHT,2.48,.024);
- const postGeo=roundedGeo(.13,RACK_HEIGHT,.16,.029);
- const lipGeo=roundedGeo(.09,.18,2.46,.026);
- const kickGeo=roundedGeo(.13,.31,2.46,.03);
- const metal=new THREE.MeshStandardMaterial({color:'#ffffff',metalness:.16,roughness:.48});
- const darkMetal=new THREE.MeshStandardMaterial({color:'#ffffff',metalness:.28,roughness:.46});
- const boards=add(new THREE.InstancedMesh(boardGeo,metal,per*TIERS));
- const backs=add(new THREE.InstancedMesh(backGeo,darkMetal,per));
- const posts=add(new THREE.InstancedMesh(postGeo,darkMetal,per*2));
- const lips=add(new THREE.InstancedMesh(lipGeo,metal,per*TIERS));
- const kicks=add(new THREE.InstancedMesh(kickGeo,darkMetal,per));
- // Physical shelf bolts and two angled rear brace struts per bay. One draw call
- // per detail category instead of thousands of separate meshes (MacBook-safe).
- const boltGeo=new THREE.CylinderGeometry(.046,.046,.028,6);
- const bolts=add(new THREE.InstancedMesh(boltGeo,new THREE.MeshStandardMaterial({
-  color:'#515d60',metalness:.79,roughness:.27
- }),per*TIERS*4));
- const braceGeo=roundedGeo(.055,RACK_HEIGHT*.84,.058,.009);
- const braces=add(new THREE.InstancedMesh(braceGeo,darkMetal,per*2));
- // One shared texture and one instanced draw call for all grounded racks.
+ stockChunks=new Map();
+ const lightPaint=new THREE.MeshStandardMaterial({color:'#e6e4da',metalness:.14,roughness:.47});
+ const darkPaint=new THREE.MeshStandardMaterial({color:'#919b99',metalness:.30,roughness:.42});
+ const uprightMap=rackUprightTexture();
+ const uprightMat=new THREE.MeshStandardMaterial({map:uprightMap,metalness:.29,roughness:.42,bumpMap:uprightMap,bumpScale:.009});
+ const aluminum=new THREE.MeshStandardMaterial({color:'#c0c8c7',metalness:.58,roughness:.31});
+ const priceMat=new THREE.MeshStandardMaterial({color:'#f5f2e5',metalness:.02,roughness:.72});
+ const bracketMat=new THREE.MeshStandardMaterial({color:'#6c7879',metalness:.34,roughness:.43});
+ const capMat=new THREE.MeshStandardMaterial({color:'#333e41',roughness:.68});
+ const shadowMat=contactShadowMaterial(.34);
+ // Beveled formed steel shelf deck, raised lip and slotted structural post.
+ // Shared geometry is normalized once by the proportional rendering pass.
  const shadowGeo=new THREE.PlaneGeometry(1.98,2.62);shadowGeo.rotateX(-Math.PI/2);
- const rackShadows=add(new THREE.InstancedMesh(shadowGeo,contactShadowMaterial(.36),per));
- rackShadows.name='shelfContactShadows';rackShadows.frustumCulled=false;
- bolts.frustumCulled=false;braces.frustumCulled=false;
- for(const inst of [boards,backs,posts,lips,kicks])inst.frustumCulled=false;
- let bi=0,ri=0,pi=0,ki=0,boltIndex=0,braceIndex=0;
- for(let a=0;a<AISLES;a++){
-  // Aisle signs are supplied by the shared shell.
-  // No elevated aisle-top flags: the single entrance-facing aisle sign remains.
-  for(let side=0;side<2;side++)for(let bay=0;bay<BAYS;bay++){
+ const geos={
+  board:roundedGeo(1.55,.11,2.46,.024),back:new THREE.BoxGeometry(.10,RACK_HEIGHT,2.46),
+  post:roundedGeo(.15,RACK_HEIGHT,.18,.025),rail:roundedGeo(.09,.18,2.44,.022),
+  price:new THREE.BoxGeometry(.022,.078,2.15),kick:roundedGeo(.16,.34,2.42,.035),
+  bracket:roundedGeo(.55,.12,.11,.025),cap:roundedGeo(.20,.10,.21,.025),shadow:shadowGeo
+ };
+ const stockGeo=Array.from({length:5},(_,i)=>({
+  body:itemGeometry(i),cap:productAccentGeometry(i,false),seal:productAccentGeometry(i,true),
+  material:new THREE.MeshStandardMaterial({map:productTexture(i),metalness:i===0||i===4?.26:.035,roughness:i===0||i===4?.34:.57}),
+  finish:new THREE.MeshStandardMaterial({color:i===1?'#dceef1':i===2?'#bc9c70':i===0||i===4?'#d9dcdc':'#d3b68d',metalness:i===0||i===4?.60:.10,roughness:i===0||i===4?.27:.51})
+ }));
+ const marker=new THREE.Object3D();
+ function set(inst,index,x,y,z,rx=0,ry=0,rz=0,tint=null){
+  marker.position.set(x,y,z);marker.rotation.set(rx,ry,rz);marker.scale.set(1,1,1);marker.updateMatrix();
+  inst.setMatrixAt(index,marker.matrix);if(tint)inst.setColorAt(index,color.set(tint));
+ }
+ for(let a=0;a<AISLES;a++)for(let first=0;first<BAYS;first+=CHUNK_BAYS){
+  const n=Math.min(CHUNK_BAYS,BAYS-first),per=n*2,capacity=per*TIERS*SLOTS;
+  const chunk=new THREE.Group();chunk.name='shelfChunk';chunk.userData={aisle:a,firstBay:first,lastBay:first+n-1};add(chunk);
+  const center=new THREE.Vector3(aisleX(a),RACK_HEIGHT/2,(bayZ(first)+bayZ(first+n-1))/2);
+  const radius=Math.hypot(5.2,RACK_HEIGHT/2+1,n*2.65/2+1);
+  const batch=(name,g,mat,count,cast=true)=>{
+   const m=new THREE.InstancedMesh(g,mat,count);m.name=name;m.castShadow=cast;m.receiveShadow=cast;
+   m.boundingSphere=new THREE.Sphere(center.clone(),radius);m.userData.fixedChunkBounds=true;
+   chunk.add(m);return m;
+  };
+  const boards=batch('shelfBoard',geos.board,lightPaint,per*TIERS);
+  const backs=batch('shelfBackPanel',geos.back,lightPaint,per);
+  const posts=batch('shelfSlottedUpright',geos.post,uprightMat,per*2);
+  const rails=batch('shelfRolledEdge',geos.rail,aluminum,per*TIERS);
+  const prices=batch('shelfPriceStrip',geos.price,priceMat,per*TIERS,false);
+  const kicks=batch('shelfKickPlate',geos.kick,darkPaint,per);
+  const brackets=batch('shelfDeckSupport',geos.bracket,bracketMat,per*TIERS*2);
+  const caps=batch('shelfUprightCap',geos.cap,capMat,per*2,false);
+  const shadows=batch('shelfContactShadows',geos.shadow,shadowMat,per,false);
+  let ri=0,pi=0,ti=0,bi=0;
+  for(const side of [0,1])for(let bay=first;bay<first+n;bay++){
    const sg=side===0?-1:1,x=aisleX(a)+sg*3.4,z=bayZ(bay);
-   dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);
-   dummy.position.set(x,.018,z);dummy.updateMatrix();rackShadows.setMatrixAt(ri,dummy.matrix);
-   dummy.position.set(x+sg*.46,RACK_HEIGHT/2,z);dummy.updateMatrix();
-   backs.setMatrixAt(ri,dummy.matrix);
-   backs.setColorAt(ri,color.set('#c1c4bf'));ri++;
-   for(const offs of [-1.15,1.15]){
-    dummy.position.set(x+sg*.1,RACK_HEIGHT/2,z+offs);dummy.updateMatrix();
-    posts.setMatrixAt(pi,dummy.matrix);posts.setColorAt(pi++,color.set('#909a99'));
+   set(backs,ri,x+sg*.46,RACK_HEIGHT/2,z);
+   set(kicks,ri,x-sg*.55,.22,z);
+   set(shadows,ri,x,.018,z);ri++;
+   for(const off of [-1.15,1.15]){
+    set(posts,pi,x+sg*.10,RACK_HEIGHT/2,z+off);set(caps,pi,x+sg*.10,RACK_HEIGHT+.035,z+off);pi++;
    }
-   dummy.position.set(x-sg*.55,.22,z);dummy.updateMatrix();
-   kicks.setMatrixAt(ki,dummy.matrix);kicks.setColorAt(ki++,color.set('#606968'));
    for(let tier=0;tier<TIERS;tier++){
-    dummy.position.set(x,TIER_Y[tier]-.07,z);dummy.updateMatrix();boards.setMatrixAt(bi,dummy.matrix);
-    boards.setColorAt(bi,color.set('#e4e2db'));
-    dummy.position.set(x-sg*.72,TIER_Y[tier]+.025,z);dummy.updateMatrix();lips.setMatrixAt(bi,dummy.matrix);
-    lips.setColorAt(bi,color.set(tier===3?'#b8a17a':tier===2?'#a3b0a4':'#dadbd4'));bi++;
-    // Four small hex fasteners fix every shelf lip to its supports.
-    for(const zOffset of [-1.0,1.0])for(const yOffset of [-.042,.042]){
-      dummy.position.set(x-sg*.77,TIER_Y[tier]+.024+yOffset,z+zOffset);
-      dummy.rotation.set(0,0,Math.PI/2);
-      dummy.updateMatrix();bolts.setMatrixAt(boltIndex++,dummy.matrix);
-    }
-    dummy.rotation.set(0,0,0);
+    const y=TIER_Y[tier];
+    set(boards,ti,x,y-.07,z);
+    set(rails,ti,x-sg*.72,y+.025,z,0,0,0,tier===3?'#b7a17a':tier===2?'#a4b1a5':'#ffffff');
+    set(prices,ti,x-sg*.782,y+.025,z);ti++;
+    for(const off of [-1.05,1.05])set(brackets,bi++,x+sg*.19,y-.18,z+off,0,0,sg*.12);
    }
-   // Rear crossed rack braces: diagonals align with real upright positions.
-   for(const direction of [-1,1]){
-     dummy.position.set(x+sg*.54,RACK_HEIGHT/2,z);
-     dummy.rotation.set(direction*.18,0,0);
-     dummy.updateMatrix();braces.setMatrixAt(braceIndex,dummy.matrix);braces.setColorAt(braceIndex++,color.set('#8c9695'));
-   }
-   dummy.rotation.set(0,0,0);
   }
+  for(const m of [boards,backs,posts,rails,prices,kicks,brackets,caps,shadows]){
+   m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;
+  }
+  const type=a%5,assets=stockGeo[type];
+  const body=batch('shelfStockedProductsType'+type,assets.body,assets.material,capacity);
+  const cap=batch('shelfProductDetail'+type+'Cap',assets.cap,assets.finish,capacity,false);
+  const seal=batch('shelfProductDetail'+type+'Seal',assets.seal,assets.finish,capacity,false);
+  for(const m of [body,cap,seal]){m.count=0;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);}
+  stockChunks.set(a+':'+first,{body,cap,seal});
  }
- for(const m of [boards,backs,posts,lips,kicks,bolts,braces,rackShadows]){
-  m.instanceMatrix.needsUpdate=true;
-  if(m.instanceColor)m.instanceColor.needsUpdate=true;
- }
- // Price-band notices: 1¢ low, 2¢ step ladder, 3¢ telescopic extension.
- for(let a=0;a<AISLES;a++)for(let side of [0,1]){
-  const label=textLabel('1c  /  1c  /  2c  /  3c',2.65,.34,'#f4f2e8','#445651',34);
-  label.position.set(aisleX(a)+(side===0?-2.3:2.3),3.38,12.15);
-  label.rotation.y=0;add(label);
-  const endPlate=round(.18,.85,.68,'#72837c');
-  endPlate.position.set(aisleX(a)+(side===0?-3.1:3.1),2.45,11.56);
-  const yellowGuard=round(.21,.14,.8,'#d4aa65');
-  yellowGuard.position.set(aisleX(a)+(side===0?-3.1:3.1),2.04,11.56);
- }
- const maxForType=Math.ceil(AISLES/5)*2*BAYS*TIERS*SLOTS;
- meshes=Array.from({length:5},(_,i)=>{
-   const metallic=i===0||i===4;
-   const mat=new THREE.MeshStandardMaterial({
-    map:productTexture(i),metalness:metallic?.22:.045,
-    roughness:metallic?.41:.66
-   });
-   const m=add(new THREE.InstancedMesh(itemGeometry(i),mat,maxForType));
-   m.name='shelfStockedProductsType'+i;
-   m.count=0;m.frustumCulled=false;return m;
- });
- productAccents=Array.from({length:5},(_,i)=>
-  [false,true].map(secondary=>{
-   const metallic=i===0||i===4;
-   const finish=new THREE.MeshStandardMaterial({
-    color:i===1?'#dceef1':i===2?'#bc9c70':metallic?'#d9dcdc':'#d3b68d',
-    metalness:metallic?.65:.14,roughness:metallic?.26:.51
-   });
-   const cap=add(new THREE.InstancedMesh(productAccentGeometry(i,secondary),finish,maxForType));
-   cap.name='shelfProductDetail'+i+(secondary?'Seal':'Cap');
-   cap.count=0;cap.frustumCulled=false;return cap;
-  })
- );
- for(let i=s.floor*CELLS_PER_FLOOR;i<(s.floor+1)*CELLS_PER_FLOOR;i++){
-   for(let k=0;k<s.fill[i];k++)drawProduct(i,k);
+ refreshStock();
+}
+function refreshStock(){
+ bulkStock=true;
+ for(const entry of stockChunks.values())for(const m of [entry.body,entry.cap,entry.seal])m.count=0;
+ for(let id=0;id<CELLS_PER_FLOOR;id++)for(let slot=0;slot<s.fill[id];slot++)drawProduct(id,slot);
+ bulkStock=false;
+ for(const entry of stockChunks.values())for(const m of [entry.body,entry.cap,entry.seal]){
+  m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;
  }
 }
 function drawProduct(id,slot){
- const {floor,aisle,side,bay,tier}=decode(id);if(floor!==s.floor||!meshes.length)return;
- const m=meshes[aisle%5],idx=m.count++;if(idx>=m.instanceMatrix.count)return;
+ const {floor,aisle,side,bay,tier}=decode(id);if(floor!==s.floor)return;
+ const entry=stockChunks.get(aisle+':'+Math.floor(bay/CHUNK_BAYS)*CHUNK_BAYS);if(!entry)return;
+ const m=entry.body,idx=m.count;if(idx>=m.instanceMatrix.count)return;
  const sg=side===0?-1:1;
- // Each product's center now matches the shelf board center (x +/- 3.4).
- // Lower the base to just above the shelf top instead of hovering at its edge.
  dummy.position.set(aisleX(aisle)+sg*3.4,TIER_Y[tier]+.015,bayZ(bay)+(slot-1.5)*.53);
  dummy.rotation.set(0,(slot+id)*1.14%6.28,0);dummy.scale.set(1,1,1);dummy.updateMatrix();
- m.setMatrixAt(idx,dummy.matrix);
- for(const extra of productAccents[aisle%5]||[]){
-  extra.setMatrixAt(idx,dummy.matrix);extra.count=m.count;
-  extra.instanceMatrix.needsUpdate=true;
- }
- const palettes=[['#9f5948','#b56b51','#b47d54'],['#72909c','#91a5aa','#b6c8c8'],['#805654','#5e745d','#68617a'],['#bd9f6d','#b59e75','#9d866b'],['#8b9c86','#a26d60','#79919b']];
- m.setColorAt(idx,color.set(['#ffffff','#e5eeeb','#d7e4e0'][slot%3]));
- m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;
+ m.setMatrixAt(idx,dummy.matrix);m.count++;
+ m.setColorAt(idx,color.set(['#ffffff','#e9eeea','#e0e7e2'][slot%3]));
+ for(const extra of [entry.cap,entry.seal]){extra.setMatrixAt(idx,dummy.matrix);extra.count=m.count;if(!bulkStock)extra.instanceMatrix.needsUpdate=true;}
+ if(!bulkStock){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;}
 }
 
-
-return {buildShell,buildService,buildShelves,drawProduct,getMike:()=>mikeModel};
+return {buildShell,buildService,buildShelves,refreshStock,drawProduct,getMike:()=>mikeModel};
 }
