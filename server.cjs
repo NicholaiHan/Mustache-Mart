@@ -13,6 +13,7 @@ const PUBLIC_FILES = new Map([
   ['/build.json', ['build.json', 'application/json; charset=utf-8']],
   ['/src/game.js', ['src/game.js', 'text/javascript; charset=utf-8']],
   ['/src/mega-layout.mjs', ['src/mega-layout.mjs', 'text/javascript; charset=utf-8']],
+  ['/src/mega-import.mjs', ['src/mega-import.mjs', 'text/javascript; charset=utf-8']],
   ['/src/mega-save.mjs', ['src/mega-save.mjs', 'text/javascript; charset=utf-8']],
   ['/src/studio-lighting.js', ['src/studio-lighting.js', 'text/javascript; charset=utf-8']],
   ['/src/rules.mjs', ['src/rules.mjs', 'text/javascript; charset=utf-8']],
