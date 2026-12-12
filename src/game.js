@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {createRendering} from './rendering.js';
+import {createStudioLighting} from './studio-lighting.js';
 import {createEnvironment} from './environment.js';
 import {createCharacters} from './characters.js';
 import {createEquipment} from './equipment.js';
@@ -137,14 +138,15 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.4));
 renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.08;
+renderer.toneMappingExposure=1.02;
 document.body.prepend(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color('#d9dfe0');scene.fog=new THREE.Fog('#d9dfe0',60,225);
 const camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.1,255);camera.rotation.order='YXZ';
 scene.add(camera);
-const skyLight=new THREE.HemisphereLight('#fff9ef','#b7bdc1',1.40);scene.add(skyLight);
-const sunlight=new THREE.DirectionalLight('#fffaf2',.90);sunlight.position.set(-30,75,35);scene.add(sunlight);
-const toon=(c,extra={})=>new THREE.MeshToonMaterial({color:c,...extra});
+const skyLight=new THREE.HemisphereLight('#fff9ef','#aeb5b9',.95);scene.add(skyLight);
+const sunlight=new THREE.DirectionalLight('#fffaf2',1.25);scene.add(sunlight);
+const studioLighting=createStudioLighting(renderer,scene,sunlight);
+const toon=(c,extra={})=>new THREE.MeshStandardMaterial({color:c,roughness:.65,metalness:.035,...extra});
 const baseMat=new THREE.MeshStandardMaterial({color:'#d9dedf',roughness:.52,metalness:.12});
 const pastel=['#849b92','#83949c','#b5a28b','#9aaba9','#a5a19a'];
 const goods=['SOUP','WATER','WINE','CEREAL','SODA'];
@@ -201,7 +203,8 @@ function buildWorld(){
  ladderMesh=makeLadder();
  // Normalize actual mesh widths, preserving intentionally wider aisle coordinates.
  world.userData.proportionStats=restoreObjectProportions(world,MAP_WIDTH_MULTIPLIER);
- uiUpdate();
+ for(const child of world.children)if(child!==staticWorld)child.traverse(o=>{if(o.isMesh&&o.material&&!o.material.transparent&&!(o.material instanceof THREE.MeshBasicMaterial)){o.castShadow=true;o.receiveShadow=true;}});
+ studioLighting.invalidate();uiUpdate();
 }
 // A transfer is recorded at the exact point the logical carton moves. A
 // rendered carton now travels visibly from the old segment to the next one,
@@ -1193,6 +1196,7 @@ function animate(now){
  }
  if(!modal){updatePrompt();}
  if(now-savingAt>260){uiUpdate();updateSecretCoinOffer();savingAt=now;}
+ studioLighting.update(toWideX(V.x),V.z,now);
  renderer.render(scene,camera);
 }
 window.addEventListener('keydown',e=>{
