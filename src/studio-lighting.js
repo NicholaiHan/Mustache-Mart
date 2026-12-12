@@ -13,10 +13,10 @@ export function createStudioLighting(renderer,scene,keyLight){
  keyLight.shadow.camera.updateProjectionMatrix();scene.add(keyLight.target);
  let reflection=null;
  try{
-  const probe=new THREE.Scene();probe.background=new THREE.Color('#aab5b7');
-  const room=new THREE.Mesh(new THREE.BoxGeometry(40,22,40),new THREE.MeshBasicMaterial({color:'#b5b9b7',side:THREE.BackSide}));room.position.y=5;probe.add(room);
-  const panelMat=new THREE.MeshBasicMaterial({color:new THREE.Color('#fff4dc').multiplyScalar(3),side:THREE.DoubleSide});
-  for(const x of [-10,0,10]){const p=new THREE.Mesh(new THREE.PlaneGeometry(4,18),panelMat);p.rotation.x=Math.PI/2;p.position.set(x,15,0);probe.add(p);}
+  const probe=new THREE.Scene();probe.background=new THREE.Color('#d4dce1');
+  const room=new THREE.Mesh(new THREE.BoxGeometry(40,22,40),new THREE.MeshBasicMaterial({color:'#e2e5e6',side:THREE.BackSide}));room.position.y=5;probe.add(room);
+  const panelMat=new THREE.MeshBasicMaterial({color:new THREE.Color('#f1f7ff').multiplyScalar(3.5),side:THREE.DoubleSide});
+  for(const x of [-14,-7,0,7,14]){const p=new THREE.Mesh(new THREE.PlaneGeometry(3.4,25),panelMat);p.rotation.x=Math.PI/2;p.position.set(x,15,0);probe.add(p);}
   const fill=new THREE.Mesh(new THREE.PlaneGeometry(20,8),new THREE.MeshBasicMaterial({color:'#d1e4ec',side:THREE.DoubleSide}));fill.position.set(0,3,-19);probe.add(fill);
   const pmrem=new THREE.PMREMGenerator(renderer);reflection=pmrem.fromScene(probe,.06);
   scene.environment=reflection.texture;pmrem.dispose();
@@ -28,7 +28,7 @@ export function createStudioLighting(renderer,scene,keyLight){
   if(!dirty&&Math.hypot(x-previousX,z-previousZ)<.35&&now-last<520)return;
   // Follow the player rather than rendering a 500m shadow map.
   const step=56/1024,xx=Math.round(x/step)*step,zz=Math.round(z/step)*step;
-  keyLight.target.position.set(xx,0,zz);keyLight.position.set(xx-18,37,zz+11);
+  keyLight.target.position.set(xx,0,zz);keyLight.position.set(xx-9,37,zz+6);
   keyLight.target.updateMatrixWorld();renderer.shadowMap.needsUpdate=true;
   previousX=x;previousZ=z;last=now;dirty=false;
  }
