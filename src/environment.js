@@ -266,17 +266,17 @@ function buildEmployeeOfMonthPortrait(){
 
 function buildShell(){
  const theme=pastel[s.floor%pastel.length];
- scene.background.set('#d8ddda');scene.fog.color.set('#d8ddda');
+ scene.background.set('#dcdedb');scene.fog.color.set('#dcdedb');
  // Fine pale ceramic tiles with subtle grout and material variation.
  const tiles=polishedTileTexture();
- const floorMaterial=new THREE.MeshStandardMaterial({map:tiles,roughness:.83,metalness:.035,bumpMap:tiles,bumpScale:.009});
+ const floorMaterial=new THREE.MeshStandardMaterial({map:tiles,roughness:.65,metalness:.015,bumpMap:tiles,bumpScale:.004});
  const ground=add(new THREE.Mesh(new THREE.PlaneGeometry(FLOOR_W,FLOOR_D),floorMaterial));
  ground.rotation.x=-Math.PI/2;ground.position.set(46.5,0,44);ground.receiveShadow=true;
- const ceiling=cube(FLOOR_W,.28,FLOOR_D,'#e8e8e4');ceiling.position.set(46.5,CEILING_Y,44);
+ const ceiling=cube(FLOOR_W,.28,FLOOR_D,'#e9e7e1');ceiling.position.set(46.5,CEILING_Y,44);
  // Lightly textured industrial wall coating and physical door apertures.
  // A single solid panel is never placed behind either interactive door.
  const wallTex=matteWallTexture();
- const wallMat=new THREE.MeshStandardMaterial({map:wallTex,roughness:.91,metalness:.012,bumpMap:wallTex,bumpScale:.011});
+ const wallMat=new THREE.MeshStandardMaterial({map:wallTex,roughness:.88,metalness:0,bumpMap:wallTex,bumpScale:.004});
  // Wall-integrated blue glazing, built as actual voids in the plaster, not
  // separate surface-mounted billboards. Every window is cut from the shell.
  const glassBlue=new THREE.MeshStandardMaterial({color:'#ade9ff',emissive:'#74caff',emissiveIntensity:.48,metalness:.04,roughness:.14,transparent:true,opacity:.88,depthWrite:false,side:THREE.DoubleSide});
@@ -485,9 +485,11 @@ function buildShell(){
  for(let z=-4;z<100;z+=18){
   const beam=cube(110,.35,.55,'#9aa4a3');beam.position.set(46.5,CEILING_Y-.58,z);
   for(const x of ROOF_LIGHT_X){
-   const fixture=round(4.1,.12,.52,new THREE.MeshBasicMaterial({color:'#fdfdf6'}));
+   const fixture=round(4.1,.12,.52,new THREE.MeshBasicMaterial({color:'#fff8ea'}));
    fixture.position.set(x,CEILING_Y-.85,z+1.7);
-   const mount=cube(4.35,.1,.64,'#aab1ac');mount.position.set(x,CEILING_Y-.68,z+1.7);
+   const mount=round(4.35,.1,.64,'#aab1ac');mount.position.set(x,CEILING_Y-.68,z+1.7);
+   // A pair of slim diffuser surrounds stays inside the fixture envelope.
+   for(const side of [-1,1]){const trim=round(4.08,.06,.035,'#d2d5d0');trim.position.set(x,CEILING_Y-.86,z+1.7+side*.25);}
   }
  }
  // Wall-mounted, slim supports replace pillars that intersect the outermost racks.
@@ -967,8 +969,8 @@ function buildShelves(){
  const postGeo=roundedGeo(.13,RACK_HEIGHT,.16,.029);
  const lipGeo=roundedGeo(.09,.18,2.46,.026);
  const kickGeo=roundedGeo(.13,.31,2.46,.03);
- const metal=new THREE.MeshStandardMaterial({color:'#d8dbd9',metalness:.36,roughness:.42});
- const darkMetal=new THREE.MeshStandardMaterial({color:'#9fa8a6',metalness:.5,roughness:.4});
+ const metal=new THREE.MeshStandardMaterial({color:'#ffffff',metalness:.16,roughness:.48});
+ const darkMetal=new THREE.MeshStandardMaterial({color:'#ffffff',metalness:.28,roughness:.46});
  const boards=add(new THREE.InstancedMesh(boardGeo,metal,per*TIERS));
  const backs=add(new THREE.InstancedMesh(backGeo,darkMetal,per));
  const posts=add(new THREE.InstancedMesh(postGeo,darkMetal,per*2));
@@ -994,18 +996,18 @@ function buildShelves(){
    dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);
    dummy.position.set(x+sg*.46,RACK_HEIGHT/2,z);dummy.updateMatrix();
    backs.setMatrixAt(ri,dummy.matrix);
-   backs.setColorAt(ri,color.set('#b2b7b3'));ri++;
+   backs.setColorAt(ri,color.set('#c1c4bf'));ri++;
    for(const offs of [-1.15,1.15]){
     dummy.position.set(x+sg*.1,RACK_HEIGHT/2,z+offs);dummy.updateMatrix();
-    posts.setMatrixAt(pi,dummy.matrix);posts.setColorAt(pi++,color.set('#737d80'));
+    posts.setMatrixAt(pi,dummy.matrix);posts.setColorAt(pi++,color.set('#909a99'));
    }
    dummy.position.set(x-sg*.55,.22,z);dummy.updateMatrix();
-   kicks.setMatrixAt(ki,dummy.matrix);kicks.setColorAt(ki++,color.set('#727d79'));
+   kicks.setMatrixAt(ki,dummy.matrix);kicks.setColorAt(ki++,color.set('#606968'));
    for(let tier=0;tier<TIERS;tier++){
     dummy.position.set(x,TIER_Y[tier]-.07,z);dummy.updateMatrix();boards.setMatrixAt(bi,dummy.matrix);
-    boards.setColorAt(bi,color.set('#d7dad7'));
+    boards.setColorAt(bi,color.set('#e4e2db'));
     dummy.position.set(x-sg*.72,TIER_Y[tier]+.025,z);dummy.updateMatrix();lips.setMatrixAt(bi,dummy.matrix);
-    lips.setColorAt(bi,color.set(tier===3?'#b09973':tier===2?'#8c9a8f':'#c6c9c2'));bi++;
+    lips.setColorAt(bi,color.set(tier===3?'#b8a17a':tier===2?'#a3b0a4':'#dadbd4'));bi++;
     // Four small hex fasteners fix every shelf lip to its supports.
     for(const zOffset of [-1.0,1.0])for(const yOffset of [-.042,.042]){
       dummy.position.set(x-sg*.77,TIER_Y[tier]+.024+yOffset,z+zOffset);
