@@ -9,11 +9,13 @@ const {createServer}=require('../server.cjs');
   browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
   const page=await browser.newPage({viewport:{width:960,height:640}});
   const errors=[];
-  page.on('pageerror',e=>errors.push(String(e)));
+  page.on('pageerror',e=>{errors.push(String(e));console.error('PAGE ERROR',String(e));});
+  async function poll(predicate,arg){const deadline=Date.now()+120000;while(Date.now()<deadline){if(await page.evaluate(predicate,arg))return;await new Promise(resolve=>setTimeout(resolve,250));}throw Error('Browser condition timed out: '+predicate);}
   page.on('response',r=>{if(r.status()>=400&&r.url().startsWith('http://127.0.0.1:'))errors.push(r.status()+' '+r.url());});
   await page.goto('http://127.0.0.1:'+server.address().port+'/#dev');
-  await page.waitForFunction(()=>window.__martTest&&document.getElementById('loading').hidden,{},{timeout:120000});
-  await page.waitForFunction(()=>window.__martTest.megaFloorStats().frame>1,{},{timeout:120000});
+  await poll(()=>!!window.__martTest&&document.getElementById('loading').hidden);
+  await poll(()=>window.__martTest.megaFloorStats().frame>1);
+  await page.locator('#play').click();
   for(let a=0;a<30;a++){
    const result=await page.evaluate(({a})=>{
     const t=window.__martTest,b=1+a*5,x=8+10*a,z=13+2.65*b;
@@ -29,11 +31,12 @@ const {createServer}=require('../server.cjs');
    assert.equal(result.after.stocked,result.before.stocked+48);
    assert.equal(result.after.renderedStock,result.after.stocked);
    assert.equal(result.after.staticId,result.before.staticId);
-   await page.waitForFunction(frame=>window.__martTest.megaFloorStats().frame>frame,result.after.frame,{timeout:120000});
+   await poll(frame=>window.__martTest.megaFloorStats().frame>frame,result.after.frame);
    assert.equal(await page.evaluate(()=>window.__martTest.megaFloorStats().contextLost),false);
    assert.deepEqual(errors,[]);
    console.log('PASS browser scenario '+(a+1)+'/30');
   }
+  await page.evaluate(()=>{window.__martTest.teleport(8,13);window.__martTest.setLook(Math.PI,0.12);});
   await page.screenshot({path:'mega-floor-preview.png'});
  }finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(e=>{console.error(e);process.exitCode=1;});
