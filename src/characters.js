@@ -150,17 +150,22 @@ function wreckedBotAppearance(robot){
 function botAppearance(r){
  if(r.wrecked)return wreckedBotAppearance(r);
  const b=new THREE.Group();getWorld().add(b);
- const shell=equipmentMaterial('#e8e8e1',.08,.40);
+ const shell=new THREE.MeshPhysicalMaterial({color:'#e6e5df',metalness:.07,roughness:.34,clearcoat:.28,clearcoatRoughness:.38});
  const trim=equipmentMaterial('#828c8e',.28,.36);
  const black=equipmentMaterial('#292e31',.04,.38);
  const orange=equipmentMaterial('#cf8b46',.15,.43);
  const frame=round(.95,.36,.98,black,b);frame.position.y=.43;
+ const frameLip=round(.91,.08,.94,trim,b);frameLip.position.y=.58;
  const body=round(.86,.75,.88,shell,b);body.position.y=.88;
+ // Contoured casing side inserts within the same stocker body envelope.
+ for(const side of [-1,1]){const panel=round(.026,.42,.57,shell,b);panel.position.set(side*.428,.91,.06);const sill=round(.027,.045,.47,trim,b);sill.position.set(side*.443,.76,.06);}
  // Shallow inset casing seam, following the existing body silhouette.
  const seam=round(.864,.025,.884,trim,b);seam.position.y=.66;
  const shoulder=round(.79,.15,.78,trim,b);shoulder.position.y=1.27;
  const head=round(.69,.51,.65,shell,b);head.position.y=1.57;
- const visor=round(.59,.29,.07,black,b);visor.position.set(0,1.59,-.34);
+ const visorGasket=round(.625,.325,.052,trim,b);visorGasket.position.set(0,1.59,-.329);
+ const visorGlass=new THREE.MeshPhysicalMaterial({color:'#171e22',metalness:.08,roughness:.19,clearcoat:.8,clearcoatRoughness:.13});
+ const visor=round(.59,.29,.07,visorGlass,b);visor.position.set(0,1.59,-.34);
  for(const side of [-1,1]){
   const eye=new THREE.Mesh(new THREE.SphereGeometry(.073,16,12),new THREE.MeshBasicMaterial({color:'#a3d8d5'}));
   eye.position.set(side*.16,1.64,-.388);b.add(eye);
@@ -170,6 +175,8 @@ function botAppearance(r){
   industrialWheel(b,side*.48,.27,-.3,.22);
   industrialWheel(b,side*.48,.27,.32,.22);
   const arm=round(.16,.48,.18,trim,b);arm.position.set(side*.54,1.01,-.06);
+  const armCover=round(.168,.31,.184,shell,b);armCover.position.set(side*.54,1.00,-.06);
+  const joint=new THREE.Mesh(new THREE.CylinderGeometry(.085,.085,.045,16),black);joint.rotation.z=Math.PI/2;joint.position.set(side*.59,1.20,-.06);b.add(joint);
  }
  const light=round(.26,.08,.12,orange,b);light.position.set(0,1.84,-.07);
  // A prominent fault lamp stays on the chassis even when the lifting mast rises.
