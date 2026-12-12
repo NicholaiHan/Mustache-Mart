@@ -186,7 +186,7 @@ export function loadState(text){
  if(Array.isArray(crab.attacks))for(let f=0;f<FLOORS;f++)s.crab.attacks[f]=limit(crab.attacks[f],1000000);
  s.crab.seed=(Number(crab.seed)>>>0)||0x8d129bb5;
  if(Array.isArray(crab.patrol))for(let f=0;f<FLOORS;f++){
-  const p=crab.patrol[f]||{};const aisle=limit(p.aisle,AISLES-1);s.crab.patrol[f]={aisle,x:Number.isFinite(Number(p.x))?Math.max(aisleX(0),Math.min(aisleX(AISLES-1),Number(p.x))):aisleX(aisle),z:Math.max(9,Math.min(LAST_BAY,Number(p.z)||15)),targetAisle:limit(p.targetAisle??((aisle+2)%AISLES),AISLES-1),targetZ:Math.max(14,Math.min(LAST_BAY,Number(p.targetZ)||46)),roamTimer:Math.max(0,Math.min(180,Number(p.roamTimer)||45))};
+  const p=crab.patrol[f]||{};const aisle=limit(p.aisle,AISLES-1);s.crab.patrol[f]={aisle,x:Number.isFinite(Number(p.x))?Math.max(aisleX(0),Math.min(aisleX(AISLES-1),Number(p.x))):aisleX(aisle),z:Math.max(9,Math.min(LAST_BAY,Number(p.z)||15)),targetAisle:limit(p.targetAisle??((aisle+2)%AISLES),AISLES-1),targetZ:Math.max(14,Math.min(LAST_BAY,Number(p.targetZ)||46)),roamTimer:Math.max(0,Math.min(1800,Number(p.roamTimer)||45))};
  }
  if(Array.isArray(crab.recent))s.crab.recent=crab.recent.slice(-8).filter(e=>Number.isInteger(e?.floor)&&e.floor>=0&&e.floor<FLOORS);
  // Newly introduced one-time wagers also load correctly from legacy V4 saves.
@@ -744,7 +744,7 @@ export function advanceCrab(s,seconds,developer=false,riddenFloor=-1){
    if(next===oldAisle)next=(next+1+crabRandom(s)%(AISLES-1))%AISLES;
    p.targetAisle=next;
    p.targetZ=14+crabRandom(s)%Math.floor(LAST_BAY-14);
-   p.roamTimer=65+crabRandom(s)%55;
+   p.roamTimer=Math.max(65,(Math.abs(p.x-aisleX(next))+Math.abs(p.z-9.5)+Math.abs(p.targetZ-9.5))/1.2+20)+crabRandom(s)%30;
   }
   const targetX=aisleX(p.targetAisle);
   const approachingDifferentAisle=Math.abs(p.x-targetX)>.18;
