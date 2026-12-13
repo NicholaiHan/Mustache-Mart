@@ -19,7 +19,9 @@ const {createServer}=require('../server.cjs');
   await poll(()=>!!window.__martTest&&document.getElementById('loading').hidden);
   await poll(()=>window.__martTest.megaFloorStats().frame>1);
   const visuals=await page.evaluate(()=>window.__martTest.visualV2Stats());
-  assert.equal(visuals.wall,'f0eee7');assert.equal(visuals.deck,'697781');assert.equal(visuals.back,'343e48');assert(visuals.contrast>4&&visuals.roofTrusses>1000&&visuals.fixtureCount===780,'visual palette and roof fixtures');
+  assert.equal(visuals.wall,'c6c4be');assert.equal(visuals.deck,'697781');assert.equal(visuals.back,'343e48');assert(visuals.contrast>2.5&&visuals.roofTrusses>1000&&visuals.fixtureCount===780,'visual palette and roof fixtures');
+  const structural=await page.evaluate(()=>window.__martTest.visualV3Stats());
+  assert.equal(structural.floors,1);assert.equal(structural.total,144000);assert.equal(structural.boards,12000);assert(structural.utility>30);assert.equal(structural.divider,0);assert(!structural.oldDividerBlocked);assert(structural.crateAccess.every(p=>p.behind&&!p.blocked));
   const routing=await page.evaluate(()=>window.__martTest.conveyorRoutingStats());
   assert(routing.bridges>0&&routing.lifts>0&&routing.linked>0&&routing.warehouseFeeds===1,'migrated route geometry and feed');
   assert.equal(await page.evaluate(()=>localStorage.getItem('mustacheMartV4')),legacy,'original legacy save unchanged');
@@ -33,19 +35,25 @@ const {createServer}=require('../server.cjs');
   await poll(()=>!document.getElementById('coinflip').classList.contains('open'));
   for(let a=0;a<30;a++){
    const result=await page.evaluate(({a})=>{
-    const t=window.__martTest,b=1+a*5,x=8+10*a,z=13+2.65*b;
+    const t=window.__martTest,b=1+a*3,x=8+10*a,z=13+2.65*b;
     const before=t.megaFloorStats();
     t.teleport(x,z);t.setLook(Math.PI,0.12);
     const collision=[t.checkBlocked(x,z),t.checkBlocked(x+3.4,z)];
-    const inserted=t.crabTest.stockTarget(0,a,b,2);
+    const inserted=t.crabTest.stockTarget(0,a,b,4);
     const after=t.megaFloorStats();
-    return {before,after,collision,inserted};
+    return {before,after,collision,inserted,shape:t.visualV3Stats(a)};
    },{a});
    assert.deepEqual(result.collision,[false,true],'aisle '+a);
-   assert.equal(result.inserted,48);
-   assert.equal(result.after.stocked,result.before.stocked+48);
+   assert.equal(result.inserted,96);
+   assert.equal(result.after.stocked,result.before.stocked+96);
    assert.equal(result.after.renderedStock,result.after.stocked);
    assert.equal(result.after.staticId,result.before.staticId);
+   const p=result.shape.products[0];assert(p,'product mesh rendered');
+   const type=a%5;
+   if(type===3){assert.equal(p.geometry,'BoxGeometry');assert(Math.abs(p.w-.24)<.006&&Math.abs(p.d-.40)<.006&&Math.abs(p.h-.59)<.006,'rectangular cereal carton');}
+   else{assert(Math.abs(p.w-p.d)<.014,'circular cross-section, not oval');if(type===0)assert(p.h<p.w,'short soup can');if(type===4)assert(p.h>p.w*1.7,'tall soda can');if(type===1)assert(p.h>p.w*2,'water bottle');if(type===2)assert(p.h>p.w*2.4,'wine bottle');}
+   const row=result.shape.products.filter(q=>Math.abs(q.y-p.y)<.001&&Math.abs(q.x-p.x)<2);
+   assert.equal(new Set(row.map(q=>q.x.toFixed(3))).size,3,'three depth rows');assert.equal(new Set(row.map(q=>q.z.toFixed(3))).size,4,'four facings');assert.equal(row.length,12,'twelve products per tier');
    await poll(frame=>window.__martTest.megaFloorStats().frame>frame,result.after.frame);
    assert.equal(await page.evaluate(()=>window.__martTest.megaFloorStats().contextLost),false);
    assert.deepEqual(errors,[]);
