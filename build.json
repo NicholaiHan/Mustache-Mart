@@ -1,9 +1,9 @@
 {
-  "version": "2026.12.12-visual.4.1",
+  "version": "2026.12.12-visual.4.2",
   "name": "Mega superstore V4 — robot access, traffic and stock scale",
   "build_date": "2026-12-12",
   "includes": [
-    "25% faster base player walking speed (3.3 to 4.125 m/s), existing upgrade bonuses unchanged",
+    "75% faster original base player walking speed (3.3 to 5.775 m/s), existing upgrade bonuses unchanged",
     "Robots extend only their body by up to one metre for shelf two; tiers three and four require a nearby deployed stepstool or a correctly raised motorized platform with robot boarding upgrade",
     "Three purchasable stepstool extension levels; maximum standing heights 6.55, 8.40 and 10.25m; base 4.75m. Old fully extended ladders migrate to level three",
     "Robot bodies do not block other robots. Distinct spawn berths and FIFO ticketed supply loading; actual shelves, walls, conveyors, unrelated ladders, pallets and platform collision retained",
