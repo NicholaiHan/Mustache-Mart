@@ -29,7 +29,7 @@ export function createNaturalCrab({getWorld,tamed=false}){
  cuticle.magFilter=THREE.LinearFilter;cuticle.minFilter=THREE.LinearFilter;cuticle.needsUpdate=true;
  const roughnessMap=new THREE.DataTexture(roughData,size,size);roughnessMap.wrapS=roughnessMap.wrapT=THREE.RepeatWrapping;roughnessMap.magFilter=THREE.LinearFilter;roughnessMap.minFilter=THREE.LinearFilter;roughnessMap.needsUpdate=true;
  for(const mat of [shell,rusty,warm,pale,underside,joints]){mat.bumpMap=cuticle;mat.bumpScale=.022;mat.roughnessMap=roughnessMap;}
- const sphere=new THREE.SphereGeometry(1,32,24);
+ const sphere=new THREE.SphereGeometry(1,24,16);
  function ellipsoid(parent,name,material,x,y,z,sx,sy,sz){
   const mesh=new THREE.Mesh(sphere,material);mesh.name=name;
   mesh.position.set(x,y,z);mesh.scale.set(sx,sy,sz);
@@ -40,13 +40,13 @@ export function createNaturalCrab({getWorld,tamed=false}){
  function branch(parent,name,material,a,b,r1,r2){
   const from=new THREE.Vector3(...a),to=new THREE.Vector3(...b),axis=to.clone().sub(from),length=axis.length();
   const points=[new THREE.Vector2(0,0)];
-  for(let i=0;i<=10;i++){
-   const t=.035+.93*i/10;
+  for(let i=0;i<=8;i++){
+   const t=.035+.93*i/8;
    const width=(r1*(1-t)+r2*t)*(.89+.23*Math.sin(Math.PI*t));
    points.push(new THREE.Vector2(width,length*t));
   }
   points.push(new THREE.Vector2(0,length));
-  const geo=new THREE.LatheGeometry(points,24);
+  const geo=new THREE.LatheGeometry(points,20);
   const attr=geo.attributes.position,curve=Math.min(length*.09,Math.max(r1,r2)*.33);
   for(let i=0;i<attr.count;i++){
    const t=attr.getY(i)/length;
