@@ -83,7 +83,7 @@ export function productTexture(type){
  for(let j=0;j<6;j++){ctx.fillRect(390,top+44+j*11,100-(j%3)*17,2);}
  for(let j=0;j<22;j++)ctx.fillRect(390+j*4,bottom-58,1+(j*7)%3,26);
  noise(ctx,512,512,1100,37+type);
- return texture(c);
+ const map=texture(c);if(type!==3)map.offset.x=210/512;return map;
 }
 export function cartonTexture(){
  const [c,ctx]=canvas(512,512);
