@@ -11,7 +11,7 @@ import {restoreObjectProportions} from './visual-proportions.js';
 import {normalizeRobotSpawns} from './robot-traffic.mjs';
 import {renderElevatorDirectory} from './elevator-ui.js';
 import {MEGA,REAR_SHIFT,REAR_WALK,LAST_BAY,crabEligible,EXPRESS_STATIONS} from './mega-layout.mjs';
-import {ladderHeight,canStockFromHeight} from './ladder.mjs';
+import {ladderHeight,ladderTop,ROBOT_BODY_EXTENSION,canStockFromHeight} from './ladder.mjs';
 import {moveWithCollisions,isBlocked,blockedEquipment,PAYROLL_LAYOUT as PAY} from './collision.mjs';
 import {cartonTexture} from './textures.js';
 import {MIRROR_SAVE_KEY,bestStartupSave,stampSave,guardedSave} from './save-rescue.mjs';
@@ -19,7 +19,7 @@ import {
  FLOORS,AISLES,BAYS,TIERS,SLOTS,CENTS,DOCK,WAREHOUSE_CRATE_SOURCES,nearestWarehouseCrate,CELLS_PER_FLOOR,TOTAL_ITEMS,SAVE_KEY,MAP_WIDTH_MULTIPLIER,MAP_WIDTH_CENTER,toWideX,fromWideX,
  aisleX,bayZ,floorLabel,centsText,UPGRADES,cellId,decode,loadState,serialize,
  capacity,walkSpeed,playerMoveMultiplier,tryPlayerJump,price,skillAvailable,purchase,autoPlaceRobot,moveRobotFromMike,chooseRobotSpawnAisle,refreshCoinOffers,coinFlipStake,markCoinOfferSeen,declineCoinFlip,acceptCoinFlip,COIN_FLIP_FIRST_STAKE,payOut,place,earnings,buildBelt,beltCost,incomplete,
- floorStocked,itemsPerFloor,remaining,canOpenStore,hireRobot,FREE_BELT_PITCH,FREE_BELT_VECTORS,snapFreeCoordinate,freeBeltAt,placeFreeBelt,turnFreeBelt,takeFreeBelt,sellFreeBelt,deployFreeClaw,freeBeltConnected,nextFreeBelt,isTransferBridge,toggleFreeBeltJunction,completedFloors,crabEnabled,crabTamed,moveTamedCrab,setDeveloperCrab,advanceCrab,performCrabSwing,CRAB_UNLOCK_FLOORS,CRAB_ATTACK_SECONDS,botStep,cartStep,drivePlatform,liftPlatform,platformsOnFloor,closestPlatform,selectPlatform,loadPallet,unloadPallet,drivePallet,palletCapacity,assignRobot,setRobotAisle,repairRobot,resetRobotRepair,repairRange,ROBOT_REPAIR_SECONDS,robotPlatformFor,sellRobot,deployLadder,sellLadder,sellBelt,sellClaw,advanceBelts,takeBelt,beltInput,clawReceivingSegment,beltPickupSegment,BELT_CAPACITY,BELT_MOVE_SECONDS,deployClaw,rotateBelt,nearestClawSource,takePile
+ floorStocked,itemsPerFloor,remaining,canOpenStore,hireRobot,FREE_BELT_PITCH,FREE_BELT_VECTORS,snapFreeCoordinate,freeBeltAt,placeFreeBelt,turnFreeBelt,takeFreeBelt,sellFreeBelt,deployFreeClaw,freeBeltConnected,nextFreeBelt,isTransferBridge,toggleFreeBeltJunction,completedFloors,crabEnabled,crabTamed,moveTamedCrab,setDeveloperCrab,advanceCrab,performCrabSwing,CRAB_UNLOCK_FLOORS,CRAB_ATTACK_SECONDS,botStep,cartStep,drivePlatform,liftPlatform,platformsOnFloor,closestPlatform,selectPlatform,loadPallet,unloadPallet,drivePallet,palletCapacity,assignRobot,setRobotAisle,repairRobot,resetRobotRepair,repairRange,ROBOT_REPAIR_SECONDS,robotPlatformFor,robotAccessFor,sellRobot,deployLadder,sellLadder,sellBelt,sellClaw,advanceBelts,takeBelt,beltInput,clawReceivingSegment,beltPickupSegment,BELT_CAPACITY,BELT_MOVE_SECONDS,deployClaw,rotateBelt,nearestClawSource,takePile
 } from './rules.mjs';
 
 const $=id=>document.getElementById(id);
@@ -181,7 +181,7 @@ const checkout=createCheckout({getWorld:()=>world,getFloor:()=>s.floor,round,tex
 let staticWorld=null;
 function buildWorld(){
  // Saved overlapping robot placements are repaired before meshes spawn.
- normalizeRobotSpawns(s,s.floor);
+ // Do not relocate passing or queued robots during equipment rebuilds.
  if(world&&staticWorld)world.remove(staticWorld);
  clearWorld(world);
  world=new THREE.Group();world.scale.x=MAP_WIDTH_MULTIPLIER;world.position.x=MAP_WIDTH_CENTER*(1-MAP_WIDTH_MULTIPLIER);scene.add(world);
@@ -727,7 +727,7 @@ function makeUpgradeCard(u,view='economy'){
  const btn=document.createElement('button');btn.type='button';
  btn.textContent=max?'MAXED':scrapRequired?'SCRAP FIRST':!unlocked?'LOCKED':centsText(cost);
  btn.setAttribute('aria-label',max?u.name+' maxed':!unlocked?u.name+' locked': 'Purchase '+u.name+' for '+centsText(cost));
- btn.disabled=max||scrapRequired||s.money<cost||!unlocked||(['cart','ladderPlus'].includes(u.id)&&!s.levels.ladder);
+ btn.disabled=max||scrapRequired||s.money<cost||!unlocked||(['cart','ladderPlus'].includes(u.id)&&!s.levels.ladder&&!s.levels.ladderUnit);
  btn.addEventListener('click',()=>{
   if(!purchase(s,u.id))return;
   if(u.id==='robot'){
@@ -1036,14 +1036,10 @@ function syncRobots(){
    if(!robotModels.has(r.id))robotModels.set(r.id,botAppearance(r));
    const obj=robotModels.get(r.id);obj.visible=true;
    if(r.wrecked){obj.position.set(r.x,0,r.z);continue;}
-   const cell=r.phase==='shelf'&&r.target>=0?decode(r.target):null;
-   const platform=cell?.tier===3?robotPlatformFor(s,r.target):null;
-   const aboard=platform&&Math.hypot(r.x-(platform.x??aisleX(platform.aisle)),r.z-platform.z)<.38;
-   obj.position.set(r.x,(aboard?platform.liftHeight+1.3:s.levels.robotLift===1?0:Math.min(5,r.liftY||0))+.04*Math.sin(performance.now()/230+r.id),r.z);
-   const body=obj.getObjectByName('liftBody');
-   if(body)body.position.y=aboard?0:s.levels.robotLift===1?r.liftY||0:0;
-   const jack=obj.getObjectByName('liftingJack');
-   if(jack){const height=aboard?0:s.levels.robotLift===1?r.liftY||0:0;jack.scale.y=1+height;jack.position.y=.98+height*.5;}
+   obj.position.set(r.x,Math.max(0,r.liftY||0),r.z);
+   const height=Math.max(0,Math.min(ROBOT_BODY_EXTENSION,r.bodyLift||0));
+   const body=obj.getObjectByName('liftBody');if(body)body.position.y=height;
+   const jack=obj.getObjectByName('liftingJack');if(jack){jack.scale.y=1+height;jack.position.y=.98+height*.5;}
    const crate=obj.getObjectByName('crate');if(crate)crate.visible=r.carry>0;
    for(const side of [-1,1]){const arm=obj.getObjectByName('stockerArm'+side);if(arm){const reach=r.carry>0?-.65:r.phase==='shelf'?-.4:-.08;arm.rotation.x+=(reach-arm.rotation.x)*.13;arm.rotation.z=side*.10;}}
    const beacon=obj.getObjectByName('repairBeacon');
@@ -1118,8 +1114,8 @@ function animate(now){
   }else if(climbingLadderId!==null){
    const l=s.ladders.find(l=>l.id===climbingLadderId&&l.floor===s.floor);
    if(!l){climbingLadderId=null;V.y=0;}
-   else{const top=s.levels.ladderPlus?10.25:4.75;
-    V.x=l.x;V.z=l.z;V.vy=0;V.y=ladderHeight(V.y,forward,elapsed,!!s.levels.ladderPlus);
+   else{
+    V.x=l.x;V.z=l.z;V.vy=0;V.y=ladderHeight(V.y,forward,elapsed,s.levels.ladderPlus);
    }
   }else if(forward||side){
    const speed=walkSpeed(s)*playerMoveMultiplier(s,!!held.ShiftLeft,V.y>0)*dt/Math.hypot(forward,side);
@@ -1143,7 +1139,7 @@ function animate(now){
   advanceBelts(s,Math.min(elapsed,2),enqueueBeltVisualTransfer);
   for(const r of s.robots){
    const prevTarget=r.target,prevCount=prevTarget>=0?s.fill[prevTarget]:-1;
-   const id=botStep(s,r,dt);
+   const id=botStep(s,r,dt,(x,z,platformId)=>!isBlocked(x,z,r.floor,.34)&&!blockedEquipment(s,x,z,.34,{ignoreRobots:true,boardPlatformId:platformId}));
    if(id>=0&&decode(id).floor===s.floor)drawProduct(id,s.fill[id]-1);
   }
   tickCart(dt);
@@ -1271,8 +1267,7 @@ window.addEventListener('keydown',e=>{
  if(e.code==='KeyL')placeLadder();
  if(e.code==='KeyC')toggleClimb();
  if(climbingLadderId!==null&&(e.code==='KeyW'||e.code==='KeyS')){
-  const top=s.levels.ladderPlus?10.25:4.75;
-  V.y=ladderHeight(V.y,e.code==='KeyW'?1:-1,.56/3.1,!!s.levels.ladderPlus);
+  V.y=ladderHeight(V.y,e.code==='KeyW'?1:-1,.56/3.1,s.levels.ladderPlus);
  }
  if(e.code==='KeyX')sellNearby();
  if(e.code==='BracketLeft'&&nearby(DOCK.x,DOCK.z,5.0)){selectedBeltAisle=(selectedBeltAisle+AISLES-1)%AISLES;notify('Receiving claw: target AISLE '+(selectedBeltAisle+1));}
@@ -1731,7 +1726,7 @@ if(DEV_MODE){
    scrap(id){const money=sellRobot(s,id);buildWorld();return money;}
   },
   setCarry(count){V.carry=Math.min(capacity(s),Math.max(0,count));},
-  setUpgrade(id,level){if(id in s.levels){s.levels[id]=level;if(['robotLift','crabKing'].includes(id))buildWorld();}},
+  setUpgrade(id,level){if(id in s.levels){s.levels[id]=level;if(['ladderPlus','robotLift','crabKing'].includes(id))buildWorld();}},
   giveClaw(){s.clawInventory.push({paid:450});return s.clawInventory.length;},
   logistics(){return {claws:s.claws.length,clawInventory:s.clawInventory.length,palletLoad:s.pallet.load,palletCapacity:palletCapacity(s),palletDriving:s.pallet.driving,cartMounted:s.cart.mounted,cartHeight:s.cart.liftHeight,platforms:s.platforms.map(p=>({id:p.id,floor:p.floor,aisle:p.aisle,x:p.x??aisleX(p.aisle),z:p.z,liftHeight:p.liftHeight,mounted:p.mounted})),stockPiles:s.stockPiles.map(x=>({...x})),beltDirections:s.beltDirection[s.floor].map(x=>x.slice())};},
 
