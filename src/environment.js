@@ -21,15 +21,15 @@ function itemGeometry(type){
  if(type===3){
   // A cereal product is a crisp rectangular carton, not a curved bottle.
   const carton=new THREE.BoxGeometry(.40,.59,.24);
+  const uv=carton.attributes.uv;for(let i=0;i<uv.count;i++){const face=Math.floor(i/4),u=uv.getX(i),v=uv.getY(i);uv.setXY(i,face===4||face===5?u*.74:.75+u*.25,v);}uv.needsUpdate=true;
   carton.translate(0,.295,0);carton.userData={productShape:'cereal-box'};
   return carton;
  }
  const points=type===1?[
   [0,0],[.145,0],[.155,.018],[.158,.035],[.151,.053],[.158,.071],[.158,.112],[.152,.128],[.158,.145],[.158,.236],[.151,.250],[.158,.265],[.158,.315],[.138,.375],
-  [.076,.415],[.076,.50],[.084,.52],[.084,.545],[0,.545]
+  [.12,.40],[.09,.445],[.057,.49],[.057,.62],[.069,.64],[.069,.665],[0,.665]
  ]:[
-  [0,0],[.165,0],[.165,.045],[.16,.34],[.13,.405],
-  [.062,.46],[.062,.61],[.075,.625],[.075,.65],[0,.65]
+  [0,0],[.16,0],[.17,.018],[.17,.06],[.17,.46],[.158,.50],[.119,.56],[.064,.62],[.052,.66],[.052,.82],[.065,.835],[.065,.86],[0,.86]
  ];
  const bottle=new THREE.LatheGeometry(points.map(([radius,y])=>new THREE.Vector2(radius,y)),22);
  bottle.userData={productShape:type===1?'water-bottle-with-neck':'wine-bottle-with-neck'};
@@ -52,13 +52,13 @@ function productAccentGeometry(type,secondary=false){
   const fold=new THREE.BoxGeometry(.398,.012,.239);
   fold.translate(0,secondary?.006:.59,0);return fold;
  }
- const water=type===1,top=water?.545:.65;
+ const water=type===1,top=water?.665:.86;
  if(secondary){
-  const collar=new THREE.TorusGeometry(water?.08:.07,.012,7,22);
+  const collar=new THREE.TorusGeometry(water?.062:.061,.008,7,22);
   collar.rotateX(Math.PI/2);collar.translate(0,top-.07,0);
   return collar;
  }
- const lid=new THREE.CylinderGeometry(water?.087:.075,water?.087:.075,water?.055:.075,22);
+ const lid=new THREE.CylinderGeometry(water?.072:.068,water?.072:.068,water?.055:.075,22);
  lid.translate(0,top+.018,0);return lid;
 }
 function contactShadowMaterial(opacity=.18){
