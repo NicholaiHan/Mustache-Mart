@@ -1527,6 +1527,11 @@ if(DEV_MODE){
   },
   capturePreview(view=null){if(view&&[view.x,view.z,view.yaw,view.pitch].every(Number.isFinite)){V.x=view.x;V.z=view.z;V.y=0;V.vy=0;V.yaw=view.yaw;V.pitch=view.pitch;camera.position.set(toWideX(V.x),1.65,V.z);camera.rotation.set(V.pitch,V.yaw,0);}updateDetail(V.x,V.z);studioLighting.update(toWideX(V.x),V.z,performance.now());renderer.render(scene,camera);return renderer.domElement.toDataURL('image/png');},
   visualV2Stats(){const wall=world.getObjectByName('structuralWall'),deck=world.getObjectByName('shelfBoard'),back=world.getObjectByName('shelfBackPanel');const lum=m=>.2126*m.color.r+.7152*m.color.g+.0722*m.color.b;return {wall:wall?.material.color.getHexString(),deck:deck?.material.color.getHexString(),back:back?.material.color.getHexString(),contrast:wall&&deck?lum(wall.material)/lum(deck.material):0,roofTrusses:world.getObjectByName('roofTrussDiagonalWeb')?.count||0,fixtureCount:world.getObjectByName('alignedLuminaireDiffuser')?.count||0};},
+  visualV4Stats(){
+   const header=world.getObjectByName('alignedCustomerServiceHeader'),aisle=world.getObjectByName('alignedAisleSign');
+   const p=new THREE.Vector3(),q=new THREE.Vector3();header?.getWorldPosition(p);aisle?.getWorldPosition(q);
+   return {headerAligned:!!header&&!!aisle&&Math.abs(p.x-q.x)<.001&&Math.abs(p.y-q.y)<.001,font:getComputedStyle(document.body).fontFamily,ladderHeights:[0,1,2,3].map(ladderTop),bodyExtension:ROBOT_BODY_EXTENSION};
+  },
   visualV3Stats(aisle=0){
    world.updateMatrixWorld(true);
    let boards=0,utility=0,divider=0;const products=[];
