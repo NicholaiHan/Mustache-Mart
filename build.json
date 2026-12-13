@@ -1,8 +1,21 @@
 {
-  "version": "2026.12.12-visual.4.2",
-  "name": "Mega superstore V4 — robot access, traffic and stock scale",
+  "version": "2026.12.12-visual.5",
+  "name": "Mustache Mart V5 — retail shift, logistics and movement",
   "build_date": "2026-12-12",
   "includes": [
+    "Original quiet supermarket instrumental music, Web Audio activated when playing",
+    "Automatic mouse-look restoration from dialogue or Fast Travel; unlocked mouse fallback if pointer lock is blocked by browser",
+    "Robot detour search and ten-second stall recovery, FIFO waiting excluded, working green and broken red lamps",
+    "Darker floor and walls, continuous wall wainscot under windows, product logos oriented toward aisle",
+    "Six open Fast Travel alcoves with aligned collision geometry instead of elevator doors",
+    "New Play, Saved Games, Settings (key bindings), Leave Game, original Mike portrait art; Command/Ctrl+S verifies save and displays Game Saved",
+    "Fix claw sale selection and attachment reinstallation; robot pickup stand-off points and obstacle avoidance around conveyors and claws",
+    "Pellet License unlocks camera-relative WASD jack driving, plus four speed bonus levels +25/+50/+100/+200 percent",
+    "Stack two bought ladders with L at the top; combined ladder sells both; old saves remain compatible",
+    "All loose and staged inventory boxes pass through for player, workers and crab; physical shelves and equipment remain solid",
+    "Preserves 144000 stock positions and original 75% player movement increase"
+  ],
+  "previousChanges": [
     "75% faster original base player walking speed (3.3 to 5.775 m/s), existing upgrade bonuses unchanged",
     "Robots extend only their body by up to one metre for shelf two; tiers three and four require a nearby deployed stepstool or a correctly raised motorized platform with robot boarding upgrade",
     "Three purchasable stepstool extension levels; maximum standing heights 6.55, 8.40 and 10.25m; base 4.75m. Old fully extended ladders migrate to level three",
@@ -11,9 +24,7 @@
     "Clean industrial font stack and aligned mounted Customer Service | Payroll sign",
     "Flatter, less bubbly crab carapace, smaller recessed joints, tapered legs, shaped asymmetric pincers, restrained organic sheen",
     "Products 2.02–2.65 times larger, uniformly scaled to preserve real silhouettes, on 2.64m-deep shelving with three staggered rows of four",
-    "All 144,000 original stock positions, saved V5 progress, conveyor routes and existing building footprint retained"
-  ],
-  "previousChanges": [
+    "All 144,000 original stock positions, saved V5 progress, conveyor routes and existing building footprint retained",
     "Five distinct product geometries with post-rotation world-space scale compensation: circular soup and soda cans, narrow-neck water and wine bottles, rectangular cereal boxes",
     "Material-specific gloss for metal, plastic, glass-like bottle finishes, coated shelves, robot casing, tile floors and crab shell",
     "Naturalistic crab contours, tapered limbs, smaller eyes, asymmetric claws and less bouncy gait",
