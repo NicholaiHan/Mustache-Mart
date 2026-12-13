@@ -198,20 +198,19 @@ function botAppearance(r){
  repairBeacon.name='repairBeacon';repairBeacon.position.set(0,2.07,0);repairBeacon.visible=false;b.add(repairBeacon);
  const alarmBase=round(.32,.09,.32,trim,b);alarmBase.position.set(0,1.94,0);
  const hatch=round(.55,.07,.44,trim,b);hatch.position.set(0,1.31,.13);
- if(s.levels.robotLift){
-  // Compact motorized scissor lift; only the robots have this mechanism.
+ {
+  // Every robot has a compact body extension, never a tall self-supporting lift.
   for(const side of [-1,1]){
    const mast=round(.085,1.26,.1,trim,b);mast.position.set(side*.29,1.5,.34);
    const actuator=round(.1,.66,.1,orange,b);actuator.position.set(side*.29,1.7,.4);
   }
-  const platform=round(.77,.09,.7,shell,b);platform.position.set(0,2.13,.06);
-  const caution=round(.66,.065,.12,orange,b);caution.position.set(0,2.21,-.26);
+ 
  }
  const crate=round(.45,.33,.39,equipmentMaterial('#b89e79',0,.75),b);
  crate.position.set(0,1.55,-.16);crate.name='crate';
  const tape=round(.055,.337,.395,equipmentMaterial('#e1cc9d',0,.67),crate);tape.position.set(0,0,0);
- if(s.levels.robotLift){
-  // Motorized lift: wheels stay planted while the upper robot rises.
+ {
+  // Short telescopic body: wheels stay planted while upper chassis extends.
   const liftBody=new THREE.Group();liftBody.name='liftBody';
   for(const part of [...b.children])if(part.position.y>.58&&part.name!=='repairBeacon'){
    b.remove(part);liftBody.add(part);
@@ -220,7 +219,7 @@ function botAppearance(r){
   const liftingJack=round(.16,1,.16,trim,b);liftingJack.name='liftingJack';
   liftingJack.position.set(0,.98,.12);
  }
- // Without the motorized lift, the entire robot moves up a PLAYER-PLACED ladder.
+ // Upper shelf access raises the complete chassis only while using an actual ladder.
  b.userData.keepProportion=true;b.position.set(r.x,0,r.z);return b;
 }
 
