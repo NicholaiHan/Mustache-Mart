@@ -446,7 +446,9 @@ export function moveRobotFromMike(s,id,floor,aisle){
  const offset=[0,-ROBOT_SPAWN_PITCH,ROBOT_SPAWN_PITCH][berth%3]; // 10 inches clear between collision bodies
  bot.floor=floor;bot.homeAisle=aisle;bot.aisle=aisle;
  bot.x=aisleX(aisle)+offset;bot.z=bayZ(bay);bot.placed=true;
- bot.target=-1;bot.acc=0;bot.liftY=0;releasePickup(bot);
+ // Reserve a distinct spawn berth, without re-spacing robots already working.
+ if(robotBlocker(s,bot,bot.x,bot.z))rescueStackedRobot(s,bot);
+ bot.target=-1;bot.acc=0;bot.liftY=0;bot.bodyLift=0;releasePickup(bot);
  bot.phase=bot.carry>0?'shelf':'supply';
  return true;
 }
@@ -462,7 +464,8 @@ export function autoPlaceRobot(s,id,preferredFloor=s.floor){
 export function assignRobot(s,id,f,a,bay){
  const r=s.robots.find(x=>x.id===id);
  if(!r||r.wrecked||!Number.isInteger(a)||a<0||a>=AISLES||!Number.isInteger(bay)||bay<0||bay>=BAYS||f<0||f>=FLOORS)return false;
- r.floor=f;r.aisle=a;r.homeAisle=a;r.x=aisleX(a);r.z=bayZ(bay);r.placed=true;r.phase='supply';r.target=-1;r.carry=0;r.acc=0;r.liftY=0;r.source=null;
+ r.floor=f;r.aisle=a;r.homeAisle=a;r.x=aisleX(a);r.z=bayZ(bay);r.placed=true;r.phase=r.carry>0?'shelf':'supply';r.target=-1;r.acc=0;r.liftY=0;r.bodyLift=0;r.source=null;
+ if(robotBlocker(s,r,r.x,r.z))rescueStackedRobot(s,r);
  return true;
 }
 export function setRobotAisle(s,id,aisle){
@@ -1001,7 +1004,7 @@ export function botStep(s,r,dt,canMove=null){
  const goalX=access.x,goalZ=access.z;
  const atAccess=Math.hypot(goalX-r.x,goalZ-r.z)<.31;
  if(!atAccess&&(r.liftY||0)>.05){descend();return -1;}
- if(atAccess||approach(s,r,goalX,goalZ,dt,speed,canMove?(x,z)=>canMove(x,z,access.platform?.id??null):null)){
+ if(atAccess||approach(s,r,goalX,goalZ,dt,speed,canMove?(x,z)=>canMove(x,z,access.platform?.id??null,access.ladder?.id??null):null)){
   const rise=(value,target,rate)=>value<target?Math.min(target,value+dt*rate):Math.max(target,value-dt*rate);
   r.liftY=rise(r.liftY||0,access.base,4.5);
   r.bodyLift=rise(r.bodyLift||0,access.body,3);
@@ -1009,8 +1012,7 @@ export function botStep(s,r,dt,canMove=null){
   r.acc+=dt*(.7+s.levels.robotSpeed*.16)*(1+(s.levels.robotEfficiency||0)*.1);
   if(r.acc>=1){
    r.acc-=1;
-   // Last-moment rule guard: no top-shelf item can be placed unless the
-   // robot actually owns the motorized lifting mechanism this instant.
+   // Last-moment rule guard: the physical access equipment must still exist.
    if(!robotCanReach(s,r,r.target)){r.target=-1;descend();return -1;}
    if(place(s,r.target,true)){
      const done=r.target;r.carry--;
