@@ -27,11 +27,11 @@ export function robotBlocker(s,bot,x,z,radius=ROBOT_CLEARANCE){
 export function robotPathClear(s,bot,x,z,canMove=null){
  if(!robotWalkable(x,z))return false;
  const dx=x-bot.x,dz=z-bot.z,n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.18));
- for(let i=1;i<=n;i++){const px=bot.x+dx*i/n,pz=bot.z+dz*i/n;if(!robotWalkable(px,pz)||canMove&&!canMove(px,pz))return false;}
+ let leaving=!!(canMove&&!canMove(bot.x,bot.z));
+ for(let i=1;i<=n;i++){const px=bot.x+dx*i/n,pz=bot.z+dz*i/n;if(!robotWalkable(px,pz))return false;if(canMove){const free=canMove(px,pz);if(!free&&!leaving)return false;if(free)leaving=false;}}
  return true;
 }
-// Recover a pre-existing old-save pileup once; normal movement thereafter
-// is strictly solid. Search unoccupied positions near the old stacked spot.
+// Recover a pre-existing overlap when spawning or loading, never during travel.
 export function rescueStackedRobot(s,bot){
  if(!robotBlocker(s,bot,bot.x,bot.z))return false;
  const bx=bot.x,bz=bot.z;
@@ -89,9 +89,7 @@ function moveAngle(s,bot,step,angle,canMove){
  if(!robotPathClear(s,bot,x,z,canMove))return false;
  bot.x=x;bot.z=z;return true;
 }
-// Every active robot is a solid disk. Forward motion is preferred, but a
-// waiting worker can steer into a free side lane instead of permanently
-// freezing at a shared stock pile or source counter.
+// Robots ignore other robot bodies, but steer around solid equipment and racks.
 export function walkRobotAround(s,bot,gx,gz,dt,speed,canMove=null){
  const dx=gx-bot.x,dz=gz-bot.z,dist=Math.hypot(dx,dz);
  if(dist<1e-5)return false;
@@ -104,6 +102,6 @@ export function walkRobotAround(s,bot,gx,gz,dt,speed,canMove=null){
   if(moveAngle(s,bot,step,heading+turn*a,canMove))return true;
   if(moveAngle(s,bot,step,heading-turn*a,canMove))return true;
  }
- // A fully blocked bot waits for a physical gap instead of passing through.
+ // A blocked physical route waits; other robots never count as obstacles.
  return false;
 }
