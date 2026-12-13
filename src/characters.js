@@ -150,7 +150,7 @@ function wreckedBotAppearance(robot){
 function botAppearance(r){
  if(r.wrecked)return wreckedBotAppearance(r);
  const b=new THREE.Group();getWorld().add(b);
- const shell=new THREE.MeshPhysicalMaterial({color:'#e6e5df',metalness:.07,roughness:.34,clearcoat:.28,clearcoatRoughness:.38});
+ const shell=new THREE.MeshPhysicalMaterial({color:'#e6e5df',metalness:.07,roughness:.27,clearcoat:.38,clearcoatRoughness:.30});
  const trim=equipmentMaterial('#828c8e',.28,.36);
  const black=equipmentMaterial('#292e31',.04,.38);
  const orange=equipmentMaterial('#cf8b46',.15,.43);

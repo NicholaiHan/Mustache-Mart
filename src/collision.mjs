@@ -28,9 +28,7 @@ const boxes=[
  ...EXPRESS_STATIONS.map(e=>({name:'Express station '+e.id,x:e.x,z:e.z,hx:1.95,hz:.49})),
  // Receiving desk, terminal, racking and pallets are solid.
  {name:'Receiving loading counter',x:DOCK.x,z:DOCK.z,hx:2.35,hz:1.47},
- {name:'Receiving terminal',x:DOCK.x+2.2,z:95.8+REAR_SHIFT,hx:.5,hz:.4},
- {name:'Receiving rotated warehouse divider',x:WAREHOUSE_STORAGE_LAYOUT.divider.x,z:WAREHOUSE_STORAGE_LAYOUT.divider.z,hx:.38,hz:2.55},
- {name:'Receiving shutter',x:WAREHOUSE_STORAGE_LAYOUT.shutter.x,z:WAREHOUSE_STORAGE_LAYOUT.shutter.z,hx:5.6,hz:.24}
+ {name:'Receiving terminal',x:DOCK.x+2.2,z:95.8+REAR_SHIFT,hx:.5,hz:.4}
 ];
 // Real cashier lanes: grounded POS counter, belt housing and bagging areas.
 for(const x of [32,57,70,83]){
@@ -40,6 +38,7 @@ for(const x of [32,57,70,83]){
 for(const crate of WAREHOUSE_CRATE_SOURCES){
  boxes.push({name:'Warehouse inventory pallet '+crate.id,x:crate.x,z:crate.z,hx:1.11,hz:1.05});
 }
+for(const p of WAREHOUSE_STORAGE_LAYOUT.decoration)boxes.push({name:'Decorative receiving pallet',x:p.x,z:p.z,hx:.49,hz:.74});
 for(let z=6;z<MEGA.back-2;z+=20)for(const x of [-9.44,MEGA.right-.52]){
  // The fire exit at z=85 must never be obstructed by a phantom upright.
  if(x<0&&z===86)continue;

@@ -33,7 +33,8 @@ export function queueWaitingPoint(bot,rank){
  // line stands at least 10 inches clear of the next physical robot body.
  // Main warehouse sources queue along the open rear crosswalk, avoiding shelves.
  if(src.type==='dock'||src.type==='crate'){
-  const direction=src.type==='dock'?-1:src.crateId===1?-1:1;
+  if(src.type==='crate'&&src.crateId===1)return {x:src.x,z:src.z-Math.min(n,ACTIVE_QUEUE_SLOTS)*ROBOT_SPAWN_PITCH};
+  const direction=src.type==='dock'?-1:1;
   return {x:src.x+direction*Math.min(n,ACTIVE_QUEUE_SLOTS)*ROBOT_SPAWN_PITCH,
    z:src.z};
  }

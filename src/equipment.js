@@ -37,10 +37,10 @@ const beltCardboard=equipmentMaterial('#bca582',0,.9);
 // Shared real-model geometry; every paid segment retains its three stock
 // slots, 2.65m pitch, original belt surface height and routing orientation.
 const beltGeometry=new Map();
-const brushedFrame=equipmentMaterial('#53616c',.55,.35);
-const powderCoat=equipmentMaterial('#48545e',.20,.45);
+const brushedFrame=equipmentMaterial('#53616c',.60,.29);
+const powderCoat=equipmentMaterial('#48545e',.25,.34);
 const anodized=equipmentMaterial('#29363f',.36,.43);
-const driveOrange=equipmentMaterial('#d68c32',.20,.38);
+const driveOrange=equipmentMaterial('#d68c32',.25,.31);
 const safetyYellow=equipmentMaterial('#dfae35',.22,.38);
 const greenStatus=new THREE.MeshBasicMaterial({color:'#7bd9a8'});
 const fastenerMat=equipmentMaterial('#adb7b8',.67,.30);

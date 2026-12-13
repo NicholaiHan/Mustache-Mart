@@ -1,14 +1,14 @@
 name: Mega floor browser QA
 on:
   push:
-    branches: [mega-floor-core, visual-overhaul-v2]
+    branches: [mega-floor-core, visual-overhaul-v2, visual-structural-v3]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -18,10 +18,13 @@ jobs:
       - run: .qa/node_modules/.bin/playwright install --with-deps chromium
       - run: node tests/mega-routing.qa.mjs
       - run: node tests/visual-v2.qa.mjs
+      - run: node tests/visual-v3.qa.mjs
       - run: node tests/mega-browser.qa.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: mega-floor-preview
-          path: mega-floor-preview.png
+          path: |
+            mega-floor-preview.png
+            visual-v3-previews/*.png
           if-no-files-found: ignore

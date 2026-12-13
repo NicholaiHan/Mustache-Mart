@@ -1,8 +1,19 @@
 {
-  "version": "2026.12.12-visual.2",
-  "name": "Mega store visual direction V2 — experimental",
+  "version": "2026.12.12-visual.3",
+  "name": "Mega superstore V3 — product proportions and receiving overhaul",
   "build_date": "2026-12-12",
   "includes": [
+    "Five distinct product geometries with post-rotation world-space scale compensation: circular soup and soda cans, narrow-neck water and wine bottles, rectangular cereal boxes",
+    "Material-specific gloss for metal, plastic, glass-like bottle finishes, coated shelves, robot casing, tile floors and crab shell",
+    "Naturalistic crab contours, tapered limbs, smaller eyes, asymmetric claws and less bouncy gait",
+    "Warm concrete gray walls #C6C4BE with charcoal shelves and 41 wall utility feature clusters",
+    "Existing Supply Portal and counter retained; actual crates and decorative boxes behind the counter, interior divider and shutter removed with corresponding collisions",
+    "One floor, 30 aisles, 50 physical shelf modules per side, four tiers, three depth rows of four: 144,000 product capacity; original 150 logical bay coordinates retained",
+    "Fictional shelf tags and barcodes replace STOCK filler; obsolete F15 title and HUD removed",
+    "Existing V5 saves, inventory counts and conveyor routes remain compatible; previous warehouse-fed claws retain feed access",
+    "Procedural Three.js models; no Blender-authored assets"
+  ],
+  "previousChanges": [
     "Warm light concrete walls contrasted with dark charcoal shelving, slate steel decks and brushed metal price rails",
     "Exposed roof trusses, suspended neutral-white fixtures, polished cool-gray floor",
     "Original Mustache Mart packaging designs, revised can, bottle and carton geometry",
@@ -12,9 +23,7 @@
     "Optional J-key round-robin sorting junctions with capacity-aware routing, save persistence and collision checks",
     "Brushed stainless-steel door frames and express stations, distance-aware rack detail",
     "No changes to store capacity or crab unlock threshold; original saves remain protected",
-    "Procedural Three.js implementation of selected art direction, not Blender-authored GLB models"
-  ],
-  "previousChanges": [
+    "Procedural Three.js implementation of selected art direction, not Blender-authored GLB models",
     "One continuous 30-aisle, 150-bay store retaining exactly 144,000 stock positions",
     "Crab unlocks at 67,200 stocked products; one raid clock and equivalent 28,800-product coin milestone",
     "Taller racks, ladders and platforms; six same-level express stations",

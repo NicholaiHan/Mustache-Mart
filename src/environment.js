@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {polishedTileTexture,matteWallTexture,brushedMetalTexture,productTexture,cartonTexture} from './textures.js';
 import {addPackedCarton,addInventoryPallet,cartonMaterials} from './carton-model.js';
 import {AISLES,BAYS,TIERS,SLOTS,CELLS_PER_FLOOR,DOCK,WAREHOUSE_CRATE_SOURCES,WAREHOUSE_STORAGE_LAYOUT,MAP_WIDTH_MULTIPLIER,aisleX,bayZ,decode,floorLabel} from './rules.mjs';
-import {MEGA,REAR_SHIFT,REAR_WALK,LAST_BAY,EXPRESS_STATIONS} from './mega-layout.mjs';
+import {MEGA,REAR_SHIFT,REAR_WALK,LAST_BAY,EXPRESS_STATIONS,ROWS_PER_MODULE,shelfModuleBay,shelfRow} from './mega-layout.mjs';
 import {PAYROLL_LAYOUT as PAY} from './collision.mjs';
 // Architecture, walls, supermarket service counters, shelves, products.
 // The factory owns shelf rendering buffers so other systems never modify them directly.
@@ -13,23 +13,23 @@ function itemGeometry(type){
  // Each geometry rests on Y=0 so the existing shelf placement is unchanged.
  if(type===0||type===4){
   // Soup and soda cans have straight sides, flat metal ends and a real rim.
-  const height=type===0?.40:.44;
-  const rad=type===0?.18:.16;
+  const height=type===0?.33:.51;
+  const rad=type===0?.185:.14;
   const can=new THREE.LatheGeometry([[0,0],[rad*.80,0],[rad*.94,.012],[rad,.025],[rad,height-.035],[rad*.93,height-.012],[rad*.86,height],[0,height]].map(([r,y])=>new THREE.Vector2(r,y)),24);can.userData={productShape:'can'};
   return can;
  }
  if(type===3){
   // A cereal product is a crisp rectangular carton, not a curved bottle.
-  const carton=roundedGeo(.37,.55,.23,.009);
-  carton.translate(0,.275,0);carton.userData={productShape:'cereal-box'};
+  const carton=new THREE.BoxGeometry(.40,.59,.24);
+  const uv=carton.attributes.uv;for(let i=0;i<uv.count;i++){const face=Math.floor(i/4),u=uv.getX(i),v=uv.getY(i);uv.setXY(i,face===4||face===5?u*.74:.75+u*.25,v);}uv.needsUpdate=true;
+  carton.translate(0,.295,0);carton.userData={productShape:'cereal-box'};
   return carton;
  }
  const points=type===1?[
   [0,0],[.145,0],[.155,.018],[.158,.035],[.151,.053],[.158,.071],[.158,.112],[.152,.128],[.158,.145],[.158,.236],[.151,.250],[.158,.265],[.158,.315],[.138,.375],
-  [.076,.415],[.076,.50],[.084,.52],[.084,.545],[0,.545]
+  [.12,.40],[.09,.445],[.057,.49],[.057,.62],[.069,.64],[.069,.665],[0,.665]
  ]:[
-  [0,0],[.165,0],[.165,.045],[.16,.34],[.13,.405],
-  [.062,.46],[.062,.61],[.075,.625],[.075,.65],[0,.65]
+  [0,0],[.16,0],[.17,.018],[.17,.06],[.17,.46],[.158,.50],[.119,.56],[.064,.62],[.052,.66],[.052,.82],[.065,.835],[.065,.86],[0,.86]
  ];
  const bottle=new THREE.LatheGeometry(points.map(([radius,y])=>new THREE.Vector2(radius,y)),22);
  bottle.userData={productShape:type===1?'water-bottle-with-neck':'wine-bottle-with-neck'};
@@ -39,8 +39,9 @@ function itemGeometry(type){
 // Only 10 extra instanced draws for thousands of cans, bottles and cartons.
 function productAccentGeometry(type,secondary=false){
  if(type===0||type===4){
-  const radius=type===0?.18:.16,height=type===0?.40:.44;
+  const radius=type===0?.185:.14,height=type===0?.33:.51;
   if(secondary){
+   if(type===4){const tab=new THREE.TorusGeometry(.043,.011,6,16);tab.rotateX(Math.PI/2);tab.scale(1.1,1,1.65);tab.translate(0,height+.017,.025);return tab;}
    const ring=new THREE.TorusGeometry(radius-.015,.012,6,24);
    ring.rotateX(Math.PI/2);ring.translate(0,.019,0);
    return ring;
@@ -48,16 +49,16 @@ function productAccentGeometry(type,secondary=false){
   const lid=new THREE.LatheGeometry([[0,height-.003],[radius*.76,height-.003],[radius*.83,height+.014],[radius*.94,height+.014],[radius*.98,height+.004],[radius*.98,height-.005],[0,height-.005]].map(([r,y])=>new THREE.Vector2(r,y)),24);return lid;
  }
  if(type===3){
-  const fold=new THREE.BoxGeometry(.36,.025,.23);
-  fold.translate(0,secondary?.018:.55,0);return fold;
+  const fold=new THREE.BoxGeometry(.398,.012,.239);
+  fold.translate(0,secondary?.006:.59,0);return fold;
  }
- const water=type===1,top=water?.545:.65;
+ const water=type===1,top=water?.665:.86;
  if(secondary){
-  const collar=new THREE.TorusGeometry(water?.08:.07,.012,7,22);
+  const collar=new THREE.TorusGeometry(water?.062:.061,.008,7,22);
   collar.rotateX(Math.PI/2);collar.translate(0,top-.07,0);
   return collar;
  }
- const lid=new THREE.CylinderGeometry(water?.087:.075,water?.087:.075,water?.055:.075,22);
+ const lid=new THREE.CylinderGeometry(water?.072:.068,water?.072:.068,water?.055:.075,22);
  lid.translate(0,top+.018,0);return lid;
 }
 function contactShadowMaterial(opacity=.18){
@@ -274,10 +275,10 @@ function buildShell(){
  const left=MEGA.left,right=MEGA.right,front=MEGA.front,back=MEGA.back;
  const cx=(left+right)/2,cz=(front+back)/2,w=right-left,d=back-front,H=MEGA.ceilingHeight;
  const floorTex=polishedTileTexture();floorTex.repeat.set(w/7,d/7);
- const floorMat=new THREE.MeshPhysicalMaterial({map:floorTex,roughness:.34,metalness:0,clearcoat:.18,clearcoatRoughness:.42,bumpMap:floorTex,bumpScale:.0018});
+ const floorMat=new THREE.MeshPhysicalMaterial({map:floorTex,roughness:.29,metalness:0,clearcoat:.24,clearcoatRoughness:.35,bumpMap:floorTex,bumpScale:.0018});
  const ground=add(new THREE.Mesh(new THREE.PlaneGeometry(w,d),floorMat));ground.name='commercialPorcelainFloor';ground.rotation.x=-Math.PI/2;ground.position.set(cx,0,cz);ground.receiveShadow=true;
  const wallMap=matteWallTexture();wallMap.repeat.set(1,1);
- const paint=new THREE.MeshStandardMaterial({color:'#f0eee7',map:wallMap,roughness:.86,bumpMap:wallMap,bumpScale:.009});
+ const paint=new THREE.MeshStandardMaterial({color:'#c6c4be',map:wallMap,roughness:.70,bumpMap:wallMap,bumpScale:.009});
  const ceilingPaint=new THREE.MeshStandardMaterial({color:'#e5e8eb',roughness:.8});
  const lower=new THREE.MeshStandardMaterial({color:'#9caab1',roughness:.58,metalness:.12});
  const concrete=new THREE.MeshStandardMaterial({color:'#c2c3bc',roughness:.88});
@@ -371,8 +372,21 @@ function buildShell(){
  for(let z=24;z<LAST_BAY-3;z+=45){
   const marker=textLabel('RECEIVING  ↑',2.8,.56,'#dedcc9','#485b52',33,'interior');marker.rotation.x=-Math.PI/2;marker.rotation.y=0;marker.position.set(1.5,.042,z);add(marker);
  }
- const shutter=round(11,8,.18,'#98a4a5');shutter.position.set(WAREHOUSE_STORAGE_LAYOUT.shutter.x,5,WAREHOUSE_STORAGE_LAYOUT.shutter.z);
- for(let y=1.2;y<8.2;y+=.7){const seam=cube(10.5,.055,.1,'#657577');seam.position.set(WAREHOUSE_STORAGE_LAYOUT.shutter.x,y,WAREHOUSE_STORAGE_LAYOUT.shutter.z-.17);}
+ // Removed freestanding rear shutter; exterior wall stays intact.
+ const utility=new THREE.Group();utility.name='perimeterWallUtilities';utility.userData.proportionFixed=true;shell.add(utility);
+ const utilitySteel=new THREE.MeshStandardMaterial({color:'#87939b',metalness:.35,roughness:.37});
+ const utilityDark=new THREE.MeshStandardMaterial({color:'#414d54',metalness:.16,roughness:.56});
+ const safetyRed=new THREE.MeshPhysicalMaterial({color:'#a23d36',roughness:.34,clearcoat:.22});
+ function wallPart(name,w,h,d,x,y,z,mat){const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);mesh.name=name;mesh.position.set(x,y,z);utility.add(mesh);return mesh;}
+ for(const side of [-1,1]){const wallX=side<0?left+.25:right-.25;const into=-side;
+  for(let z=16;z<back-12;z+=19){if(side<0&&Math.abs(z-85)<8)continue;const mode=(Math.floor(z/19)+(side<0?0:2))%4;
+   if(mode===0){wallPart('wallElectricalCabinet',.18,1.4,1.04,wallX+into*.08,2.15,z,utilitySteel);wallPart('wallCabinetDoor',.025,1.22,.90,wallX+into*.182,2.15,z,utilityDark);wallPart('wallConduit',.055,3.8,.07,wallX+into*.10,4.58,z,utilitySteel);wallPart('wallCabinetLatch',.06,.12,.06,wallX+into*.22,2.15,z+.33,utilitySteel);}
+   else if(mode===1){wallPart('wallVentilationFrame',.16,.82,1.70,wallX+into*.07,6.6,z,utilityDark);for(let i=0;i<8;i++)wallPart('wallVentLouver',.12,.045,1.56,wallX+into*.12,6.30+i*.085,z,utilitySteel);}
+   else if(mode===2){wallPart('wallFireEquipmentCabinet',.20,1.15,.72,wallX+into*.09,1.9,z,safetyRed);wallPart('wallFireEquipmentInset',.025,.80,.47,wallX+into*.20,1.9,z,utilityDark);const sign=textLabel('FIRE EQUIPMENT',.82,.27,'#a23d36','#ffffff',28,'interior');sign.rotation.y=into*Math.PI/2;sign.position.set(wallX+into*.218,2.65,z);utility.add(sign);}
+   else{wallPart('wallUtilityAccess',.14,.65,.85,wallX+into*.06,3.6,z,utilitySteel);const sign=textLabel('SERVICE / AUTHORIZED',1.36,.35,'#e3b54e','#29353c',24,'interior');sign.rotation.y=into*Math.PI/2;sign.position.set(wallX+into*.148,4.12,z);utility.add(sign);}
+   wallPart('wallProtectionRail',.12,.18,5.6,wallX+into*.055,.64,z,utilityDark);
+  }
+ }
  buildEmployeeOfMonthPortrait();
 }
 function addKiosk(x,z,name,accent,facing='interior'){
@@ -638,9 +652,7 @@ function buildService(){
   R(.44,1.05,.13,dark,3.1,2.08,.36);R(.32,.26,.04,new THREE.MeshBasicMaterial({color:'#a1e6c1'}),3.1,2.33,.435);
   for(const y of [1.85,2.01]){const button=new THREE.Mesh(new THREE.CylinderGeometry(.066,.066,.039,16),brushed);button.rotation.x=Math.PI/2;button.position.set(3.1,y,.46);root.add(button);}
  }
- const receivingRack=round(.65,4.25,5.0,'#86918e');
- receivingRack.name='rightSideInventoryDivider';
- receivingRack.position.set(WAREHOUSE_STORAGE_LAYOUT.divider.x,2.125,WAREHOUSE_STORAGE_LAYOUT.divider.z);
+ // Removed the interior warehouse divider. Rear storage remains open.
  // Pallets are staged just beside the left-wall Supply Portal, with enough
  // aisle clearance for the player, motorized carts and stocking robots.
  const storage=new THREE.Group();storage.name='receivingBackroomCartons';add(storage);
@@ -694,35 +706,35 @@ function rackUprightTexture(){
 }
 function buildShelves(){
  stockChunks=new Map();detailChunks=[];
- const lightPaint=new THREE.MeshStandardMaterial({color:'#697781',metalness:.40,roughness:.38});
- const backingPaint=new THREE.MeshStandardMaterial({color:'#343e48',metalness:.16,roughness:.59});
+ const lightPaint=new THREE.MeshPhysicalMaterial({color:'#697781',metalness:.43,roughness:.30,clearcoat:.16,clearcoatRoughness:.42});
+ const backingPaint=new THREE.MeshStandardMaterial({color:'#343e48',metalness:.20,roughness:.48});
  const darkPaint=new THREE.MeshStandardMaterial({color:'#303942',metalness:.30,roughness:.46});
  const uprightMap=rackUprightTexture();
  const uprightMat=new THREE.MeshStandardMaterial({map:uprightMap,metalness:.29,roughness:.42,bumpMap:uprightMap,bumpScale:.009});
  const aluminum=new THREE.MeshStandardMaterial({color:'#aeb9c1',metalness:.62,roughness:.33});
- const labelCanvas=document.createElement('canvas');labelCanvas.width=512;labelCanvas.height=64;const lc=labelCanvas.getContext('2d');lc.fillStyle='#e6e8e7';lc.fillRect(0,0,512,64);for(let i=0;i<4;i++){const x=i*128;lc.fillStyle='#242f38';lc.font='bold 12px sans-serif';lc.fillText('MM / STOCK',x+8,17);lc.font='bold 24px sans-serif';lc.fillText('STOCK',x+8,46);for(let k=0;k<12;k++){lc.fillRect(x+74+k*3,22,k%3===0?2:1,28);}}const labelMap=new THREE.CanvasTexture(labelCanvas);labelMap.colorSpace=THREE.SRGBColorSpace;
+ const labelCanvas=document.createElement('canvas');labelCanvas.width=512;labelCanvas.height=64;const lc=labelCanvas.getContext('2d');lc.fillStyle='#e6e8e7';lc.fillRect(0,0,512,64);for(let i=0;i<4;i++){const x=i*128;lc.fillStyle='#242f38';lc.font='bold 12px sans-serif';lc.fillText(['NX4-72','R8Q-19','VX-03','ZK7-41'][i],x+8,17);lc.font='bold 24px sans-serif';lc.fillText(['QZ-5','L8X','N7V','T4R'][i],x+8,46);for(let k=0;k<12;k++){lc.fillRect(x+74+k*3,22,k%3===0?2:1,28);}}const labelMap=new THREE.CanvasTexture(labelCanvas);labelMap.colorSpace=THREE.SRGBColorSpace;
  const priceMat=new THREE.MeshStandardMaterial({color:'#d9dfe3',map:labelMap,metalness:.02,roughness:.66});
  const bracketMat=new THREE.MeshStandardMaterial({color:'#6c7879',metalness:.34,roughness:.43});
  const capMat=new THREE.MeshStandardMaterial({color:'#333e41',roughness:.68});
  const shadowMat=contactShadowMaterial(.34);
  // Beveled formed steel shelf deck, raised lip and slotted structural post.
  // Shared geometry is normalized once by the proportional rendering pass.
- const shadowGeo=new THREE.PlaneGeometry(1.98,2.62);shadowGeo.rotateX(-Math.PI/2);
+ const shadowGeo=new THREE.PlaneGeometry(1.98,7.92);shadowGeo.rotateX(-Math.PI/2);
  const geos={
-  board:roundedGeo(1.55,.11,2.46,.024),back:new THREE.BoxGeometry(.10,RACK_HEIGHT,2.46),
-  post:roundedGeo(.15,RACK_HEIGHT,.18,.025),rail:roundedGeo(.09,.18,2.44,.022),
-  price:new THREE.BoxGeometry(.022,.078,2.15),kick:roundedGeo(.16,.34,2.42,.035),
+  board:roundedGeo(1.55,.11,7.76,.024),back:new THREE.BoxGeometry(.10,RACK_HEIGHT,7.76),
+  post:roundedGeo(.15,RACK_HEIGHT,.18,.025),rail:roundedGeo(.09,.18,7.74,.022),
+  price:new THREE.BoxGeometry(.022,.078,7.45),kick:roundedGeo(.16,.34,7.72,.035),
   bracket:roundedGeo(.55,.12,.11,.025),cap:roundedGeo(.20,.10,.21,.025),shadow:shadowGeo
  };
  // Shared distant geometry has exactly the same silhouette envelope; small
  // bevels and hardware are not rasterized at distances where they are subpixel.
- const farBoard=new THREE.BoxGeometry(1.55,.11,2.46);farBoard.scale(1/MAP_WIDTH_MULTIPLIER,1,1);
+ const farBoard=new THREE.BoxGeometry(1.55,.11,7.76);farBoard.scale(1/MAP_WIDTH_MULTIPLIER,1,1);
  const farPost=new THREE.BoxGeometry(.15,RACK_HEIGHT,.18);farPost.scale(1/MAP_WIDTH_MULTIPLIER,1,1);
- const farRail=new THREE.BoxGeometry(.09,.18,2.44);farRail.scale(1/MAP_WIDTH_MULTIPLIER,1,1);
- const farKick=new THREE.BoxGeometry(.16,.34,2.42);farKick.scale(1/MAP_WIDTH_MULTIPLIER,1,1);
+ const farRail=new THREE.BoxGeometry(.09,.18,7.74);farRail.scale(1/MAP_WIDTH_MULTIPLIER,1,1);
+ const farKick=new THREE.BoxGeometry(.16,.34,7.72);farKick.scale(1/MAP_WIDTH_MULTIPLIER,1,1);
  const stockGeo=Array.from({length:5},(_,i)=>({
   body:itemGeometry(i),cap:productAccentGeometry(i,false),seal:productAccentGeometry(i,true),
-  material:new THREE.MeshStandardMaterial({map:productTexture(i),metalness:i===0||i===4?.26:.035,roughness:i===0||i===4?.34:.57}),
+  material:new THREE.MeshPhysicalMaterial({map:productTexture(i),metalness:i===0||i===4?.48:.015,roughness:i===3?.55:i===1||i===2?.19:.28,clearcoat:i===3?.04:.42,clearcoatRoughness:.28}),
   finish:new THREE.MeshStandardMaterial({color:i===1?'#dceef1':i===2?'#bc9c70':i===0||i===4?'#d9dcdc':'#d3b68d',metalness:i===0||i===4?.60:.10,roughness:i===0||i===4?.27:.51})
  }));
  const marker=new THREE.Object3D();
@@ -731,7 +743,7 @@ function buildShelves(){
   inst.setMatrixAt(index,marker.matrix);if(tint)inst.setColorAt(index,color.set(tint));
  }
  for(let a=0;a<AISLES;a++)for(let first=0;first<BAYS;first+=CHUNK_BAYS){
-  const n=Math.min(CHUNK_BAYS,BAYS-first),per=n*2,capacity=per*TIERS*SLOTS;
+  const n=Math.min(CHUNK_BAYS,BAYS-first),per=n*2/ROWS_PER_MODULE,capacity=n*2*TIERS*SLOTS;
   const chunk=new THREE.Group();chunk.name='shelfChunk';chunk.userData={aisle:a,firstBay:first,lastBay:first+n-1};add(chunk);
   const center=new THREE.Vector3(aisleX(a),RACK_HEIGHT/2,(bayZ(first)+bayZ(first+n-1))/2);
   const radius=Math.hypot(5.2,RACK_HEIGHT/2+1,n*2.65/2+1);
@@ -750,20 +762,20 @@ function buildShelves(){
   const caps=batch('shelfUprightCap',geos.cap,capMat,per*2,false);
   const shadows=batch('shelfContactShadows',geos.shadow,shadowMat,per,false);
   let ri=0,pi=0,ti=0,bi=0;
-  for(const side of [0,1])for(let bay=first;bay<first+n;bay++){
-   const sg=side===0?-1:1,x=aisleX(a)+sg*3.4,z=bayZ(bay);
+  for(const side of [0,1])for(let bay=first;bay<first+n;bay+=ROWS_PER_MODULE){
+   const sg=side===0?-1:1,x=aisleX(a)+sg*3.4,z=bayZ(shelfModuleBay(bay));
    set(backs,ri,x+sg*.46,RACK_HEIGHT/2,z);
-   set(kicks,ri,x-sg*.55,.22,z);
+   set(kicks,ri,x-sg*.55/MAP_WIDTH_MULTIPLIER,.22,z);
    set(shadows,ri,x,.018,z);ri++;
-   for(const off of [-1.15,1.15]){
+   for(const off of [-3.78,3.78]){
     set(posts,pi,x+sg*.10,RACK_HEIGHT/2,z+off);set(caps,pi,x+sg*.10,RACK_HEIGHT+.035,z+off);pi++;
    }
    for(let tier=0;tier<TIERS;tier++){
     const y=TIER_Y[tier];
     set(boards,ti,x,y-.07,z);
-    set(rails,ti,x-sg*.72,y+.025,z,0,0,0,tier===3?'#a9b7c3':tier===2?'#b8c4cd':'#ffffff');
-    set(prices,ti,x-sg*.782,y+.025,z);ti++;
-    for(const off of [-1.05,1.05])set(brackets,bi++,x+sg*.19,y-.18,z+off,0,0,sg*.12);
+    set(rails,ti,x-sg*.72/MAP_WIDTH_MULTIPLIER,y+.025,z,0,0,0,tier===3?'#a9b7c3':tier===2?'#b8c4cd':'#ffffff');
+    set(prices,ti,x-sg*.782/MAP_WIDTH_MULTIPLIER,y+.025,z);ti++;
+    for(const off of [-3.65,3.65])set(brackets,bi++,x+sg*.19/MAP_WIDTH_MULTIPLIER,y-.18,z+off,0,0,sg*.12);
    }
   }
   for(const m of [boards,backs,posts,rails,prices,kicks,brackets,caps,shadows]){
@@ -773,7 +785,7 @@ function buildShelves(){
   const body=batch('shelfStockedProductsType'+type,assets.body,assets.material,capacity);
   const cap=batch('shelfProductDetail'+type+'Cap',assets.cap,assets.finish,capacity,false);
   const seal=batch('shelfProductDetail'+type+'Seal',assets.seal,assets.finish,capacity,false);
-  for(const m of [body,cap,seal]){m.count=0;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);}
+  for(const m of [body,cap,seal]){m.count=0;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.userData.proportionFixed=true;}
   stockChunks.set(a+':'+first,{body,cap,seal});
   detailChunks.push({chunk,center,radius,near:true,swaps:[[boards,geos.board,farBoard],[posts,geos.post,farPost],[rails,geos.rail,farRail],[kicks,geos.kick,farKick]],details:[brackets,caps,prices,cap,seal],shadow:[boards,backs,posts,rails,kicks,body]});
  }
@@ -804,8 +816,13 @@ function drawProduct(id,slot){
  const entry=stockChunks.get(aisle+':'+Math.floor(bay/CHUNK_BAYS)*CHUNK_BAYS);if(!entry)return;
  const m=entry.body,idx=m.count;if(idx>=m.instanceMatrix.count)return;
  const sg=side===0?-1:1;
- dummy.position.set(aisleX(aisle)+sg*3.4,TIER_Y[tier]+.015,bayZ(bay)+(slot-1.5)*.53);
- dummy.rotation.set(0,(side===0?Math.PI/2:-Math.PI/2)+((slot%3)-1)*.045,0);dummy.scale.set(1,1,1);dummy.updateMatrix();
+ // Four front-facing items in each of three depth rows. Logical IDs stay intact.
+ // Inverse world-X compensation must be applied AFTER rotation (not to the
+ // local mesh). This preserves circles, bottle shoulders and flat carton faces.
+ const row=shelfRow(bay),x=aisleX(aisle)+sg*(3.4+(row-1)*.43/MAP_WIDTH_MULTIPLIER),z=bayZ(shelfModuleBay(bay))+(slot-1.5)*1.65;
+ dummy.position.set(x,TIER_Y[tier]-.015,z);
+ dummy.rotation.set(0,(side===0?Math.PI/2:-Math.PI/2),0);dummy.scale.set(1,1,1);dummy.updateMatrix();
+ const e=dummy.matrix.elements;for(const i of [0,4,8])e[i]/=MAP_WIDTH_MULTIPLIER;
  m.setMatrixAt(idx,dummy.matrix);m.count++;
  m.setColorAt(idx,color.set(['#ffffff','#e9eeea','#e0e7e2'][slot%3]));
  for(const extra of [entry.cap,entry.seal]){extra.setMatrixAt(idx,dummy.matrix);extra.count=m.count;if(!bulkStock)extra.instanceMatrix.needsUpdate=true;}

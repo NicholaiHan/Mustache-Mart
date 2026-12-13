@@ -16,7 +16,7 @@ import {moveWithCollisions,isBlocked,blockedEquipment,PAYROLL_LAYOUT as PAY} fro
 import {cartonTexture} from './textures.js';
 import {MIRROR_SAVE_KEY,bestStartupSave,stampSave,guardedSave} from './save-rescue.mjs';
 import {
- FLOORS,AISLES,BAYS,TIERS,SLOTS,CENTS,DOCK,nearestWarehouseCrate,CELLS_PER_FLOOR,TOTAL_ITEMS,SAVE_KEY,MAP_WIDTH_MULTIPLIER,MAP_WIDTH_CENTER,toWideX,fromWideX,
+ FLOORS,AISLES,BAYS,TIERS,SLOTS,CENTS,DOCK,WAREHOUSE_CRATE_SOURCES,nearestWarehouseCrate,CELLS_PER_FLOOR,TOTAL_ITEMS,SAVE_KEY,MAP_WIDTH_MULTIPLIER,MAP_WIDTH_CENTER,toWideX,fromWideX,
  aisleX,bayZ,floorLabel,centsText,UPGRADES,cellId,decode,loadState,serialize,
  capacity,walkSpeed,playerMoveMultiplier,tryPlayerJump,price,skillAvailable,purchase,autoPlaceRobot,moveRobotFromMike,chooseRobotSpawnAisle,refreshCoinOffers,coinFlipStake,markCoinOfferSeen,declineCoinFlip,acceptCoinFlip,COIN_FLIP_FIRST_STAKE,payOut,place,earnings,buildBelt,beltCost,incomplete,
  floorStocked,itemsPerFloor,remaining,canOpenStore,hireRobot,FREE_BELT_PITCH,FREE_BELT_VECTORS,snapFreeCoordinate,freeBeltAt,placeFreeBelt,turnFreeBelt,takeFreeBelt,sellFreeBelt,deployFreeClaw,freeBeltConnected,nextFreeBelt,isTransferBridge,toggleFreeBeltJunction,completedFloors,crabEnabled,crabTamed,moveTamedCrab,setDeveloperCrab,advanceCrab,performCrabSwing,CRAB_UNLOCK_FLOORS,CRAB_ATTACK_SECONDS,botStep,cartStep,drivePlatform,liftPlatform,platformsOnFloor,closestPlatform,selectPlatform,loadPallet,unloadPallet,drivePallet,palletCapacity,assignRobot,setRobotAisle,repairRobot,resetRobotRepair,repairRange,ROBOT_REPAIR_SECONDS,robotPlatformFor,sellRobot,deployLadder,sellLadder,sellBelt,sellClaw,advanceBelts,takeBelt,beltInput,clawReceivingSegment,beltPickupSegment,BELT_CAPACITY,BELT_MOVE_SECONDS,deployClaw,rotateBelt,nearestClawSource,takePile
@@ -131,7 +131,7 @@ setInterval(save,5000);
 addEventListener('beforeunload',save);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
 function uiUpdate(){
- $('floorStat').textContent=floorLabel(s.floor)+' / F15';
+ $('floorStat').textContent=floorLabel(s.floor)+' / 1 FLOOR';
  $('money').textContent=centsText(s.money);
  $('pending').textContent=centsText(s.pending);
  $('carry').textContent=V.carry+' / '+capacity(s);
@@ -280,6 +280,9 @@ function cellToStock(){
  if(Math.abs(V.x-aisleX(a))>2.7||Math.abs(V.z-bayZ(bay))>1.75)return -1;
  const faceX=-Math.sin(V.yaw),side=faceX>=0?1:0;
  const tier=V.pitch>.78?3:V.pitch>.38?2:V.pitch<-.3?0:1;
+ // Fill the deepest available row first on the same physical shelf module.
+ const first=Math.floor(bay/3)*3;
+ for(let row=2;row>=0;row--){const id=cellId(s.floor,a,side,first+row,tier);if(s.fill[id]<SLOTS)return id;}
  return cellId(s.floor,a,side,bay,tier);
 }
 function nearestLadder(distance=1.8){
@@ -1052,12 +1055,12 @@ function syncRobots(){
 function syncCrab(now){
  if(!crabModel)return;
  const p=s.crab.patrol[s.floor],wave=now*.001;
- crabModel.position.set((p.x??aisleX(p.aisle))+.16*Math.sin(wave*.8),.15*Math.sin(wave*3.6),p.z);
+ crabModel.position.set((p.x??aisleX(p.aisle))+.16*Math.sin(wave*.8), .055*Math.sin(wave*3.6),p.z);
  crabModel.rotation.y+=((Math.abs((p.x??0)-aisleX(p.targetAisle??p.aisle))>.25?
    ((p.x??0)<aisleX(p.targetAisle??p.aisle)?-Math.PI/2:Math.PI/2):0)-crabModel.rotation.y)*.06;
  for(const leg of crabModel.userData.legs||[]){
-  leg.joint.rotation.z=Math.sin(wave*2.1+leg.index*1.6+leg.side)*.18;
-  leg.joint.rotation.y=Math.sin(wave*1.4+leg.index*1.1)*.085;
+  leg.joint.rotation.z=Math.sin(wave*2.1+leg.index*Math.PI+(leg.side>0?Math.PI:0))*.12;
+  leg.joint.rotation.y=Math.sin(wave*2.1+leg.index*Math.PI+(leg.side>0?Math.PI:0))*.11;
  }
  const striking=!crabTamed(s)&&now<crabSwingEnds;
  for(const [i,lens] of (crabModel.userData.warningLights||[]).entries()){
@@ -1527,8 +1530,27 @@ if(DEV_MODE){
     animatedClaws:crabModel.userData.jaws?.length||0,
     clawScales:(crabModel.userData.jaws||[]).map(j=>({x:j.scale.x,y:j.scale.y,z:j.scale.z,crusher:!!j.userData.crusherClaw}))};
   },
-  capturePreview(){updateDetail(V.x,V.z);renderer.render(scene,camera);return renderer.domElement.toDataURL('image/png');},
+  capturePreview(view=null){if(view&&[view.x,view.z,view.yaw,view.pitch].every(Number.isFinite)){V.x=view.x;V.z=view.z;V.y=0;V.vy=0;V.yaw=view.yaw;V.pitch=view.pitch;camera.position.set(toWideX(V.x),1.65,V.z);camera.rotation.set(V.pitch,V.yaw,0);}updateDetail(V.x,V.z);studioLighting.update(toWideX(V.x),V.z,performance.now());renderer.render(scene,camera);return renderer.domElement.toDataURL('image/png');},
   visualV2Stats(){const wall=world.getObjectByName('structuralWall'),deck=world.getObjectByName('shelfBoard'),back=world.getObjectByName('shelfBackPanel');const lum=m=>.2126*m.color.r+.7152*m.color.g+.0722*m.color.b;return {wall:wall?.material.color.getHexString(),deck:deck?.material.color.getHexString(),back:back?.material.color.getHexString(),contrast:wall&&deck?lum(wall.material)/lum(deck.material):0,roofTrusses:world.getObjectByName('roofTrussDiagonalWeb')?.count||0,fixtureCount:world.getObjectByName('alignedLuminaireDiffuser')?.count||0};},
+  visualV3Stats(aisle=0){
+   world.updateMatrixWorld(true);
+   let boards=0,utility=0,divider=0;const products=[];
+   world.traverse(o=>{
+    if(o.name==='shelfBoard')boards+=o.count||0;
+    if(o.name==='wallElectricalCabinet'||o.name==='wallVentilationFrame'||o.name==='wallFireEquipmentCabinet'||o.name==='wallUtilityAccess')utility++;
+    if(o.name==='rightSideInventoryDivider')divider++;
+    if(o.isInstancedMesh&&o.name==='shelfStockedProductsType'+(aisle%5)&&o.parent?.userData.aisle===aisle&&o.count){
+     const m=new THREE.Matrix4(),v=new THREE.Vector3(),g=o.geometry;g.computeBoundingBox();
+     for(let i=0;i<Math.min(o.count,48);i++){
+      o.getMatrixAt(i,m);m.premultiply(o.matrixWorld);
+      const p=new THREE.Vector3().setFromMatrixPosition(m);
+      g.boundingBox.clone().applyMatrix4(m).getSize(v);
+      products.push({x:p.x,y:p.y,z:p.z,w:v.x,h:v.y,d:v.z,kind:g.userData.productShape,geometry:g.type});
+     }
+    }
+   });
+   return {boards,utility,divider,products,floors:FLOORS,total:TOTAL_ITEMS,crateAccess:WAREHOUSE_CRATE_SOURCES.map(c=>({x:c.x,z:c.z,behind:c.z>DOCK.z,blocked:isBlocked(c.x,c.z-2.1,0)})),oldDividerBlocked:isBlocked(11.95,96.35+REAR_SHIFT,0)};
+  },
   conveyorRoutingStats(){let bridges=0,lifts=0;world.traverse(o=>{if(o.name==='overheadConveyorTransfer')bridges++;if(o.name==='transferLiftCasing')lifts++;});return {bridges,lifts,linked:s.freeBelts.filter(b=>b.routeTo>0).length,warehouseFeeds:s.claws.filter(c=>c.warehouseFeed).length};},
   megaFloorStats(){let renderedStock=0;world.traverse(o=>{if(o.isInstancedMesh&&o.name.startsWith('shelfStockedProductsType'))renderedStock+=o.count;});return {stocked:s.stocked,renderedStock,staticId:staticWorld?.uuid,frame:renderer.info.render.frame,contextLost:renderer.getContext().isContextLost(),crabUnlocked:s.crab.unlocked};},
   worldLayoutStats(){return {scaleX:world.scale.x,originX:world.position.x,proportions:world.userData.proportionStats,
