@@ -90,18 +90,55 @@ function moveAngle(s,bot,step,angle,canMove){
  bot.x=x;bot.z=z;return true;
 }
 // Robots ignore other robot bodies, but steer around solid equipment and racks.
+// A small local grid search finds a real free path around corners and
+// conveyor ends, instead of alternating steering angles every frame.
+function detourPath(s,bot,gx,gz,canMove){
+ const unit=.60,limit=9,originX=bot.x,originZ=bot.z;
+ const queue=[{i:0,j:0,x:originX,z:originZ,parent:null}],seen=new Set(['0,0']);
+ const baseline=Math.hypot(gx-originX,gz-originZ);let best=null,bestScore=Infinity;
+ for(let k=0;k<queue.length&&k<340;k++){
+  const p=queue[k];
+  if(p.parent){const remaining=Math.hypot(gx-p.x,gz-p.z),score=remaining+Math.hypot(p.x-originX,p.z-originZ)*.09;if(remaining<baseline-.45&&score<bestScore){best=p;bestScore=score;}}
+  for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){
+   const i=p.i+di,j=p.j+dj,key=i+','+j;if(Math.abs(i)>limit||Math.abs(j)>limit||seen.has(key))continue;
+   const x=originX+i*unit,z=originZ+j*unit;if(!robotWalkable(x,z)||canMove&&!canMove(x,z))continue;
+   if(!robotPathClear(s,{...bot,x:p.x,z:p.z},x,z,canMove))continue;
+   seen.add(key);queue.push({i,j,x,z,parent:p});
+  }
+ }
+ if(!best)return [];
+ const path=[];for(let p=best;p?.parent;p=p.parent)path.unshift({x:p.x,z:p.z});return path;
+}
 export function walkRobotAround(s,bot,gx,gz,dt,speed,canMove=null){
  const dx=gx-bot.x,dz=gz-bot.z,dist=Math.hypot(dx,dz);
- if(dist<1e-5)return false;
- const step=Math.min(dist,Math.max(0,dt)*speed);
- if(step<=0)return false;
- const heading=Math.atan2(dz,dx);
- if(moveAngle(s,bot,step,heading,canMove))return true;
- const turn=bot.id%2===0?1:-1;
- for(const a of [.44,.90,1.42,1.9,2.25]){
-  if(moveAngle(s,bot,step,heading+turn*a,canMove))return true;
-  if(moveAngle(s,bot,step,heading-turn*a,canMove))return true;
+ if(dist<1e-5){bot.navDetour=null;return false;}
+ const step=Math.min(dist,Math.max(0,dt)*speed);if(step<=0)return false;
+ const heading=Math.atan2(dz,dx),probe=Math.min(dist,Math.max(step,1.45));
+ const direct=robotPathClear(s,bot,bot.x+dx/dist*probe,bot.z+dz/dist*probe,canMove);
+ if(direct){bot.navDetour=null;return moveAngle(s,bot,step,heading,canMove);}
+ let route=bot.navDetour;
+ if(!route||Math.hypot(route.gx-gx,route.gz-gz)>1.4||!route.points.length){
+  // Rate-limit the more expensive search. Recover only after the stall timer.
+  bot.navSearchDelay=Math.max(0,(bot.navSearchDelay||0)-dt);
+  if(bot.navSearchDelay>0)return false;
+  bot.navSearchDelay=.65;route={gx,gz,points:detourPath(s,bot,gx,gz,canMove)};bot.navDetour=route;
  }
- // A blocked physical route waits; other robots never count as obstacles.
- return false;
+ while(route.points.length&&Math.hypot(bot.x-route.points[0].x,bot.z-route.points[0].z)<.13)route.points.shift();
+ if(!route.points.length)return false;
+ const p=route.points[0],sx=p.x-bot.x,sz=p.z-bot.z;
+ if(moveAngle(s,bot,Math.min(step,Math.hypot(sx,sz)),Math.atan2(sz,sx),canMove))return true;
+ bot.navDetour=null;return false;
+}
+// Track meaningful progress toward the same goal, not tiny corner oscillations.
+// Recovery is a last-resort local relocation into a verified free position.
+export function recoverRobotProgress(bot,goal,dt,canMove,onRecover=()=>{}){
+ const distance=Math.hypot(bot.x-goal.x,bot.z-goal.z),w=bot.navWatch;
+ if(!w||Math.hypot(w.x-goal.x,w.z-goal.z)>1.8){bot.navWatch={x:goal.x,z:goal.z,best:distance,anchorX:bot.x,anchorZ:bot.z,seconds:0};return false;}
+ if(distance<w.best-.30||Math.hypot(bot.x-w.anchorX,bot.z-w.anchorZ)>1.8){w.best=Math.min(w.best,distance);w.anchorX=bot.x;w.anchorZ=bot.z;w.seconds=0;return false;}
+ w.seconds+=Math.max(0,dt);if(w.seconds<10)return false;
+ const valid=(x,z)=>robotWalkable(x,z)&&(!canMove||canMove(x,z));
+ const candidates=[];for(let ring=1;ring<=18;ring++){const radius=ring*.45;for(let i=0;i<24;i++){const a=i*Math.PI/12,x=bot.x+Math.cos(a)*radius,z=bot.z+Math.sin(a)*radius;if(valid(x,z)&&(bot.z>LAST_BAY+1.85||z>LAST_BAY+1.85||aisleBand(x)===aisleBand(bot.x)))candidates.push({x,z,score:Math.hypot(x-goal.x,z-goal.z)+radius*.13});}}
+ candidates.sort((a,b)=>a.score-b.score);const point=candidates[0];
+ if(point){bot.x=point.x;bot.z=point.z;bot.navRecoveries=(bot.navRecoveries||0)+1;}
+ bot.navWatch=null;onRecover();return !!point;
 }

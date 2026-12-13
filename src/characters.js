@@ -193,9 +193,9 @@ function botAppearance(r){
  // A prominent fault lamp stays on the chassis even when the lifting mast rises.
  const repairBeacon=new THREE.Mesh(
   new THREE.SphereGeometry(.16,14,10),
-  new THREE.MeshBasicMaterial({color:'#f15b42'})
+  new THREE.MeshBasicMaterial({color:'#56e583'})
  );
- repairBeacon.name='repairBeacon';repairBeacon.position.set(0,2.07,0);repairBeacon.visible=false;b.add(repairBeacon);
+ repairBeacon.name='repairBeacon';repairBeacon.position.set(0,2.07,0);repairBeacon.visible=true;b.add(repairBeacon);
  const alarmBase=round(.32,.09,.32,trim,b);alarmBase.position.set(0,1.94,0);
  const hatch=round(.55,.07,.44,trim,b);hatch.position.set(0,1.31,.13);
  {

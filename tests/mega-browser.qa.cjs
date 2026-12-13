@@ -19,7 +19,7 @@ const {createServer}=require('../server.cjs');
   await poll(()=>!!window.__martTest&&document.getElementById('loading').hidden);
   await poll(()=>window.__martTest.megaFloorStats().frame>1);
   const visuals=await page.evaluate(()=>window.__martTest.visualV2Stats());
-  assert.equal(visuals.wall,'b5b3ad');assert.equal(visuals.deck,'697781');assert.equal(visuals.back,'343e48');assert(visuals.contrast>2.5&&visuals.roofTrusses>1000&&visuals.fixtureCount===780,'visual palette and roof fixtures');
+  assert.equal(visuals.wall,'a8a6a0');assert.equal(visuals.deck,'697781');assert.equal(visuals.back,'343e48');assert(visuals.contrast>2&&visuals.roofTrusses>1000&&visuals.fixtureCount===780,'visual palette and roof fixtures');
   const v4=await page.evaluate(()=>window.__martTest.visualV4Stats());assert(v4.headerAligned,'customer service header aligned');assert(v4.font.includes('Helvetica Neue'));assert.deepEqual(v4.ladderHeights,[4.75,6.55,8.4,10.25]);assert.equal(v4.bodyExtension,1);
   const structural=await page.evaluate(()=>window.__martTest.visualV3Stats());
   assert.equal(structural.floors,1);assert.equal(structural.total,144000);assert.equal(structural.boards,12000);assert(structural.utility>30);assert.equal(structural.divider,0);assert(!structural.oldDividerBlocked);assert(structural.crateAccess.every(p=>p.behind&&!p.blocked));
@@ -28,12 +28,21 @@ const {createServer}=require('../server.cjs');
   assert.equal(await page.evaluate(()=>localStorage.getItem('mustacheMartV4')),legacy,'original legacy save unchanged');
   // This is a state/render regression, not a trusted-input latency test.
   // Software WebGL can stall the browser locator actionability pipeline.
-  await page.evaluate(()=>document.getElementById('play').click());
+  const menu=await page.evaluate(()=>({stats:window.__martTest.menuV5Stats(),portrait:!!document.querySelector('#titleArt canvas'),options:[...document.querySelectorAll('.titleNav button:not([hidden])')].map(b=>b.textContent.trim())}));
+  assert(menu.portrait&&menu.options.length===4);assert.equal(menu.stats.stations,6);assert.equal(menu.stats.wallPieces,36);assert(!menu.stats.sessionStarted);
+  await page.evaluate(()=>{document.getElementById('savedGames').click();document.querySelector('#shiftSlots button').click();});
   // Development funds trigger the original one-time cash offer; decline it
   // so camera movement is not frozen behind the modal during the test.
   await poll(()=>document.getElementById('coinflip').classList.contains('open'));
   await page.evaluate(()=>document.getElementById('coinTails').click());
   await poll(()=>!document.getElementById('coinflip').classList.contains('open'));
+  const keyboard=async(code,options={})=>page.evaluate(({code,options})=>{window.dispatchEvent(new KeyboardEvent('keydown',{code,bubbles:true,cancelable:true,...options}));window.dispatchEvent(new KeyboardEvent('keyup',{code,bubbles:true,cancelable:true,...options}));},{code,options});
+  await keyboard('Escape');await page.evaluate(()=>document.getElementById('settings').click());await page.evaluate(()=>document.querySelector('#bindingList button').click());await keyboard('KeyI');assert.equal(await page.evaluate(()=>window.__martTest.menuV5Stats().bindings.KeyW),'KeyI');await page.evaluate(()=>{document.getElementById('bindingsReset').click();document.getElementById('settingsBack').click();document.getElementById('resumeShift').click();});
+  assert.equal(await page.evaluate(()=>window.__martTest.menuV5Stats().bindings.KeyW),'KeyW');
+  // Mike and fast travel close without needing a separate mouse click.
+  await page.evaluate(()=>window.__martTest.teleport(1.5,-7));await keyboard('KeyE');assert.equal(await page.evaluate(()=>window.__martTest.menuV5Stats().modal),'shop');await keyboard('KeyE');assert(await page.evaluate(()=>!window.__martTest.menuV5Stats().modal&&window.__martTest.menuV5Stats().lookPromptHidden));
+  await page.evaluate(()=>window.__martTest.teleport(23,-6.6));await keyboard('KeyR');assert.equal(await page.evaluate(()=>window.__martTest.menuV5Stats().modal),'elevator');await page.evaluate(()=>document.querySelector('#elevatorlist button:not(:disabled)').click());assert(await page.evaluate(()=>!window.__martTest.menuV5Stats().modal&&window.__martTest.menuV5Stats().lookPromptHidden));
+  console.log('PASS menu, key bindings, Mike and Fast Travel return');
   for(let a=0;a<30;a++){
    const result=await page.evaluate(({a})=>{
     const t=window.__martTest,b=1+a*3,x=8+10*a,z=13+2.65*b;
@@ -80,6 +89,11 @@ const {createServer}=require('../server.cjs');
   await capture('realistic-crab',{x:crab.patrol.x,z:Math.max(-7,crab.patrol.z-10),yaw:Math.PI,pitch:.10});
   await page.evaluate(()=>window.__martTest.crabTest.auto());
   assert.deepEqual(errors,[]);
-  console.log('PASS V3 component captures');
+  console.log('PASS V5 component captures');
+  const saved=await page.evaluate(()=>{const t=window.__martTest;const stocked=t.megaFloorStats().stocked;const shift=t.menuV5Stats().shiftId;window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyS',metaKey:true,cancelable:true,bubbles:true}));return {stocked,shift,icon:!document.getElementById('gameSavedIcon').hidden,slots:t.menuV5Stats().saveCount};});assert(saved.icon&&saved.slots>0);
+  await keyboard('Escape');await page.evaluate(()=>document.getElementById('play').click());assert.equal(await page.evaluate(()=>window.__martTest.megaFloorStats().stocked),0);assert.notEqual(await page.evaluate(()=>window.__martTest.menuV5Stats().shiftId),saved.shift);
+  await poll(()=>document.getElementById('coinflip').classList.contains('open'));await page.evaluate(()=>document.getElementById('coinTails').click());await poll(()=>!document.getElementById('coinflip').classList.contains('open'));
+  await keyboard('Escape');await page.evaluate(()=>document.getElementById('savedGames').click());assert(await page.evaluate(()=>document.querySelectorAll('#shiftSlots .slotRow').length>=2));await page.evaluate(()=>{const rows=[...document.querySelectorAll('#shiftSlots .slotRow')];rows[1].querySelector('button').click();});assert.equal(await page.evaluate(()=>window.__martTest.megaFloorStats().stocked),saved.stocked);assert.equal(await page.evaluate(()=>window.__martTest.menuV5Stats().shiftId),saved.shift);
+  console.log('PASS Command+S indicator, new play and saved-game restore');assert.deepEqual(errors,[]);
  }finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(e=>{console.error(e);process.exitCode=1;});

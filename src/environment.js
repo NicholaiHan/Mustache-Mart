@@ -275,12 +275,12 @@ function buildShell(){
  const left=MEGA.left,right=MEGA.right,front=MEGA.front,back=MEGA.back;
  const cx=(left+right)/2,cz=(front+back)/2,w=right-left,d=back-front,H=MEGA.ceilingHeight;
  const floorTex=polishedTileTexture();floorTex.repeat.set(w/7,d/7);
- const floorMat=new THREE.MeshPhysicalMaterial({map:floorTex,roughness:.29,metalness:0,clearcoat:.24,clearcoatRoughness:.35,bumpMap:floorTex,bumpScale:.0018});
+ const floorMat=new THREE.MeshPhysicalMaterial({color:'#e0e0dd',map:floorTex,roughness:.29,metalness:0,clearcoat:.24,clearcoatRoughness:.35,bumpMap:floorTex,bumpScale:.0018});
  const ground=add(new THREE.Mesh(new THREE.PlaneGeometry(w,d),floorMat));ground.name='commercialPorcelainFloor';ground.rotation.x=-Math.PI/2;ground.position.set(cx,0,cz);ground.receiveShadow=true;
  const wallMap=matteWallTexture();wallMap.repeat.set(1,1);
- const paint=new THREE.MeshStandardMaterial({color:'#b5b3ad',map:wallMap,roughness:.70,bumpMap:wallMap,bumpScale:.009});
+ const paint=new THREE.MeshStandardMaterial({color:'#a8a6a0',map:wallMap,roughness:.70,bumpMap:wallMap,bumpScale:.009});
  const ceilingPaint=new THREE.MeshStandardMaterial({color:'#e5e8eb',roughness:.8});
- const lower=new THREE.MeshStandardMaterial({color:'#9caab1',roughness:.58,metalness:.12});
+ const lower=new THREE.MeshStandardMaterial({color:'#939fa6',roughness:.58,metalness:.12});
  const concrete=new THREE.MeshStandardMaterial({color:'#c2c3bc',roughness:.88});
  const steel=new THREE.MeshStandardMaterial({color:'#a3acac',metalness:.32,roughness:.39});
  const trim=new THREE.MeshStandardMaterial({color:'#59666a',metalness:.22,roughness:.47});
@@ -298,12 +298,12 @@ function buildShell(){
    if(b-a<=.001||y1-y0<=.001)return;
    const m=part(name,axis==='x'?b-a:.50,y1-y0,axis==='x'?.50:b-a,
     axis==='x'?(a+b)/2:fixed,(y0+y1)/2,axis==='x'?fixed:(a+b)/2,mat);
-   if(mat===paint){const pos=m.geometry.attributes.position,uv=m.geometry.attributes.uv;for(let i=0;i<pos.count;i++){const u=(axis==='x'?pos.getX(i)+m.position.x:pos.getZ(i)+m.position.z)/4;uv.setXY(i,u,(pos.getY(i)+m.position.y)/4);}uv.needsUpdate=true;}
+   if(mat===paint||mat===lower){const pos=m.geometry.attributes.position,uv=m.geometry.attributes.uv;for(let i=0;i<pos.count;i++){const u=(axis==='x'?pos.getX(i)+m.position.x:pos.getZ(i)+m.position.z)/4;uv.setXY(i,u,(pos.getY(i)+m.position.y)/4);}uv.needsUpdate=true;}
    m.receiveShadow=true;
   };
   const solid=(a,b)=>{panel(a,b,0,1.12,lower,'wallWainscot');panel(a,b,1.12,H,paint);};
   for(const o of openings.slice().sort((a,b)=>a.a-b.a)){
-   solid(cursor,o.a);panel(o.a,o.b,0,o.y0,o.y0>1.12?paint:lower);panel(o.a,o.b,o.y1,H,paint);
+   solid(cursor,o.a);panel(o.a,o.b,0,Math.min(1.12,o.y0),lower,'wallWainscot');panel(o.a,o.b,1.12,o.y0,paint);panel(o.a,o.b,o.y1,H,paint);
    if(o.window){
     const mid=(o.a+o.b)/2,len=o.b-o.a,h=o.y1-o.y0,yy=(o.y0+o.y1)/2;
     const make=(ww,hh,dd,off,y,mat,name)=>part(name,axis==='x'?ww:dd,hh,axis==='x'?dd:ww,axis==='x'?mid+off:fixed,y,axis==='x'?fixed:mid+off,mat);
@@ -633,24 +633,13 @@ function buildService(){
   const root=new THREE.Group();root.name='expressStation';root.userData={station:station.id,keepProportion:true};
   root.position.set(station.x,0,station.z);root.rotation.y=station.angle;add(root);
   const R=(w,h,d,mat,x,y,z)=>{const m=round(w,h,d,mat,root);m.position.set(x,y,z);return m;};
-  R(5.84,6.95,.24,dark,0,3.475,-.05);
-  R(5.52,6.70,.24,brushed,0,3.35,0);R(4.95,6.18,.18,dark,0,3.25,.20);
-  for(const side of [-1,1]){
-   R(2.37,5.84,.14,brushed,side*1.18,3.16,.365);
-   R(1.77,4.91,.045,pale,side*1.19,3.24,.476);
-   for(const x of [side*.20,side*2.15])R(.043,5.79,.035,dark,x,3.16,.48);
-   R(1.53,.037,.04,brass,side*1.19,.72,.51);
-   R(.17,6.43,.31,brushed,side*2.55,3.27,.34);
-   R(.035,6.12,.06,dark,side*2.44,3.18,.52);
-  }
-  R(.055,5.9,.06,dark,0,3.17,.53);R(5.83,.45,.39,dark,0,6.82,.05);
-  R(5.28,.09,.62,brushed,0,.06,.63);
-  for(let i=0;i<6;i++)R(4.78,.012,.025,dark,0,.11,.42+i*.067);
-  const display=textLabel('LEVEL 01  /  EXPRESS',3.9,.30,'#203738','#b1e8cb',30,'interior');
-  display.position.set(0,6.82,.265);root.add(display);
-  const title=textLabel(station.label,5.2,.53,'#394d4e','#f3f5ed',34,'interior');title.position.set(0,7.37,.37);root.add(title);
-  R(.44,1.05,.13,dark,3.1,2.08,.36);R(.32,.26,.04,new THREE.MeshBasicMaterial({color:'#a1e6c1'}),3.1,2.33,.435);
-  for(const y of [1.85,2.01]){const button=new THREE.Mesh(new THREE.CylinderGeometry(.066,.066,.039,16),brushed);button.rotation.x=Math.PI/2;button.position.set(3.1,y,.46);root.add(button);}
+  // Open four-wall alcove: back, two side walls and a front wall with a wide opening.
+  const concreteWall=new THREE.MeshStandardMaterial({color:'#a8a6a0',roughness:.78});
+  R(6.75,4.2,.24,concreteWall,0,2.1,-.55).name='fastTravelBackWall';
+  for(const side of [-1,1]){R(.24,4.2,3.5,concreteWall,side*3.28,2.1,1.25).name='fastTravelSideWall';R(.78,4.2,.24,concreteWall,side*2.90,2.1,2.88).name='fastTravelFrontPier';}
+  R(6.75,.50,.24,concreteWall,0,4.45,2.88).name='fastTravelFrontHeader';
+  const title=textLabel('FAST TRAVEL  /  '+station.label,5.9,.45,'#394d4e','#f3f5ed',32,'interior');title.position.set(0,4.45,3.02);root.add(title);
+  const marker=textLabel('E  ·  SELECT DESTINATION',3.8,.48,'#304542','#f3f5ed',32,'interior');marker.position.set(0,2.25,-.39);root.add(marker);
  }
  // Removed the interior warehouse divider. Rear storage remains open.
  // Pallets are staged just beside the left-wall Supply Portal, with enough
@@ -824,6 +813,7 @@ function drawProduct(id,slot){
  // Each product uses uniform scaling; no stretched cans or oval bottles.
  const row=shelfRow(bay),x=aisleX(aisle)+sg*(3.4+(row-1)*.82/MAP_WIDTH_MULTIPLIER),z=bayZ(shelfModuleBay(bay))+(slot-1.5)*1.75+(row-1)*.55;
  dummy.position.set(x,TIER_Y[tier]-.015,z);
+ // Both shelf sides face their aisle; wrapped product art is centered on +Z.
  dummy.rotation.set(0,(side===0?Math.PI/2:-Math.PI/2),0);dummy.scale.setScalar([2.02,2.35,2.05,2.1,2.65][aisle%5]);dummy.updateMatrix();
  const e=dummy.matrix.elements;for(const i of [0,4,8])e[i]/=MAP_WIDTH_MULTIPLIER;
  m.setMatrixAt(idx,dummy.matrix);m.count++;
@@ -832,5 +822,5 @@ function drawProduct(id,slot){
  if(!bulkStock){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;}
 }
 
-return {buildShell,buildService,buildShelves,updateDetail,refreshStock,drawProduct,getMike:()=>mikeModel};
+return {buildShell,buildService,buildShelves,updateDetail,refreshStock,drawProduct,getMike:()=>mikeModel,menuPortrait:()=>mikePortraitCanvas(12)};
 }

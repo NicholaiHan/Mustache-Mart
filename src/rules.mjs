@@ -1,5 +1,5 @@
-import {walkRobotAround,rescueStackedRobot,normalizeRobotSpawns,robotBlocker} from './robot-traffic.mjs';
-import {ladderTop,ROBOT_BODY_EXTENSION} from './ladder.mjs';
+import {walkRobotAround,rescueStackedRobot,normalizeRobotSpawns,robotBlocker,robotWalkable,recoverRobotProgress} from './robot-traffic.mjs';
+import {ladderTop,ROBOT_BODY_EXTENSION,stackedLadderTop} from './ladder.mjs';
 import {ROBOT_SPAWN_PITCH,ACTIVE_QUEUE_SLOTS,queueRank,queueWaitingPoint,pickupAvailable,reservePickup,releasePickup,canCollectPickup} from './robot-pickup-queue.mjs';
 import {MEGA,REAR_SHIFT,REAR_WALK,LAST_BAY,crabEligible,shelfModule} from './mega-layout.mjs';
 // Pure rules for Mustache Mart. No rendering, network, or OS dependencies.
@@ -46,6 +46,8 @@ export const UPGRADES=[
 {id:'ladderUnit',name:'Additional Portable Ladder',detail:'One more climbable ladder to install on any aisle; sell back for half its cost.',base:65,factor:1.2,max:24},
 {id:'cart',name:'Motorized Platform Ladder',detail:'Buy up to 10 separate player-operated lifting platforms. Ride the nearest one with F; none stock shelves automatically.',base:140,factor:1.55,max:10},
 {id:'cartSpeed',name:'Platform Drive Motor',detail:'Improve your motorized ladder platform driving speed.',base:110,factor:1.65,max:10},
+{id:'palletLicense',name:'Pellet License',detail:'Use mouse-look and normal WASD strafing to drive the pallet jack instead of steering with A/D.',base:125,factor:1,max:1},
+{id:'palletSpeed',name:'Pallet Jack Speed',detail:'Four speed levels: +25%, +50%, +100%, +200% above original jack speed.',base:180,factor:2.1,max:4},
 {id:'palletCapacity',name:'Pallet Jack Capacity',detail:'Increase carrying from 1/20 aisle through 1/16, 1/8, 1/4, 1/2, up to ONE whole aisle. Expensive logistics investment.',base:10000,factor:5,max:5},
 {id:'itemClaw',name:'Automated Item Claw',detail:'One placeable claw picks from the nearest stocked inventory source and feeds a connected conveyor. Use K to deploy.',base:450,factor:1.35,max:40},
 {id:'robot',name:'Mustache Stocker Bot',detail:'Spawns immediately into the first unoccupied aisle on your working floor; if all aisles have bots, joins the nearest least-crowded aisle. Move robots from Mike’s management pad. Intact bots sell for 50%; crab wrecks for 25%.',base:250,factor:1.38,max:70},
@@ -100,7 +102,7 @@ export function loadState(text){
   for(let i=0;i<s.belts[f][a];i++)s.beltDirection[f][a][i]=limit(d.beltDirection?.[f]?.[a]?.[i],3);
   const t=Number(d.beltTimers?.[f]?.[a]);s.beltTimers[f][a]=Number.isFinite(t)?Math.max(0,Math.min(30,t)):0;
  }
- if(Array.isArray(d.ladders))s.ladders=d.ladders.slice(0,50).map((l,i)=>({id:limit(l.id,1000000)||i+1,floor:limit(l.floor,FLOORS-1),aisle:limit(l.aisle,AISLES-1),bay:limit(l.bay,BAYS-1),x:aisleX(limit(l.aisle,AISLES-1)),z:bayZ(limit(l.bay,BAYS-1)),paid:limit(l.paid,100000),kind:l.kind==='ladderUnit'?'ladderUnit':'ladder'}));
+ if(Array.isArray(d.ladders))s.ladders=d.ladders.slice(0,50).map((l,i)=>({id:limit(l.id,1000000)||i+1,floor:limit(l.floor,FLOORS-1),aisle:limit(l.aisle,AISLES-1),bay:limit(l.bay,BAYS-1),x:aisleX(limit(l.aisle,AISLES-1)),z:bayZ(limit(l.bay,BAYS-1)),paid:limit(l.paid,100000),kind:l.kind==='ladderUnit'?'ladderUnit':'ladder',stack:l.stack&&['ladder','ladderUnit'].includes(l.stack.kind)?{kind:l.stack.kind,paid:limit(l.stack.paid,100000)}:null}));
  s.ladderNextId=Math.max(limit(d.ladderNextId,1000000)||1,...s.ladders.map(l=>l.id+1));
  s.claws=Array.isArray(d.claws)?d.claws.slice(0,40).map((c,i)=>({id:limit(c.id,1000000)||i+1,floor:limit(c.floor,FLOORS-1),aisle:limit(c.aisle,AISLES-1),bay:limit(c.bay,BAYS-1),x:Number.isFinite(c.x)?Number(c.x):aisleX(limit(c.aisle,AISLES-1))+2.1,z:Number.isFinite(c.z)?Number(c.z):bayZ(limit(c.bay,BAYS-1)),paid:limit(c.paid,100000),timer:0,freeBeltId:limit(c.freeBeltId,1000000),warehouseFeed:c.warehouseFeed===true||!d.warehouseLayoutRevision&&!!c.freeBeltId&&[5.1,9.4].some(x=>Math.hypot(Number(c.x)-x,Number(c.z)-(95.95+REAR_SHIFT))<=4.6)})):[];
  s.clawNextId=Math.max(limit(d.clawNextId,1000000)||1,...s.claws.map(c=>c.id+1));
@@ -494,10 +496,14 @@ export function deployLadder(s,f,a,bay){
  const l={id:s.ladderNextId++,floor:f,aisle:a,bay,x:aisleX(a),z:bayZ(bay),kind:owned.kind,paid:owned.paid};
  s.ladders.push(l);return l;
 }
+export function stackLadder(s,id){
+ const l=s.ladders.find(l=>l.id===id&&l.floor===s.floor);if(!l||l.stack||!s.ladderInventory.length)return null;
+ l.stack=s.ladderInventory.shift();return l;
+}
 export function sellLadder(s,id){
  const i=s.ladders.findIndex(l=>l.id===id);if(i<0)return 0;
- const [l]=s.ladders.splice(i,1);const refund=Math.floor(l.paid/2);
- s.money+=refund;s.levels[l.kind]=Math.max(0,s.levels[l.kind]-1);return refund;
+ const [l]=s.ladders.splice(i,1);const refund=Math.floor(l.paid/2)+(l.stack?Math.floor(l.stack.paid/2):0);
+ s.money+=refund;for(const part of [l,l.stack].filter(Boolean))s.levels[part.kind]=Math.max(0,s.levels[part.kind]-1);return refund;
 }
 export function sellBelt(s,f,a,segment){
  if(!Number.isInteger(segment)||segment!==s.belts[f]?.[a]-1)return 0;
@@ -522,15 +528,18 @@ export function loadPallet(s){
  const amount=palletCapacity(s)-p.load;if(amount<=0)return 0;
  p.load+=amount;return amount; // warehouse has an unlimited supply, not belts
 }
-export function drivePallet(s,forward,turn,dt,canTravel=null){
+export const palletSpeed=s=>4.2*[1,1.25,1.5,2,3][Math.max(0,Math.min(4,s.levels.palletSpeed||0))];
+export function drivePallet(s,forward,turn,dt,canTravel=null,viewYaw=0){
  const p=s.pallet;if(!p.driving||dt<=0)return false;
- p.yaw+=Math.max(-1,Math.min(1,turn))*dt*1.3;
- const speed=4.2;const dx=Math.sin(p.yaw)*Math.max(-1,Math.min(1,forward))*dt*speed;
- const dz=-Math.cos(p.yaw)*Math.max(-1,Math.min(1,forward))*dt*speed;
- const x=p.x+dx,z=p.z+dz;
- if(x<MEGA.left+2||x>MEGA.right-3||z<10||z>MEGA.back-2)return false;
- if(canTravel&&!canTravel(x,z))return false;
- p.x=x;p.z=z;return true;
+ const licensed=!!s.levels.palletLicense, f=Math.max(-1,Math.min(1,forward)),side=Math.max(-1,Math.min(1,turn));
+ const speed=palletSpeed(s), length=licensed?Math.max(1,Math.hypot(f,side)):1;
+ if(licensed)p.yaw=viewYaw;else p.yaw+=side*dt*1.3;
+ const dx=(licensed?(-Math.sin(viewYaw)*f+Math.cos(viewYaw)*side)/MAP_WIDTH_MULTIPLIER:Math.sin(p.yaw)*f)*dt*speed/length;
+ const dz=(licensed?-Math.cos(viewYaw)*f-Math.sin(viewYaw)*side:-Math.cos(p.yaw)*f)*dt*speed/length;
+ const valid=(x,z)=>x>=MEGA.left+1&&x<=MEGA.right-1&&z>=MEGA.front+1&&z<=MEGA.back-1&&(!canTravel||canTravel(x,z));
+ const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.18)),ox=p.x,oz=p.z;
+ for(let i=0;i<n;i++){if(valid(p.x+dx/n,p.z))p.x+=dx/n;if(valid(p.x,p.z+dz/n))p.z+=dz/n;}
+ return p.x!==ox||p.z!==oz;
 }
 export function unloadPallet(s){
  const p=s.pallet;if(!p.load)return 0;
@@ -549,7 +558,7 @@ export function takePile(s,index,count=1){
 }
 export function deployClaw(s,f,a,bay){
  if(!s.clawInventory.length||f<0||f>=FLOORS||a<0||a>=AISLES||bay<0||bay>=BAYS)return null;
- if(s.claws.some(c=>c.floor===f&&c.aisle===a&&c.bay===bay))return null;
+ if(s.claws.some(c=>!c.freeBeltId&&c.floor===f&&c.aisle===a&&c.bay===bay&&Math.hypot(c.x-(aisleX(a)+2.1),c.z-bayZ(bay))<.8))return null;
  const paid=s.clawInventory.shift().paid;
  const claw={id:s.clawNextId++,floor:f,aisle:a,bay,x:aisleX(a)+2.1,z:bayZ(bay),paid,timer:0};
  s.claws.push(claw);return claw;
@@ -815,6 +824,12 @@ export const REAR_CROSSWALK=REAR_WALK;
 export function separateStocker(s,r,dt){
  return rescueStackedRobot(s,r)?1:0;
 }
+function robotServicePoint(r,target,canMove,range=1.55){
+ const valid=(x,z)=>robotWalkable(x,z)&&(!canMove||canMove(x,z));
+ if(valid(target.x,target.z))return target;
+ const candidates=[];for(const radius of [.75,1.05,1.3,1.55,2,2.6]){if(radius>range)break;for(let i=0;i<16;i++){const a=i*Math.PI/8,x=target.x+Math.cos(a)*radius,z=target.z+Math.sin(a)*radius;if(valid(x,z))candidates.push({x,z,d:Math.hypot(x-r.x,z-r.z)+radius*.3});}}
+ candidates.sort((a,b)=>a.d-b.d);return candidates[0]||null;
+}
 function approach(s,r,x,z,dt,speed,canMove=null){
  let gx=x,gz=z;
  const crossing=Math.abs(r.x-x)>2.2&&Math.round((r.x-8)/10)!==Math.round((x-8)/10);
@@ -823,12 +838,12 @@ function approach(s,r,x,z,dt,speed,canMove=null){
  }else if(crossing){
   gx=x;gz=REAR_CROSSWALK;
  }
- walkRobotAround(s,r,gx,gz,dt,speed,canMove);
+ r.navGoal={x:gx,z:gz};walkRobotAround(s,r,gx,gz,dt,speed,canMove);
  // Stock sources can be collected from just beyond one body diameter,
  // keeping multiple workers from insisting on one identical center point.
  // Shelf targets still require precise positioning and the usual lift rules.
  const range=r.phase==='supply'?1.35:.31;
- return Math.hypot(x-r.x,z-r.z)<range;
+ const reached=Math.hypot(x-r.x,z-r.z)<range;if(reached)r.navGoal=null;return reached;
 }
 export function robotPlatformFor(s,id){
  const {floor,aisle,bay,tier}=decode(id);
@@ -840,14 +855,14 @@ export function robotPlatformFor(s,id){
 }
 export function robotLadderFor(s,id){
  const {floor,aisle,bay,tier}=decode(id);
- if(tier<2||(tier===3&&(s.levels.ladderPlus||0)<3))return null;
- return s.ladders.find(l=>l.floor===floor&&l.aisle===aisle&&shelfModule(l.bay)===shelfModule(bay))||null;
+ if(tier<2)return null;
+ return s.ladders.find(l=>l.floor===floor&&l.aisle===aisle&&shelfModule(l.bay)===shelfModule(bay)&&(tier===2||stackedLadderTop(s.levels.ladderPlus,l.stack)>=10.25))||null;
 }
 export function robotAccessFor(s,id){
  const {aisle,bay,tier}=decode(id);
  if(tier<2)return {x:aisleX(aisle),z:bayZ(bay),base:0,body:tier===1?ROBOT_BODY_EXTENSION:0};
  const ladder=robotLadderFor(s,id);
- if(ladder)return {x:ladder.x,z:ladder.z,base:tier===2?4.75:ladderTop(s.levels.ladderPlus),body:ROBOT_BODY_EXTENSION,ladder};
+ if(ladder)return {x:ladder.x,z:ladder.z,base:tier===2?4.75:stackedLadderTop(s.levels.ladderPlus,ladder.stack),body:ROBOT_BODY_EXTENSION,ladder};
  const platform=robotPlatformFor(s,id);
  if(platform)return {x:platform.x??aisleX(platform.aisle),z:platform.z,base:platform.liftHeight+1.3,body:ROBOT_BODY_EXTENSION,platform};
  return null;
@@ -922,7 +937,8 @@ export function robotSource(s,r){
   return metric(u)-metric(v);
  });
  // Physical queue positions replace the old jittering ID-offset sources.
- return candidates[0];
+ const available=candidates.filter(p=>!r.navSkip||p.type!==r.navSkip.type||(p.type==='freeBelt'?p.id!==r.navSkip.id:p.aisle!==r.navSkip.aisle||p.segment!==r.navSkip.segment));
+ return available[0]||candidates[0];
 }
 export const ROBOT_BREAKDOWN_RANGES=[[30,50],[50,100],[200,300],[500,1000],null];
 export function nextRobotBreakpoint(s,r){
@@ -952,7 +968,17 @@ export function repairRobot(s,id,elapsed=0){
  bot.broken=false;bot.repairProgress=0;bot.stockedSinceService=0;bot.breakAt=nextRobotBreakpoint(s,bot);
  return true;
 }
-export function botStep(s,r,dt,canMove=null){
+export function botStep(s,r,dt,canMove=null,watchDt=dt){
+ r.navGoal=null;if(r.navSkip){r.navSkip.seconds-=watchDt;if(r.navSkip.seconds<=0)r.navSkip=null;}const result=botStepCore(s,r,dt,canMove);
+ // Ignore legitimate FIFO waiting, breakdowns, shelf servicing and climbing.
+ if(result>=0||r.broken||r.wrecked||!r.placed||r.phase==='supply'&&queueRank(s,r)>0||r.phase==='shelf'&&r.target<0){r.navWatch=null;return result;}
+ const access=r.phase==='shelf'&&r.target>=0?robotAccessFor(s,r.target):null;
+ const goal=r.navGoal;
+ if(!goal||r.liftY>.05){r.navWatch=null;return result;}
+ recoverRobotProgress(r,goal,watchDt,canMove?(x,z)=>canMove(x,z,access?.platform?.id,access?.ladder?.id):null,()=>{r.target=-1;r.navDetour=null;if(r.phase==='supply'){if(r.source?.type==='freeBelt'||r.source?.type==='belt')r.navSkip={type:r.source.type,id:r.source.id,aisle:r.source.aisle,segment:r.source.segment,seconds:30};releasePickup(r);}});
+ return result;
+}
+function botStepCore(s,r,dt,canMove=null){
  if(!r.placed||dt<=0||r.broken||r.wrecked)return -1;
  // Other robots never obstruct movement; queue tickets alone serialize pickup.
  const descend=()=>{r.liftY=Math.max(0,(r.liftY||0)-dt*5);r.bodyLift=Math.max(0,(r.bodyLift||0)-dt*4);};
@@ -981,7 +1007,11 @@ export function botStep(s,r,dt,canMove=null){
    return -1;
   }
   const target=queueWaitingPoint(r,rank);
-  const reached=approach(s,r,target.x,target.z,dt,speed,canMove?(x,z)=>canMove(x,z,null):null);
+  const permitted=canMove?(x,z)=>canMove(x,z,null):null;
+  // Belt centers are solid. Choose a reachable service point at the edge.
+  const standing=robotServicePoint(r,target,permitted,rank===0?1.55:2.8);
+  if(!standing){r.navGoal={x:target.x,z:target.z};return -1;}
+  const reached=approach(s,r,standing.x,standing.z,dt,speed,permitted);
   if(rank!==0||!reached||!canCollectPickup(s,r,dt))return -1;
   if(source.type==='belt'&&!takeBelt(s,r.floor,source.aisle,source.segment)){
    releasePickup(r);return -1;

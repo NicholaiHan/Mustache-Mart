@@ -421,6 +421,27 @@ button:active:not(:disabled){transform:translateY(1px)}
 /* Retail-simulator type system: industrial display titles, readable body labels. */
 .panel h1,.panel h2,.shopHeader h2,.shopEyebrow,.statReading small,.upgradeFamily,.upgradeRank{font-family:"DIN Alternate","Arial Narrow","Helvetica Neue",Arial,sans-serif;font-weight:700;letter-spacing:.025em}
 .panel h1{letter-spacing:-.015em;font-weight:800}.panel h2{font-weight:700}.statReading span,#progressText,#shopMoney{font-variant-numeric:tabular-nums;font-weight:700}button,.pill,.upgrade strong{font-weight:650}#prompt,#help{letter-spacing:.01em} .shopEyebrow{letter-spacing:.09em}
+/* V5 title screen — retail editorial identity, original portrait art. */
+#intro{background:#142a2b;backdrop-filter:none;padding:0}
+#intro .panel{position:relative;display:grid;grid-template-columns:minmax(300px,46%) 1fr;align-items:stretch;width:100%;max-width:none;height:100%;max-height:none;border:0;border-radius:0;padding:0;overflow:hidden;text-align:left;background:#142a2b;color:#f5f2e7}
+.titleLeft{position:relative;z-index:2;padding:clamp(30px,5vw,100px);display:flex;flex-direction:column;justify-content:center;min-height:0;overflow:auto;background:linear-gradient(115deg,#122728 0%,#1b3635 80%,#26423c 100%)}
+.titleLeft:before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 53px,#bfd5ad09 54px 55px)}
+.titleLeft>*{position:relative}.titleMark{font-size:12px;letter-spacing:.2em;font-weight:700;color:#b6c9b4;text-transform:uppercase;margin-bottom:22px}
+#intro .titleLeft h1{font-family:"DIN Alternate","Arial Narrow",Arial,sans-serif;font-size:clamp(48px,6.7vw,108px);font-weight:900;line-height:.83;letter-spacing:-.045em;margin:0 0 18px;color:#f5f0de;text-shadow:none}
+#intro .titleLeft h1 span{color:#d7af6f}.titleTag{font-size:15px;color:#bbcbbf;line-height:1.5;margin:0 0 27px}
+.titleNav{display:grid;gap:8px;max-width:410px}.titleNav button{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-radius:3px;background:#273f3e;border:1px solid #57706a;color:#f8f4e9;font-size:18px;font-weight:650;text-align:left;box-shadow:none}
+#intro .titleNav button[hidden],#intro #devBanner[hidden]{display:none!important}.titleNav button:first-child{background:#d5ad70;border-color:#d5ad70;color:#1b302c}.titleNav button:hover{background:#36574f;color:#fff}.titleNav button:first-child:hover{background:#edc98e;color:#1b302c}
+.titleNav button span{font-size:14px;opacity:.65}.titleFoot{margin-top:25px;font-size:11px;letter-spacing:.07em;color:#b4c6ba}.titleFoot #buildIntro{background:none;padding:0;color:#a5b9aa;border:0;text-align:left}.titleFoot #buildIntro small{display:none}
+.titleArt{position:relative;overflow:hidden;background:linear-gradient(150deg,#304a45,#17292c)}.titleArt canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 47%;filter:saturate(.85) contrast(1.03)}
+.titleArt:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#172c2d 0%,transparent 24%),linear-gradient(0deg,#142727 0%,transparent 24%)}
+.artCaption{position:absolute;z-index:2;left:8%;bottom:7%;color:#fff5d9;font-size:12px;letter-spacing:.2em}.artCaption strong{display:block;font-size:26px;letter-spacing:.01em;margin-top:8px}
+.menuSub{position:absolute;inset:0;z-index:4;background:#102827ee;display:flex;align-items:center;justify-content:center;padding:22px}.menuSub[hidden]{display:none}.menuSub .menuBox{width:min(660px,95vw);max-height:88vh;overflow:auto;background:#f2f0e6;color:#263a35;padding:26px;border:1px solid #b3bdac;border-radius:5px;box-shadow:0 24px 60px #0007}
+.menuBox h2{margin:0 0 14px}.menuBox .menuBack{margin-top:16px}.slotList{display:grid;gap:9px}.slotRow{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid #bec9bb;padding:12px;border-radius:4px;background:#fff}.slotRow small{display:block;margin-top:5px;color:#60766b}
+.bindRow{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #d6dacf;padding:7px 0;gap:10px}.bindRow button{min-width:110px;background:#e2e8db;border:1px solid #9daea0;border-radius:4px;color:#253d34}
+#gameSavedIcon{position:fixed;z-index:18;right:20px;top:80px;padding:12px 19px;background:#173e32;color:#e8f5e4;border:1px solid #71aa80;box-shadow:0 5px 20px #0004;border-radius:5px;font-weight:700;pointer-events:none}
+#gameSavedIcon[hidden]{display:none}#titleLegacy{margin-top:12px;font-size:12px}#titleLegacy summary{cursor:pointer}.menuBox #saveTransfer{margin-top:12px;text-align:left}#intro #devControls{margin-top:10px;background:none}#intro #devControls[hidden]{display:none}
+@media(max-width:700px){#intro .panel{grid-template-columns:1fr}.titleArt{position:absolute;inset:0;opacity:.24}.titleLeft{background:linear-gradient(90deg,#122728e8,#142a2bb0);padding:25px}.titleNav{max-width:none}.titleArt:after{display:none}}
+
 </style>
 </head>
 <body>
@@ -448,7 +469,7 @@ button:active:not(:disabled){transform:translateY(1px)}
 
 
   <div id="crosshair"></div>
-  <div id="lookPrompt" hidden>CLICK ON THE GAME TO RESTORE MOUSE LOOK</div>
+  <div id="lookPrompt" hidden></div>
   <div id="prompt" class="pill" hidden></div>
   <div id="toast"></div>
   <div id="payReceipt" role="status" aria-live="polite" aria-hidden="true"><div class="eyebrow">PAYROLL / TRANSACTION APPROVED</div><div class="amount" id="receiptAmount">$0.00</div><div class="line"><span>PAY WINDOW · STAFF WAGES</span><span id="receiptNumber">#0001</span></div><div class="foot">MUSTACHE MART · THANK YOU FOR YOUR SERVICE</div></div>
@@ -458,21 +479,30 @@ button:active:not(:disabled){transform:translateY(1px)}
   <div class="pill" id="help">WASD move · Mouse look · G ride the King Crab · B place conveyor anywhere · Z rotate belt/direction · J sorting junction · K attach item claw · X sell · Hold E 6 sec to repair robots · F ride platform · L ladder · C climb · Esc pause</div>
 </div>
 <div class="dialog open" id="intro">
-  <div class="panel">
-    <h1>MUSTACHE<br>MART 🥸</h1>
-    <div id="buildIntro">UPDATED EDITION · BUILD 2026.11.06.2
-      <small>Natural crab after 67,200 stocked products · Buy King of the Crab to tame and ride it · Stops raids permanently</small>
-    </div>
-    <div id="devBanner">DEVELOPMENT MODE · $1,000,000 in testing credit available</div>
+ <div class="panel">
+  <section class="titleLeft">
+   <div class="titleMark">MM / Retail simulation</div>
+   <h1>MUSTACHE<br><span>MART</span></h1>
+   <p class="titleTag">Your shift starts here.<br>One giant store. Build it one shelf at a time.</p>
+   <nav class="titleNav" aria-label="Main menu">
+    <button id="play" type="button">New play <span>01</span></button>
+    <button id="savedGames" type="button">Saved Games <span>02</span></button>
+    <button id="settings" type="button">Settings <span>03</span></button>
+    <button id="leaveGame" type="button">Leave Game <span>04</span></button>
+    <button id="resumeShift" type="button" hidden>Resume shift <span>↵</span></button>
+   </nav>
+   <div id="devBanner">DEVELOPMENT MODE · $1,000,000 in testing credit available</div>
     <div id="devControls">
       <button type="button" id="devEnable">Enable $1,000,000 Developer Mode</button>
       <small id="devStatus" aria-live="polite">Developer Mode can be enabled here even if you forgot #dev in the address.</small>
     </div>
-    <div id="saveOriginStatus" role="status" aria-live="polite"></div>
-    <p><strong>One giant floor. 144,000 products. One grand opening.</strong><br>The inventory warehouse is all the way at the BACK of the store. Begin by carrying a single can through long aisles. After stocking 67,200 products, a giant living crab patrols and raids the store every 20 minutes of active gameplay until tamed or the store is complete. Earn 1¢ on lower racks, 2¢ using a step ladder and 3¢ with the telescopic ladder extension. Collect pay at the front window, then visit Mustache Mike for tools and economy contracts.</p>
-    <p class="hint">WASD to walk · E to collect / stock · HOLD E for 6 seconds near broken robots · F to ride the nearest purchased motorized platform · G to mount/dismount the tamed crab · mouse or arrow keys to aim · E near Mike for upgrades · R at express transport · B to place a free conveyor · Space to jump (upgrade) · L to place a ladder · C to climb, W/S to move up/down · X to sell equipment · Buy a stocker robot at Mike's to automatically deploy it. Reassign its aisle in Mike's management panel.</p>
-    <button id="play">Start your shift</button> <button id="reset">Reset this game's saved progress</button>
-    <div id="saveTransfer"><strong>Save backup &amp; recovery</strong>
+    
+   <div class="titleFoot"><div id="buildIntro">UPDATED EDITION · BUILD V5 <small>Superstore</small></div><p>144,000 products · 30 aisles · 1 superstore</p></div>
+  </section>
+  <section class="titleArt" id="titleArt" aria-label="Mustache Mike artwork"><div class="artCaption">MUSTACHE MART / STAFF OF THE MONTH<strong>Mustache Mike</strong></div></section>
+  <div id="savedPanel" class="menuSub" hidden><section class="menuBox"><h2>Saved Games</h2><p>Choose a saved shift. Press Command + S (Ctrl + S on Windows) while playing to save.</p><div id="shiftSlots" class="slotList"></div>
+   <details id="titleLegacy"><summary>Backup and recovery tools</summary><div id="saveOriginStatus" role="status" aria-live="polite"></div>
+    <button id="reset" type="button">Reset current save</button><div id="saveTransfer"><strong>Save backup &amp; recovery</strong>
       <p class="hint">Missing skills after switching ports? Check <a href="http://127.0.0.1:8000/#dev" target="_blank" rel="noopener">port 8000</a> or <a href="http://127.0.0.1:8011/#dev" target="_blank" rel="noopener">port 8011</a> in the SAME browser; whichever one holds your original save is the correct one. If needed, export there, then import here. Your old save is not deleted.</p>
       <div class="saveActions"><button type="button" id="saveNow">Save progress now</button><button type="button" id="saveExport">Download save backup</button>
         <label for="saveImportFile" class="saveFileLabel">Import save backup
@@ -495,13 +525,16 @@ button:active:not(:disabled){transform:translateY(1px)}
         <div id="saveRecoveryList" role="status" aria-live="polite"></div>
       </div>
     </div>
-    <p class="hint">Your saved progress, including purchased skill levels, is stored in your browser at its original address and port. If your skills look reset, STOP and use the original browser and port (often 8000 instead of 8011). Do NOT click Reset. Import a backup here if you have one. Enable Developer Mode with the button above for $1,000,000 testing funds. No Electron needed.</p>
-  </div>
+    </details>
+   <button class="menuBack" id="savedBack">Back</button></section></div>
+  <div id="settingsPanel" class="menuSub" hidden><section class="menuBox"><h2>Key bindings</h2><p>Select a control, then press its new key. Conflicting keys swap automatically.</p><div id="bindingList"></div><button id="bindingsReset">Restore defaults</button> <button class="menuBack" id="settingsBack">Back</button></section></div>
+ </div>
 </div>
+<div id="gameSavedIcon" role="status" aria-live="polite" hidden>✓ Game Saved</div>
 <div class="dialog" id="shop" role="dialog" aria-modal="true" aria-labelledby="shopTitle">
  <div class="panel"><div class="shopHeader"><div class="mikePortrait" aria-hidden="true"><div class="eyes"><i></i><i></i></div><div class="moustache">⌣</div></div><div class="shopIdentity"><div class="shopEyebrow">MUSTACHE MART · CUSTOMER SERVICE</div><h2 id="shopTitle">Mustache Mike</h2><p>Concierge robotics · Equipment, automation and economy contracts</p></div></div>
   <p>Available funds: <strong id="shopMoney">$0.00</strong> · Collect manual wages at the payroll counter to fund upgrades.</p>
-  <div id="shopTabs" role="group" aria-label="Upgrade categories"><button id="tab-tools" type="button" aria-pressed="true" class="selected">Equipment &amp; automation</button><button id="tab-skills" type="button" aria-pressed="false">Skill tree</button><button id="tab-economy" type="button" aria-pressed="false">Economy contracts</button></div><div id="shopitems"></div><button id="shopClose">Back to work (E / Click)</button>
+  <div id="shopTabs" role="group" aria-label="Upgrade categories"><button id="tab-tools" type="button" aria-pressed="true" class="selected">Equipment &amp; automation</button><button id="tab-skills" type="button" aria-pressed="false">Skill tree</button><button id="tab-economy" type="button" aria-pressed="false">Economy contracts</button></div><div id="shopitems"></div><button id="shopClose">Back to work (E)</button>
  </div>
 </div>
 <div class="dialog" id="coinflip" role="dialog" aria-modal="true" aria-labelledby="coinTitle" aria-describedby="coinDescription">
@@ -529,17 +562,17 @@ button:active:not(:disabled){transform:translateY(1px)}
      <path d="M26 13L32 9L38 13M26 53L32 57L38 53" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
     </svg>
    </div>
-   <div class="elevatorHeading"><small>MUSTACHE MART / LIFT CONTROL 01</small><h2 id="elevatorTitle">Select your floor</h2><p>Fifteen levels of retail inventory. Select a lit floor number to travel.</p></div>
-   <div class="elevatorCurrent" id="elevatorCurrent">CURRENT FLOOR <strong>01</strong></div>
+   <div class="elevatorHeading"><small>MUSTACHE MART / FAST TRAVEL</small><h2 id="elevatorTitle">Choose your destination</h2><p>Travel directly between the six stations on the same floor.</p></div>
+   <div class="elevatorCurrent" id="elevatorCurrent">CURRENT STATION</div>
   </header>
   <div class="elevatorOverview">
    <div><span>BUILDING PROGRESS</span><strong id="elevatorProgress">0% complete</strong></div>
    <div><span>PRODUCTS STOCKED</span><strong id="elevatorComplete">0 / 144,000</strong></div>
    <div><span>STORE LAYOUT</span><strong>30 aisles</strong></div>
   </div>
-  <div class="elevatorDirectoryLabel"><span><span class="elevatorPulse"></span> READY FOR DESTINATION</span><span id="elevatorDestination">SUPERSTORE · CURRENT LANDING</span></div>
-  <div id="elevatorlist" aria-label="Express aisle destinations"></div>
-  <div class="elevatorFooter"><span><span class="elevatorPulse"></span> DOORS OPEN · AUTOMATIC SERVICE</span><button id="elevatorClose" type="button">Close panel</button></div>
+  <div class="elevatorDirectoryLabel"><span><span class="elevatorPulse"></span> READY FOR DESTINATION</span><span id="elevatorDestination">SUPERSTORE · CURRENT STATION</span></div>
+  <div id="elevatorlist" aria-label="Fast Travel destinations"></div>
+  <div class="elevatorFooter"><span><span class="elevatorPulse"></span> READY · SAME FLOOR</span><button id="elevatorClose" type="button">Close panel</button></div>
  </div>
 </div>
 <div class="dialog" id="end"><div class="panel">

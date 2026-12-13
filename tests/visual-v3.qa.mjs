@@ -8,7 +8,7 @@ assert.equal(PHYSICAL_MODULES*ROWS_PER_MODULE*MEGA.aisles*2*MEGA.tiers*MEGA.slot
 assert(!getSolidObstacles().some(b=>/divider|shutter/i.test(b.name)));
 assert(!isBlocked(11.95,96.35+REAR_SHIFT,0));
 for(const c of R.WAREHOUSE_CRATE_SOURCES){
- assert(c.z>R.DOCK.z);assert(isBlocked(c.x,c.z,0));
+ assert(c.z>R.DOCK.z);assert(!isBlocked(c.x,c.z,0),'stock cartons now pass through');
  const source={type:'crate',crateId:c.id,x:c.x,z:c.z-2.1};
  for(let rank=0;rank<ACTIVE_QUEUE_SLOTS;rank++){
   const p=queueWaitingPoint({source},rank);
