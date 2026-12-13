@@ -160,7 +160,7 @@ export function createNaturalCrab({getWorld,tamed=false}){
   const toe=new THREE.Group();toe.name='crabArticulatedFoot';toe.position.set(...sub(ankle,elbow));lower.add(toe);
   ellipsoid(toe,'legAnkle',joints,0,0,0,.15,.16,.14);
   branch(toe,'legDactylus',rusty,[0,0,0],sub(foot,ankle),.14,.025);
-  legs.push({joint:hip,knee,lower,toe,index:i,side});
+  legs.push({joint:hip,knee,lower,toe,tip:new THREE.Vector3(...sub(foot,ankle)),index:i,side});
  }
  const jaws=[];
  for(const side of [-1,1]){
@@ -215,4 +215,34 @@ export function createNaturalCrab({getWorld,tamed=false}){
  root.userData.organicCrab=true;
  root.userData.detailStats={legs:8,claws:2,organic:true,metalParts:0,anatomyRevision:3,articulatedKnees:8,articulatedFeet:8,continuousChelae:2};
  return root;
+}
+
+// Renderer-only gait: the joint chain bends independently, and a small
+// analytic roll correction keeps the tip at the intended ground height.
+// Travel phase follows actual distance, not an endless idle walk cycle.
+export function poseNaturalCrab(root,{now=0,moving=0,distance=0,striking=false}={}){
+ const phase=distance*2.7,amount=THREE.MathUtils.clamp(moving,0,1),time=now*.001;
+ for(const leg of root.userData.legs||[]){
+  const t=phase+((leg.index+(leg.side===1?1:0))%2)*Math.PI+leg.index*.13;
+  const wave=Math.sin(t),lift=Math.max(0,wave)*.30*amount;
+  leg.knee.rotation.y=.085*Math.cos(t)*amount;
+  leg.lower.rotation.z=leg.side*.11*wave*amount;
+  leg.toe.rotation.z=-leg.side*.09*wave*amount;
+  const p=leg.tip.clone().applyEuler(leg.toe.rotation).add(leg.toe.position)
+    .applyEuler(leg.lower.rotation).add(leg.lower.position)
+    .applyEuler(leg.knee.rotation).add(leg.knee.position);
+  const target=.045+lift-leg.joint.position.y;
+  let roll=0;
+  for(let n=0;n<4;n++){const y=p.x*Math.sin(roll)+p.y*Math.cos(roll),d=p.x*Math.cos(roll)-p.y*Math.sin(roll);if(Math.abs(d)<.2)break;roll=THREE.MathUtils.clamp(roll+(target-y)/d,-.22,.22);}
+  leg.joint.rotation.order='YXZ';
+  leg.joint.rotation.set(0,leg.side*.10*Math.cos(t)*amount,roll);
+ }
+ for(const claw of root.userData.jaws||[]){
+  const side=claw.userData.crusherClaw?1:-1;
+  claw.rotation.y=side*(.025+.035*Math.sin(time*1.4))+(striking?side*.44*Math.sin(time*8):0);
+  claw.rotation.z=side*(.025+.025*Math.sin(time*1.9))+(striking?side*.16*Math.sin(time*8):0);
+  const finger=claw.userData.movablePincer;
+  if(finger)finger.rotation.y=side*(striking?.24+.24*Math.sin(time*13):.10+.075*Math.sin(time*1.8));
+ }
+ for(const eye of root.children.filter(o=>o.name==='crabEyeStalk')){eye.rotation.x=.035*Math.sin(time*1.3+eye.position.x);eye.rotation.y=.07*Math.sin(time*.9+eye.position.x);}
 }
