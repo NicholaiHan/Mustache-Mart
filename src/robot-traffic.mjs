@@ -1,4 +1,4 @@
-// Solid robot-to-robot navigation in logical game coordinates.
+// Robot traffic uses nonblocking robot bodies; solid store obstacles remain.
 // No renderer or storage dependency: existing saves retain the same schema.
 import {MEGA,LAST_BAY} from './mega-layout.mjs';
 export const ROBOT_RADIUS=.44;
@@ -24,16 +24,10 @@ export function robotBlocker(s,bot,x,z,radius=ROBOT_CLEARANCE){
  }
  return null;
 }
-export function robotPathClear(s,bot,x,z){
+export function robotPathClear(s,bot,x,z,canMove=null){
  if(!robotWalkable(x,z))return false;
- const fromX=bot.x,fromZ=bot.z,dx=x-fromX,dz=z-fromZ,travel=dx*dx+dz*dz;
- for(const other of s.robots){
-  if(other===bot||!other.placed||other.floor!==bot.floor)continue;
-  const t=travel>1e-9?Math.max(0,Math.min(1,((other.x-fromX)*dx+(other.z-fromZ)*dz)/travel)):0;
-  // Sweep the complete path, not just its endpoint; two workers cannot
-  // tunnel through each other even with high speed and large frame dt.
-  if(Math.hypot(fromX+dx*t-other.x,fromZ+dz*t-other.z)<ROBOT_CLEARANCE-1e-5)return false;
- }
+ const dx=x-bot.x,dz=z-bot.z,n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.18));
+ for(let i=1;i<=n;i++){const px=bot.x+dx*i/n,pz=bot.z+dz*i/n;if(!robotWalkable(px,pz)||canMove&&!canMove(px,pz))return false;}
  return true;
 }
 // Recover a pre-existing old-save pileup once; normal movement thereafter
@@ -90,26 +84,25 @@ export function normalizeRobotSpawns(s,floor=null){
  }
  return fixed;
 }
-function moveAngle(s,bot,step,angle){
+function moveAngle(s,bot,step,angle,canMove){
  const x=bot.x+Math.cos(angle)*step,z=bot.z+Math.sin(angle)*step;
- if(!robotPathClear(s,bot,x,z))return false;
+ if(!robotPathClear(s,bot,x,z,canMove))return false;
  bot.x=x;bot.z=z;return true;
 }
 // Every active robot is a solid disk. Forward motion is preferred, but a
 // waiting worker can steer into a free side lane instead of permanently
 // freezing at a shared stock pile or source counter.
-export function walkRobotAround(s,bot,gx,gz,dt,speed){
- rescueStackedRobot(s,bot);
+export function walkRobotAround(s,bot,gx,gz,dt,speed,canMove=null){
  const dx=gx-bot.x,dz=gz-bot.z,dist=Math.hypot(dx,dz);
  if(dist<1e-5)return false;
  const step=Math.min(dist,Math.max(0,dt)*speed);
  if(step<=0)return false;
  const heading=Math.atan2(dz,dx);
- if(moveAngle(s,bot,step,heading))return true;
+ if(moveAngle(s,bot,step,heading,canMove))return true;
  const turn=bot.id%2===0?1:-1;
  for(const a of [.44,.90,1.42,1.9,2.25]){
-  if(moveAngle(s,bot,step,heading+turn*a))return true;
-  if(moveAngle(s,bot,step,heading-turn*a))return true;
+  if(moveAngle(s,bot,step,heading+turn*a,canMove))return true;
+  if(moveAngle(s,bot,step,heading-turn*a,canMove))return true;
  }
  // A fully blocked bot waits for a physical gap instead of passing through.
  return false;
