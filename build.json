@@ -1,8 +1,12 @@
 {
-  "version": "2026.12.12-visual.2",
-  "name": "Mega store visual direction V2 — experimental",
+  "version": "2026.12.12-crab.3",
+  "name": "Natural crab anatomy V3",
   "build_date": "2026-12-12",
   "includes": [
+    "Natural mottled brown-red chitin with a sculpted broad carapace, subtle grooves and smaller eyes",
+    "Continuous asymmetrical curved claws with real opposing pincer hinges",
+    "Eight articulated legs and distance-based gait with grounded foot tips",
+    "Existing crab unlock, raids, taming, riding, store geometry and save rules unchanged",
     "Warm light concrete walls contrasted with dark charcoal shelving, slate steel decks and brushed metal price rails",
     "Exposed roof trusses, suspended neutral-white fixtures, polished cool-gray floor",
     "Original Mustache Mart packaging designs, revised can, bottle and carton geometry",
