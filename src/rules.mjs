@@ -937,7 +937,8 @@ export function robotSource(s,r){
   return metric(u)-metric(v);
  });
  // Physical queue positions replace the old jittering ID-offset sources.
- return candidates[0];
+ const available=candidates.filter(p=>!r.navSkip||p.type!==r.navSkip.type||(p.type==='freeBelt'?p.id!==r.navSkip.id:p.aisle!==r.navSkip.aisle||p.segment!==r.navSkip.segment));
+ return available[0]||candidates[0];
 }
 export const ROBOT_BREAKDOWN_RANGES=[[30,50],[50,100],[200,300],[500,1000],null];
 export function nextRobotBreakpoint(s,r){
@@ -967,14 +968,14 @@ export function repairRobot(s,id,elapsed=0){
  bot.broken=false;bot.repairProgress=0;bot.stockedSinceService=0;bot.breakAt=nextRobotBreakpoint(s,bot);
  return true;
 }
-export function botStep(s,r,dt,canMove=null){
- r.navGoal=null;const result=botStepCore(s,r,dt,canMove);
+export function botStep(s,r,dt,canMove=null,watchDt=dt){
+ r.navGoal=null;if(r.navSkip){r.navSkip.seconds-=watchDt;if(r.navSkip.seconds<=0)r.navSkip=null;}const result=botStepCore(s,r,dt,canMove);
  // Ignore legitimate FIFO waiting, breakdowns, shelf servicing and climbing.
  if(result>=0||r.broken||r.wrecked||!r.placed||r.phase==='supply'&&queueRank(s,r)>0||r.phase==='shelf'&&r.target<0){r.navWatch=null;return result;}
  const access=r.phase==='shelf'&&r.target>=0?robotAccessFor(s,r.target):null;
  const goal=r.navGoal;
  if(!goal||r.liftY>.05){r.navWatch=null;return result;}
- recoverRobotProgress(r,goal,dt,canMove?(x,z)=>canMove(x,z,access?.platform?.id,access?.ladder?.id):null,()=>{r.target=-1;r.navDetour=null;if(r.phase==='supply')releasePickup(r);});
+ recoverRobotProgress(r,goal,watchDt,canMove?(x,z)=>canMove(x,z,access?.platform?.id,access?.ladder?.id):null,()=>{r.target=-1;r.navDetour=null;if(r.phase==='supply'){if(r.source?.type==='freeBelt'||r.source?.type==='belt')r.navSkip={type:r.source.type,id:r.source.id,aisle:r.source.aisle,segment:r.source.segment,seconds:30};releasePickup(r);}});
  return result;
 }
 function botStepCore(s,r,dt,canMove=null){
@@ -1009,7 +1010,8 @@ function botStepCore(s,r,dt,canMove=null){
   const permitted=canMove?(x,z)=>canMove(x,z,null):null;
   // Belt centers are solid. Choose a reachable service point at the edge.
   const standing=robotServicePoint(r,target,permitted,rank===0?1.55:2.8);
-  const reached=standing&&approach(s,r,standing.x,standing.z,dt,speed,permitted);
+  if(!standing){r.navGoal={x:target.x,z:target.z};return -1;}
+  const reached=approach(s,r,standing.x,standing.z,dt,speed,permitted);
   if(rank!==0||!reached||!canCollectPickup(s,r,dt))return -1;
   if(source.type==='belt'&&!takeBelt(s,r.floor,source.aisle,source.segment)){
    releasePickup(r);return -1;
