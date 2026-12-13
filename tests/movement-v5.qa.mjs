@@ -15,7 +15,7 @@ for(let a=0;a<30;a++){
  const wall=moveWithCollisions(x,z,6,0);assert(wall.x<x+2.56,'shelves block player at speed');
  assert(!robotPathClear(s,{x,z,floor:0,id:1},x+4,z,canMove),'robot cannot cross rack');
  // Place a full conveyor and an attached claw on the right side of the aisle.
- const b=R.placeFreeBelt(s,0,x+1.15,z,0);assert(b);b.items=3;
+ const b=R.placeFreeBelt(s,0,x+(a===29?-1.15:1.15),z,0);assert(b,'valid snapped fixture inside last aisle');b.items=3;
  s.clawInventory.push({paid:450});const claw=R.deployFreeClaw(s,b.id);assert(claw);
  assert(blockedEquipment(s,b.x,b.z,.34,{ignoreRobots:true}));
  const robot=R.hireRobot(s,250,true);assert(robot);Object.assign(robot,{x,z:z+4.5,aisle:a,homeAisle:a,phase:'supply',carry:0,breakAt:Infinity});
@@ -24,6 +24,10 @@ for(let a=0;a<30;a++){
  assert.equal(robot.phase,'shelf','worker collects at edge of belt rather than stalling inside it');assert.equal(robot.carry,1);assert.equal(b.items,2);
  // The same belt remains usable after the claw is sold.
  assert.equal(R.sellClaw(s,claw.id),225);assert(s.freeBelts.some(q=>q.id===b.id));s.clawInventory.push({paid:450});const replaced=R.deployFreeClaw(s,b.id);assert(replaced);assert.equal(replaced.x,claw.x);assert.equal(replaced.z,claw.z);
+ // A worker must navigate around a narrow blocking object, not just teleport.
+ const detour={id:98,x,z:z-4,aisle:a,floor:0};const clear=(px,pz)=>!isBlocked(px,pz,0,.34)&&!(Math.abs(px-x)<.72&&Math.abs(pz-(z-1))<.82);
+ for(let tick=0;tick<180&&detour.z<z+1.8;tick++){walkRobotAround(s,detour,x,z+2,.1,3.4,clear);assert(clear(detour.x,detour.z),'detour stays outside obstacle');}
+ assert(detour.z>=z+1.8,'local path around obstruction succeeds');
  // A standing worker trapped at a conveyor has a recovery after ten seconds.
  const trapped={id:99,x,z:z-4,aisle:a};const goal={x,z:z+4};
  for(let n=0;n<99;n++)assert(!recoverRobotProgress(trapped,goal,.1,canMove),'no early recovery');
