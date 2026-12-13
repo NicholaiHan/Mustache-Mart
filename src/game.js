@@ -131,7 +131,7 @@ setInterval(save,5000);
 addEventListener('beforeunload',save);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
 function uiUpdate(){
- $('floorStat').textContent=floorLabel(s.floor)+' / F15';
+ $('floorStat').textContent=floorLabel(s.floor)+' / 1 FLOOR';
  $('money').textContent=centsText(s.money);
  $('pending').textContent=centsText(s.pending);
  $('carry').textContent=V.carry+' / '+capacity(s);
@@ -280,6 +280,9 @@ function cellToStock(){
  if(Math.abs(V.x-aisleX(a))>2.7||Math.abs(V.z-bayZ(bay))>1.75)return -1;
  const faceX=-Math.sin(V.yaw),side=faceX>=0?1:0;
  const tier=V.pitch>.78?3:V.pitch>.38?2:V.pitch<-.3?0:1;
+ // Fill the deepest available row first on the same physical shelf module.
+ const first=Math.floor(bay/3)*3;
+ for(let row=2;row>=0;row--){const id=cellId(s.floor,a,side,first+row,tier);if(s.fill[id]<SLOTS)return id;}
  return cellId(s.floor,a,side,bay,tier);
 }
 function nearestLadder(distance=1.8){
@@ -1052,12 +1055,12 @@ function syncRobots(){
 function syncCrab(now){
  if(!crabModel)return;
  const p=s.crab.patrol[s.floor],wave=now*.001;
- crabModel.position.set((p.x??aisleX(p.aisle))+.16*Math.sin(wave*.8),.15*Math.sin(wave*3.6),p.z);
+ crabModel.position.set((p.x??aisleX(p.aisle))+.16*Math.sin(wave*.8), .055*Math.sin(wave*3.6),p.z);
  crabModel.rotation.y+=((Math.abs((p.x??0)-aisleX(p.targetAisle??p.aisle))>.25?
    ((p.x??0)<aisleX(p.targetAisle??p.aisle)?-Math.PI/2:Math.PI/2):0)-crabModel.rotation.y)*.06;
  for(const leg of crabModel.userData.legs||[]){
-  leg.joint.rotation.z=Math.sin(wave*2.1+leg.index*1.6+leg.side)*.18;
-  leg.joint.rotation.y=Math.sin(wave*1.4+leg.index*1.1)*.085;
+  leg.joint.rotation.z=Math.sin(wave*2.1+leg.index*Math.PI+(leg.side>0?Math.PI:0))*.12;
+  leg.joint.rotation.y=Math.sin(wave*2.1+leg.index*Math.PI+(leg.side>0?Math.PI:0))*.11;
  }
  const striking=!crabTamed(s)&&now<crabSwingEnds;
  for(const [i,lens] of (crabModel.userData.warningLights||[]).entries()){
