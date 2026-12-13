@@ -11,7 +11,7 @@ import {restoreObjectProportions} from './visual-proportions.js';
 import {normalizeRobotSpawns} from './robot-traffic.mjs';
 import {renderElevatorDirectory} from './elevator-ui.js';
 import {createStoreMusic} from './store-music.js';
-import {DEFAULT_BINDINGS,BINDING_LABELS,BINDINGS_KEY,readBindings,bindKey,canonicalKey,listSlots,writeSlot} from './session-menu.mjs';
+import {DEFAULT_BINDINGS,BINDING_LABELS,BINDINGS_KEY,readBindings,bindKey,canonicalKey,listSlots,writeSlot,readAudio,storeAudio,slotStatus,commitSelectedSlot,nextPortrait} from './session-menu.mjs';
 import {MEGA,REAR_SHIFT,REAR_WALK,LAST_BAY,crabEligible,EXPRESS_STATIONS} from './mega-layout.mjs';
 import {ladderHeight,ladderTop,stackedLadderTop,ROBOT_BODY_EXTENSION,canStockFromHeight} from './ladder.mjs';
 import {moveWithCollisions,isBlocked,blockedEquipment,PAYROLL_LAYOUT as PAY} from './collision.mjs';
@@ -85,7 +85,8 @@ fetch('./build.json',{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject(ne
 }).catch(()=>{const chip=document.getElementById('buildChip');if(chip)chip.textContent='BUILD MANIFEST NOT FOUND';});
 const TEST_ENDING=location.hash==='#ending-test', PREVIEW_ENDING=location.hash==='#ending'||TEST_ENDING;
 const V={x:33,z:-3,y:0,vy:0,yaw:Math.PI,pitch:0,carry:0,walked:0,jumpCount:0};
-const music=createStoreMusic();let sessionStarted=false,bindings=readBindings(localStorage),captureBinding=null,devCursorFree=false,savedIconTimer=0;
+let audioLevels=readAudio(localStorage);const music=createStoreMusic(audioLevels);let sessionStarted=false,bindings=readBindings(localStorage),captureBinding=null,devCursorFree=false,savedIconTimer=0;
+let tutorialSeen=validSave(ORIGINAL_SAVE_DATA)&&JSON.parse(ORIGINAL_SAVE_DATA).tutorialSeen!==false,tipTimer=0,portraitIndex=-1,pendingOverwrite=null;
 const freshShiftId=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
 const safeShiftId=raw=>{try{const id=JSON.parse(raw||'{}').shiftId;return typeof id==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(id)?id:null;}catch{return null;}};
 let shiftId=safeShiftId(ORIGINAL_SAVE_DATA)||freshShiftId();
@@ -115,7 +116,7 @@ let lastSaveArchiveAt=0;
 function save(){
  if(legacyBlockedRaw){const label=$('liveSaveStatus');if(label)label.textContent='LEGACY CONVERSION BLOCKED · original save is protected';return false;}
  try{
-  const fresh=stampSave(JSON.stringify({...JSON.parse(serialize(s)),shiftId,player:{x:V.x,z:V.z,yaw:V.yaw,pitch:V.pitch,carry:V.carry}}));
+  const fresh=stampSave(JSON.stringify({...JSON.parse(serialize(s)),shiftId,tutorialSeen,player:{x:V.x,z:V.z,yaw:V.yaw,pitch:V.pitch,carry:V.carry}}));
   const result=guardedSave(localStorage,SAVE_KEY,MIRROR_SAVE_KEY,fresh,lastConfirmedRaw);
   if(!result.ok){
    if(saveWarning!==result.message)notify('SAVE WARNING · '+result.message);
@@ -147,8 +148,7 @@ function uiUpdate(){
  $('robots').textContent=s.robots.length;
  $('progressText').textContent=s.stocked.toLocaleString()+' / '+TOTAL_ITEMS.toLocaleString()+' items · '+floorLabel(s.floor)+': '+Math.round(floorStocked(s,s.floor)/itemsPerFloor*100)+'%';
  $('progress-bar').style.width=(s.stocked/TOTAL_ITEMS*100)+'%';
- $('objective').textContent=(V.carry===0?'Run all the way to the BACK WAREHOUSE for inventory. Follow the overhead receiving signs.':
-   'Look at a rack and hold E to stock. Upper bays need jumping, a ladder or the extended ladder.')+' '+NOTE;
+ $('objective').hidden=true;
 }
 const renderer=(()=>{try{return new THREE.WebGLRenderer({antialias:true,powerPreference:'default'});}catch(e){
  $('loading').innerHTML='<div>3D graphics unavailable. Update your browser or try Chrome with hardware acceleration enabled. The game has not loaded.</div>';throw e;
@@ -319,7 +319,7 @@ function manualStock(){
  if(!canReach(t)){notify(t===3?'TOP RACK: buy the telescopic ladder extension or mobile cart for 3¢ items!':t===2?'HIGH RACK: a nearby step ladder earns you 2¢ per item!':'That rack needs a jump or a nearby ladder.');return false;}
  const old=s.fill[id],c=place(s,id,false);
  if(!c){notify('That shelf is full. Look for another empty spot.');return false;}
- V.carry--;drawProduct(id,old);
+ V.carry--;drawProduct(id,old);music.stock();
  // Shelves becoming full unlocks the entrance; the player decides when to open it.
  return true;
 }
@@ -444,7 +444,7 @@ function handlePalletCargo(){
  // When carrying a load, prefer unloading at a valid aisle—even if that
  // location happens to fall within the rear dock's loading radius.
  if(s.pallet.load){
-  const dropped=unloadPallet(s);
+  const dropped=unloadPallet(s);if(dropped)music.stock();
   if(dropped){buildWorld();save();notify('Delivered '+dropped+' products to aisle '+(Math.round((s.pallet.x-8)/10)+1)+'. Place a claw with K to feed a conveyor.');return;}
  }
  const count=loadPallet(s);
@@ -662,7 +662,7 @@ function resume(){
  // The shop Close button invokes this in the same trusted click activation,
  // so browsers can immediately grant pointer lock.
  sessionStarted=true;show(null);held={};mouseDown=false;actionClock=0;doorInteractionHeld=false;devCursorFree=false;
- ignoreMouseUntil=performance.now()+80;music.start();
+ ignoreMouseUntil=performance.now()+80;music.start();if(!tutorialSeen){clearTimeout(tipTimer);$('firstShiftTip').classList.remove('fading');$('tipConfirm').textContent='Press '+bindings.KeyF.replace(/^Key/,'').replace(/^Digit/,'')+' to confirm';$('firstShiftTip').hidden=false;}else $('firstShiftTip').hidden=true;
  renderer.domElement.tabIndex=0;
  renderer.domElement.focus({preventScroll:true});
  pointerRequest();
@@ -1145,13 +1145,20 @@ function animate(now){
   hand.visible=V.carry>0;hand.scale.setScalar(.45+Math.min(1,V.carry/capacity(s))*.55);
  }
  if(!ending&&sessionStarted&&running){
+  const beforeBroken=new Set(s.robots.filter(r=>r.broken||r.wrecked).map(r=>r.id));let nearbyMotion=0,nearbyBreak=0,nearbyStock=0;
   tickCrabRaids(elapsed,now);
   advanceBelts(s,Math.min(elapsed,2),enqueueBeltVisualTransfer);
   for(const r of s.robots){
-   const prevTarget=r.target,prevCount=prevTarget>=0?s.fill[prevTarget]:-1;
+   const oldX=r.x,oldZ=r.z;
    const id=botStep(s,r,dt,(x,z,platformId,ladderId)=>!isBlocked(x,z,r.floor,.34)&&!blockedEquipment(s,x,z,.34,{ignoreRobots:true,boardPlatformId:platformId,boardLadderId:ladderId}),Math.min(elapsed,.25));
    if(id>=0&&decode(id).floor===s.floor)drawProduct(id,s.fill[id]-1);
+   if(r.placed&&r.floor===s.floor){const dist=Math.hypot(toWideX(r.x)-toWideX(V.x),r.z-V.z),gain=Math.max(0,1-dist/24)**2;
+    if(!r.broken&&!r.wrecked&&Math.hypot(toWideX(r.x)-toWideX(oldX),r.z-oldZ)>.001)nearbyMotion=Math.max(nearbyMotion,gain);
+    if((r.broken||r.wrecked)&&!beforeBroken.has(r.id))nearbyBreak=Math.max(nearbyBreak,gain);
+    if(id>=0)nearbyStock=Math.max(nearbyStock,gain*.65);
+   }
   }
+  if(nearbyMotion>0)music.robotMove(nearbyMotion);if(nearbyBreak>0)music.robotBreak(nearbyBreak);if(nearbyStock>0)music.stock(nearbyStock);
   tickCart(dt);
   for(const {platform,model} of cartMeshes){
    model.visible=platform.floor===s.floor;
@@ -1257,6 +1264,7 @@ window.addEventListener('keydown',e=>{
   e.preventDefault();resume();return;
  }
  if(modal||ending)return;
+ if(code==='KeyF'&&!tutorialSeen){tutorialSeen=true;$('firstShiftTip').classList.add('fading');clearTimeout(tipTimer);tipTimer=setTimeout(()=>$('firstShiftTip').hidden=true,600);save();return;}
  // Developer cursor toggle: release mouse look with Tab to click debug HUD
  // buttons, then click on the canvas to resume normal first-person look.
  if(DEV_MODE&&code==='Tab'){
@@ -1425,14 +1433,14 @@ function preserveCurrentShift(){
 function startShift(raw=null){
  if(raw&&!validSave(raw))return false;
  if(!preserveCurrentShift()&&!(raw&&legacyBlockedRaw))return false;
- const previous={...s},previousPlayer={...V},previousId=shiftId,previousStarted=sessionStarted;
+ const previous={...s},previousPlayer={...V},previousId=shiftId,previousStarted=sessionStarted,previousTip=tutorialSeen;
  const next=raw?loadState(raw):newState();
- Object.assign(s,next);shiftId=raw?(safeShiftId(raw)||freshShiftId()):freshShiftId();
+ Object.assign(s,next);shiftId=raw?(safeShiftId(raw)||freshShiftId()):freshShiftId();tutorialSeen=raw?JSON.parse(raw).tutorialSeen!==false:false;
  if(DEV_MODE)s.money=Math.max(s.money,DEV_CASH_CENTS);
  restorePlayer(raw);
  sessionStarted=true;legacyBlockedRaw=null;
  if(!save()){
-  Object.assign(s,previous);Object.assign(V,previousPlayer);shiftId=previousId;sessionStarted=previousStarted;
+  Object.assign(s,previous);Object.assign(V,previousPlayer);shiftId=previousId;sessionStarted=previousStarted;tutorialSeen=previousTip;
   return false;
  }
  ORIGINAL_SAVE_DATA=lastConfirmedRaw;ORIGINAL_SAVE_SOURCE=raw?'selected saved shift':'new shift';
@@ -1442,7 +1450,7 @@ function startShift(raw=null){
 }
 function renderShiftSlots(){
  const list=$('shiftSlots');list.replaceChildren();
- const current=sessionStarted?stampSave(JSON.stringify({...JSON.parse(serialize(s)),shiftId,player:{x:V.x,z:V.z,yaw:V.yaw,pitch:V.pitch,carry:V.carry}})):ORIGINAL_SAVE_DATA;
+ const current=sessionStarted?stampSave(JSON.stringify({...JSON.parse(serialize(s)),shiftId,tutorialSeen,player:{x:V.x,z:V.z,yaw:V.yaw,pitch:V.pitch,carry:V.carry}})):ORIGINAL_SAVE_DATA;
  const entries=[...(validSave(current)?[{id:safeShiftId(current)||shiftId,raw:current,current:true}]:[]),...listSlots(localStorage).filter(e=>!validSave(current)||e.id!==(safeShiftId(current)||shiftId))];
  if(!entries.length){list.textContent='No saved shifts yet. Start a new play and press Command + S to keep your progress.';return;}
  for(const [i,entry] of entries.entries()){
