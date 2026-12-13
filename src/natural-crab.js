@@ -145,10 +145,10 @@ export function createNaturalCrab({getWorld,tamed=false}){
   hip.name='naturalCrabWalkingLeg';hip.position.set(side*2.22,3.22,z);root.add(hip);
   ellipsoid(hip,'legCoxa',rusty,side*.13,0,0,.47,.35,.42);
   // Thick muscular crab legs with articulated joints and a tapered walking tip.
-  const merusEnd=[side*1.10,.42,(i-1.5)*.24];
-  const elbow=[side*2.08,.10,(i-1.5)*.48];
-  const ankle=[side*2.53,-1.63,(i-1.5)*.62];
-  const foot=[side*2.68,-3.18,(i-1.5)*.70];
+  const merusEnd=[side*1.05,.42,(i-1.5)*.24];
+  const elbow=[side*1.98,.10,(i-1.5)*.48];
+  const ankle=[side*2.35,-1.63,(i-1.5)*.62];
+  const foot=[side*2.49,-3.18,(i-1.5)*.70];
   const sub=(a,b)=>a.map((v,k)=>v-b[k]);
   branch(hip,'legMerus',warm,[side*.12,0,0],merusEnd,.36,.27);
   const knee=new THREE.Group();knee.name='crabArticulatedKnee';knee.position.set(...merusEnd);hip.add(knee);
