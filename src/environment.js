@@ -278,7 +278,7 @@ function buildShell(){
  const floorMat=new THREE.MeshPhysicalMaterial({map:floorTex,roughness:.29,metalness:0,clearcoat:.24,clearcoatRoughness:.35,bumpMap:floorTex,bumpScale:.0018});
  const ground=add(new THREE.Mesh(new THREE.PlaneGeometry(w,d),floorMat));ground.name='commercialPorcelainFloor';ground.rotation.x=-Math.PI/2;ground.position.set(cx,0,cz);ground.receiveShadow=true;
  const wallMap=matteWallTexture();wallMap.repeat.set(1,1);
- const paint=new THREE.MeshStandardMaterial({color:'#c6c4be',map:wallMap,roughness:.70,bumpMap:wallMap,bumpScale:.009});
+ const paint=new THREE.MeshStandardMaterial({color:'#b5b3ad',map:wallMap,roughness:.70,bumpMap:wallMap,bumpScale:.009});
  const ceilingPaint=new THREE.MeshStandardMaterial({color:'#e5e8eb',roughness:.8});
  const lower=new THREE.MeshStandardMaterial({color:'#9caab1',roughness:.58,metalness:.12});
  const concrete=new THREE.MeshStandardMaterial({color:'#c2c3bc',roughness:.88});
@@ -687,8 +687,9 @@ function buildService(){
  const scanner=round(.15,.37,.26,'#32454b');scanner.position.set(DOCK.x+2.5,.99,95.1+REAR_SHIFT);
  const scannerLight=round(.1,.052,.15,new THREE.MeshBasicMaterial({color:'#7fe6bb'}));scannerLight.position.set(DOCK.x+2.5,1.2,95.02+REAR_SHIFT);
 
- const entranceSign=textLabel('CUSTOMER SERVICE   |   PAYROLL',8.2,.76,'#e5e5db','#475752',39,'interior');
- entranceSign.position.set(9,6.2,-12.24);add(entranceSign);
+ const serviceHeader=new THREE.Group();serviceHeader.name='alignedCustomerServiceHeader';serviceHeader.position.set(aisleX(0),5.1,MEGA.front+.34);serviceHeader.userData.keepProportion=true;add(serviceHeader);
+ const signBack=round(8.42,.90,.15,'#394b4b',serviceHeader);signBack.position.z=-.035;
+ const entranceSign=textLabel('CUSTOMER SERVICE | PAYROLL',8.18,.72,'#e5e5db','#475752',39,'interior');entranceSign.name='alignedCustomerServiceSign';entranceSign.position.z=.05;serviceHeader.add(entranceSign);
  // Follow-through markers guide the player toward distant stock.
  const rearArrow=textLabel('STOCKROOM / RECEIVING  ↑  405 m',8.0,.68,'#46594e','#ffffff',36);
  rearArrow.position.set(1.6,4.6,8.8);add(rearArrow);
@@ -719,16 +720,16 @@ function buildShelves(){
  const shadowMat=contactShadowMaterial(.34);
  // Beveled formed steel shelf deck, raised lip and slotted structural post.
  // Shared geometry is normalized once by the proportional rendering pass.
- const shadowGeo=new THREE.PlaneGeometry(1.98,7.92);shadowGeo.rotateX(-Math.PI/2);
+ const shadowGeo=new THREE.PlaneGeometry(2.68,7.92);shadowGeo.rotateX(-Math.PI/2);
  const geos={
-  board:roundedGeo(1.55,.11,7.76,.024),back:new THREE.BoxGeometry(.10,RACK_HEIGHT,7.76),
+  board:roundedGeo(2.64,.11,7.76,.024),back:new THREE.BoxGeometry(.10,RACK_HEIGHT,7.76),
   post:roundedGeo(.15,RACK_HEIGHT,.18,.025),rail:roundedGeo(.09,.18,7.74,.022),
   price:new THREE.BoxGeometry(.022,.078,7.45),kick:roundedGeo(.16,.34,7.72,.035),
   bracket:roundedGeo(.55,.12,.11,.025),cap:roundedGeo(.20,.10,.21,.025),shadow:shadowGeo
  };
  // Shared distant geometry has exactly the same silhouette envelope; small
  // bevels and hardware are not rasterized at distances where they are subpixel.
- const farBoard=new THREE.BoxGeometry(1.55,.11,7.76);farBoard.scale(1/MAP_WIDTH_MULTIPLIER,1,1);
+ const farBoard=new THREE.BoxGeometry(2.64,.11,7.76);farBoard.scale(1/MAP_WIDTH_MULTIPLIER,1,1);
  const farPost=new THREE.BoxGeometry(.15,RACK_HEIGHT,.18);farPost.scale(1/MAP_WIDTH_MULTIPLIER,1,1);
  const farRail=new THREE.BoxGeometry(.09,.18,7.74);farRail.scale(1/MAP_WIDTH_MULTIPLIER,1,1);
  const farKick=new THREE.BoxGeometry(.16,.34,7.72);farKick.scale(1/MAP_WIDTH_MULTIPLIER,1,1);
@@ -764,8 +765,8 @@ function buildShelves(){
   let ri=0,pi=0,ti=0,bi=0;
   for(const side of [0,1])for(let bay=first;bay<first+n;bay+=ROWS_PER_MODULE){
    const sg=side===0?-1:1,x=aisleX(a)+sg*3.4,z=bayZ(shelfModuleBay(bay));
-   set(backs,ri,x+sg*.46,RACK_HEIGHT/2,z);
-   set(kicks,ri,x-sg*.55/MAP_WIDTH_MULTIPLIER,.22,z);
+   set(backs,ri,x+sg*1.31/MAP_WIDTH_MULTIPLIER,RACK_HEIGHT/2,z);
+   set(kicks,ri,x-sg*1.19/MAP_WIDTH_MULTIPLIER,.22,z);
    set(shadows,ri,x,.018,z);ri++;
    for(const off of [-3.78,3.78]){
     set(posts,pi,x+sg*.10,RACK_HEIGHT/2,z+off);set(caps,pi,x+sg*.10,RACK_HEIGHT+.035,z+off);pi++;
@@ -773,9 +774,9 @@ function buildShelves(){
    for(let tier=0;tier<TIERS;tier++){
     const y=TIER_Y[tier];
     set(boards,ti,x,y-.07,z);
-    set(rails,ti,x-sg*.72/MAP_WIDTH_MULTIPLIER,y+.025,z,0,0,0,tier===3?'#a9b7c3':tier===2?'#b8c4cd':'#ffffff');
-    set(prices,ti,x-sg*.782/MAP_WIDTH_MULTIPLIER,y+.025,z);ti++;
-    for(const off of [-3.65,3.65])set(brackets,bi++,x+sg*.19/MAP_WIDTH_MULTIPLIER,y-.18,z+off,0,0,sg*.12);
+    set(rails,ti,x-sg*1.26/MAP_WIDTH_MULTIPLIER,y+.025,z,0,0,0,tier===3?'#a9b7c3':tier===2?'#b8c4cd':'#ffffff');
+    set(prices,ti,x-sg*1.322/MAP_WIDTH_MULTIPLIER,y+.025,z);ti++;
+    for(const off of [-3.65,3.65])set(brackets,bi++,x+sg*.85/MAP_WIDTH_MULTIPLIER,y-.18,z+off,0,0,sg*.12);
    }
   }
   for(const m of [boards,backs,posts,rails,prices,kicks,brackets,caps,shadows]){
@@ -819,9 +820,11 @@ function drawProduct(id,slot){
  // Four front-facing items in each of three depth rows. Logical IDs stay intact.
  // Inverse world-X compensation must be applied AFTER rotation (not to the
  // local mesh). This preserves circles, bottle shoulders and flat carton faces.
- const row=shelfRow(bay),x=aisleX(aisle)+sg*(3.4+(row-1)*.43/MAP_WIDTH_MULTIPLIER),z=bayZ(shelfModuleBay(bay))+(slot-1.5)*1.65;
+ // Three staggered rows cover the visible shelf frontage without inventing stock.
+ // Each product uses uniform scaling; no stretched cans or oval bottles.
+ const row=shelfRow(bay),x=aisleX(aisle)+sg*(3.4+(row-1)*.82/MAP_WIDTH_MULTIPLIER),z=bayZ(shelfModuleBay(bay))+(slot-1.5)*1.75+(row-1)*.55;
  dummy.position.set(x,TIER_Y[tier]-.015,z);
- dummy.rotation.set(0,(side===0?Math.PI/2:-Math.PI/2),0);dummy.scale.set(1,1,1);dummy.updateMatrix();
+ dummy.rotation.set(0,(side===0?Math.PI/2:-Math.PI/2),0);dummy.scale.setScalar([2.02,2.35,2.05,2.1,2.65][aisle%5]);dummy.updateMatrix();
  const e=dummy.matrix.elements;for(const i of [0,4,8])e[i]/=MAP_WIDTH_MULTIPLIER;
  m.setMatrixAt(idx,dummy.matrix);m.count++;
  m.setColorAt(idx,color.set(['#ffffff','#e9eeea','#e0e7e2'][slot%3]));
