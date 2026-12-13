@@ -85,7 +85,8 @@ export const BATHROOM_WALLS=Object.freeze([
  ...[295.3,297.8,300.3].flatMap((x,i)=>[
   box('stall front left '+i,x-.87,414.55,.38,.075),
   box('stall front right '+i,x+.87,414.55,.38,.075),
-  box('toilet '+i,x,417.49,.39,.48)
+  box('toilet '+i,x,417.49,.39,.48),
+  box('open stall door '+i,x-.47,415.03,.0375,.41)
  ]),
  box('sink counter',294.65,412.25,.37,.80)
 ]);
