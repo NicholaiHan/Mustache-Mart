@@ -1,7 +1,7 @@
 name: Mega floor browser QA
 on:
   push:
-    branches: [mega-floor-core, visual-overhaul-v2, visual-structural-v3, robot-access-visual-v4, v5-menu-logistics]
+    branches: [mega-floor-core, visual-overhaul-v2, visual-structural-v3, robot-access-visual-v4, v5-menu-logistics, v6-save-audio-hud]
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,6 +21,7 @@ jobs:
       - run: node tests/visual-v3.qa.mjs
       - run: node tests/robot-v4.qa.mjs
       - run: node tests/movement-v5.qa.mjs
+      - run: node tests/session-v6.qa.mjs
       - run: node tests/mega-browser.qa.cjs
       - uses: actions/upload-artifact@v4
         if: always()
