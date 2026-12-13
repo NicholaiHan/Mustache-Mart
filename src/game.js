@@ -16,7 +16,7 @@ import {moveWithCollisions,isBlocked,blockedEquipment,PAYROLL_LAYOUT as PAY} fro
 import {cartonTexture} from './textures.js';
 import {MIRROR_SAVE_KEY,bestStartupSave,stampSave,guardedSave} from './save-rescue.mjs';
 import {
- FLOORS,AISLES,BAYS,TIERS,SLOTS,CENTS,DOCK,nearestWarehouseCrate,CELLS_PER_FLOOR,TOTAL_ITEMS,SAVE_KEY,MAP_WIDTH_MULTIPLIER,MAP_WIDTH_CENTER,toWideX,fromWideX,
+ FLOORS,AISLES,BAYS,TIERS,SLOTS,CENTS,DOCK,WAREHOUSE_CRATE_SOURCES,nearestWarehouseCrate,CELLS_PER_FLOOR,TOTAL_ITEMS,SAVE_KEY,MAP_WIDTH_MULTIPLIER,MAP_WIDTH_CENTER,toWideX,fromWideX,
  aisleX,bayZ,floorLabel,centsText,UPGRADES,cellId,decode,loadState,serialize,
  capacity,walkSpeed,playerMoveMultiplier,tryPlayerJump,price,skillAvailable,purchase,autoPlaceRobot,moveRobotFromMike,chooseRobotSpawnAisle,refreshCoinOffers,coinFlipStake,markCoinOfferSeen,declineCoinFlip,acceptCoinFlip,COIN_FLIP_FIRST_STAKE,payOut,place,earnings,buildBelt,beltCost,incomplete,
  floorStocked,itemsPerFloor,remaining,canOpenStore,hireRobot,FREE_BELT_PITCH,FREE_BELT_VECTORS,snapFreeCoordinate,freeBeltAt,placeFreeBelt,turnFreeBelt,takeFreeBelt,sellFreeBelt,deployFreeClaw,freeBeltConnected,nextFreeBelt,isTransferBridge,toggleFreeBeltJunction,completedFloors,crabEnabled,crabTamed,moveTamedCrab,setDeveloperCrab,advanceCrab,performCrabSwing,CRAB_UNLOCK_FLOORS,CRAB_ATTACK_SECONDS,botStep,cartStep,drivePlatform,liftPlatform,platformsOnFloor,closestPlatform,selectPlatform,loadPallet,unloadPallet,drivePallet,palletCapacity,assignRobot,setRobotAisle,repairRobot,resetRobotRepair,repairRange,ROBOT_REPAIR_SECONDS,robotPlatformFor,sellRobot,deployLadder,sellLadder,sellBelt,sellClaw,advanceBelts,takeBelt,beltInput,clawReceivingSegment,beltPickupSegment,BELT_CAPACITY,BELT_MOVE_SECONDS,deployClaw,rotateBelt,nearestClawSource,takePile
@@ -1532,6 +1532,25 @@ if(DEV_MODE){
   },
   capturePreview(){updateDetail(V.x,V.z);renderer.render(scene,camera);return renderer.domElement.toDataURL('image/png');},
   visualV2Stats(){const wall=world.getObjectByName('structuralWall'),deck=world.getObjectByName('shelfBoard'),back=world.getObjectByName('shelfBackPanel');const lum=m=>.2126*m.color.r+.7152*m.color.g+.0722*m.color.b;return {wall:wall?.material.color.getHexString(),deck:deck?.material.color.getHexString(),back:back?.material.color.getHexString(),contrast:wall&&deck?lum(wall.material)/lum(deck.material):0,roofTrusses:world.getObjectByName('roofTrussDiagonalWeb')?.count||0,fixtureCount:world.getObjectByName('alignedLuminaireDiffuser')?.count||0};},
+  visualV3Stats(aisle=0){
+   world.updateMatrixWorld(true);
+   let boards=0,utility=0,divider=0;const products=[];
+   world.traverse(o=>{
+    if(o.name==='shelfBoard')boards+=o.count||0;
+    if(o.name==='wallElectricalCabinet'||o.name==='wallVentilationFrame'||o.name==='wallFireEquipmentCabinet'||o.name==='wallUtilityAccess')utility++;
+    if(o.name==='rightSideInventoryDivider')divider++;
+    if(o.isInstancedMesh&&o.name==='shelfStockedProductsType'+(aisle%5)&&o.parent?.userData.aisle===aisle&&o.count){
+     const m=new THREE.Matrix4(),v=new THREE.Vector3(),g=o.geometry;g.computeBoundingBox();
+     for(let i=0;i<Math.min(o.count,48);i++){
+      o.getMatrixAt(i,m);m.premultiply(o.matrixWorld);
+      const p=new THREE.Vector3().setFromMatrixPosition(m);
+      g.boundingBox.clone().applyMatrix4(m).getSize(v);
+      products.push({x:p.x,y:p.y,z:p.z,w:v.x,h:v.y,d:v.z,kind:g.userData.productShape,geometry:g.type});
+     }
+    }
+   });
+   return {boards,utility,divider,products,floors:FLOORS,total:TOTAL_ITEMS,crateAccess:WAREHOUSE_CRATE_SOURCES.map(c=>({x:c.x,z:c.z,behind:c.z>DOCK.z,blocked:isBlocked(c.x,c.z-2.1,0)})),oldDividerBlocked:isBlocked(11.95,96.35+REAR_SHIFT,0)};
+  },
   conveyorRoutingStats(){let bridges=0,lifts=0;world.traverse(o=>{if(o.name==='overheadConveyorTransfer')bridges++;if(o.name==='transferLiftCasing')lifts++;});return {bridges,lifts,linked:s.freeBelts.filter(b=>b.routeTo>0).length,warehouseFeeds:s.claws.filter(c=>c.warehouseFeed).length};},
   megaFloorStats(){let renderedStock=0;world.traverse(o=>{if(o.isInstancedMesh&&o.name.startsWith('shelfStockedProductsType'))renderedStock+=o.count;});return {stocked:s.stocked,renderedStock,staticId:staticWorld?.uuid,frame:renderer.info.render.frame,contextLost:renderer.getContext().isContextLost(),crabUnlocked:s.crab.unlocked};},
   worldLayoutStats(){return {scaleX:world.scale.x,originX:world.position.x,proportions:world.userData.proportionStats,
