@@ -29,6 +29,7 @@ export function queueWaitingPoint(bot,rank){
  const src=bot.source;
  if(!src)return null;
  const n=Math.max(0,rank);
+ if(n===0)return {x:src.x,z:src.z};
  // The front position is the true pickup point. Behind it, a *single-file*
  // line stands at least 10 inches clear of the next physical robot body.
  // Main warehouse sources queue along the open rear crosswalk, avoiding shelves.
@@ -39,7 +40,7 @@ export function queueWaitingPoint(bot,rank){
    z:src.z};
  }
  // Belt and pile queues run along the length of their working aisle.
- return {x:src.x,z:Math.max(11.2,Math.min(LAST_BAY+.35,src.z+n*ROBOT_SPAWN_PITCH))};
+ return {x:src.x,z:Math.max(11.2,Math.min(LAST_BAY+9,src.z+n*ROBOT_SPAWN_PITCH))};
 }
 export function pickupAvailable(s,source,floor){
  if(!source)return false;
