@@ -654,7 +654,8 @@ function show(id){
  for(const key of ['intro','shop','elevator','coinflip','end'])$(key).classList.toggle('open',key===id);
  modal=id;running=!id&&!ending;
  $('lookPrompt').hidden=true;
- if(id==='intro'){$('resumeShift').hidden=!sessionStarted;$('savedPanel').hidden=true;$('settingsPanel').hidden=true;captureBinding=null;}
+ if(id==='intro'){$('resumeShift').hidden=!sessionStarted;$('pauseSave').hidden=!sessionStarted;$('savedPanel').hidden=true;$('settingsPanel').hidden=true;$('savePicker').hidden=true;$('overwritePanel').hidden=true;pendingOverwrite=null;captureBinding=null;refreshTitlePortrait();}
+ if(id)$('firstShiftTip').hidden=true;
  if(id)document.exitPointerLock?.();
 }
 function resume(){
@@ -1245,6 +1246,7 @@ function animate(now){
 window.addEventListener('keydown',e=>{
  if((e.metaKey||e.ctrlKey)&&e.code==='KeyS'){e.preventDefault();if(sessionStarted&&!e.repeat)manualSave();return;}
  if(captureBinding&&!$('settingsPanel').hidden){e.preventDefault();if(e.code==='Escape'){captureBinding=null;renderBindings();return;}const next=bindKey(bindings,captureBinding,e.code);if(next){bindings=next;try{localStorage.setItem(BINDINGS_KEY,JSON.stringify(bindings));}catch{}captureBinding=null;renderBindings();}return;}
+ if(modal&&e.code!=='Escape'&&(e.target?.matches?.('input,select,textarea')||e.target?.matches?.('button')&&['Space','Enter'].includes(e.code)))return;
  const code=canonicalKey(bindings,e.code);
  if(!modal&&running&&code!=='Escape'&&code!=='Tab'&&!devCursorFree&&document.pointerLockElement!==renderer.domElement&&!e.repeat)pointerRequest();
  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(code))e.preventDefault();
@@ -1255,7 +1257,7 @@ window.addEventListener('keydown',e=>{
   if(cancelPlacement())return;
   if(modal==='coinflip'){notify('SECRET COIN OFFER · Choose YES or NO. You cannot postpone this decision.');}
   else if(modal==='shop'||modal==='elevator')resume();
-  else if(modal==='intro'){if(!$('savedPanel').hidden||!$('settingsPanel').hidden){$('savedPanel').hidden=true;$('settingsPanel').hidden=true;captureBinding=null;}else if(sessionStarted)resume();}
+  else if(modal==='intro'){if(!$('overwritePanel').hidden){cancelOverwrite();}else if(!$('savePicker').hidden){$('savePicker').hidden=true;}else if(!$('savedPanel').hidden||!$('settingsPanel').hidden){$('savedPanel').hidden=true;$('settingsPanel').hidden=true;captureBinding=null;}else if(sessionStarted)resume();}
   else if(!ending){show('intro');}
   return;
  }
@@ -1349,6 +1351,7 @@ document.addEventListener('pointerlockchange',()=>{
   return;
  }
  $('lookPrompt').hidden=true;
+ if(running&&!modal&&!devCursorFree&&placementRobotId===null&&!ending){held={};mouseDown=false;show('intro');}
 });
 renderer.domElement.addEventListener('click',()=>{if(running){devCursorFree=false;pointerRequest();}});
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
@@ -1420,8 +1423,9 @@ $('devEnable').addEventListener('click',()=>{
 function manualSave(){
  if(!sessionStarted||!save())return false;
  if(!writeSlot(localStorage,shiftId,lastConfirmedRaw)){notify('Current game saved, but the saved-shift slot could not be verified. Browser storage may be full.');return false;}
- const icon=$('gameSavedIcon');icon.hidden=false;clearTimeout(savedIconTimer);savedIconTimer=setTimeout(()=>icon.hidden=true,2500);return true;
+ showSavedIcon();return true;
 }
+function showSavedIcon(){const icon=$('gameSavedIcon');icon.hidden=false;clearTimeout(savedIconTimer);savedIconTimer=setTimeout(()=>icon.hidden=true,2500);}
 function preserveCurrentShift(){
  if(sessionStarted&&!save())return false;
  const raw=sessionStarted?lastConfirmedRaw:ORIGINAL_SAVE_DATA||lastConfirmedRaw;
@@ -1468,13 +1472,50 @@ function renderBindings(){
   const button=document.createElement('button');button.type='button';button.textContent=captureBinding===action?'Press a key…':human(bindings[action]);button.addEventListener('click',()=>{captureBinding=action;renderBindings();});row.append(label,button);list.append(row);
  }
 }
-$('titleArt').prepend(menuPortrait());
+function refreshTitlePortrait(){
+ portraitIndex=nextPortrait(portraitIndex);
+ const old=$('titleArt').querySelector('canvas');if(old)old.remove();const art=menuPortrait(portraitIndex);art.dataset.portrait=String(portraitIndex);$('titleArt').prepend(art);
+}
+function renderAudioSettings(){
+ const root=$('audioSettings');root.replaceChildren();const labels={music:'Music',stock:'Stock placement',robotMove:'Robot movement',robotBreak:'Robot breakdown'};
+ for(const [key,label] of Object.entries(labels)){
+  const row=document.createElement('div');row.className='audioRow';
+  const name=document.createElement('label'),slider=document.createElement('input'),value=document.createElement('output');
+  slider.type='range';slider.min='0';slider.max='100';slider.step='1';slider.id='volume-'+key;slider.value=String(audioLevels[key]);name.htmlFor=slider.id;name.textContent=label;value.textContent=slider.value+'%';value.htmlFor=slider.id;
+  slider.addEventListener('input',()=>{audioLevels=storeAudio(localStorage,{...audioLevels,[key]:Number(slider.value)});value.textContent=audioLevels[key]+'%';music.setVolumes(audioLevels);});
+  row.append(name,slider,value);root.append(row);
+ }
+}
+function renderSavePicker(){
+ const list=$('saveTargets');list.replaceChildren();const entries=listSlots(localStorage);
+ function row(id,title,summary){const item=document.createElement('div');item.className='slotRow';const info=document.createElement('div'),heading=document.createElement('strong'),desc=document.createElement('small'),button=document.createElement('button');heading.textContent=title;desc.textContent=summary;info.append(heading,desc);button.type='button';button.textContent=id?'Save here':'Create file';button.dataset.slot=id||'';button.addEventListener('click',()=>chooseSaveTarget(id||freshShiftId(),title));item.append(info,button);list.append(item);}
+ row(null,'New save file','Empty · no existing progress will be replaced');
+ for(const [i,entry] of entries.entries()){const info=progressSummary(entry.raw);row(entry.id,entry.id===shiftId?'Current save file':'Saved shift '+(i+1),info.stocked.toLocaleString()+' stocked · '+centsText(info.money)+(entry.at?' · '+new Date(entry.at).toLocaleString():''));}
+ if(!entries.some(e=>e.id===shiftId)){const slot=slotStatus(localStorage,shiftId);if(slot.ok)row(shiftId,'Current shift file',slot.occupied?'Occupied · confirmation required':'Empty · save current shift');}
+}
+function chooseSaveTarget(id,title){
+ const status=slotStatus(localStorage,id);if(!status.ok){notify('Cannot access save file.');return;}
+ if(status.occupied){pendingOverwrite={id,title,raw:status.raw};$('overwriteDetail').textContent=title;$('savePicker').hidden=true;$('overwritePanel').hidden=false;$('overwriteNo').focus();return;}
+ finishSaveTarget(id,status.raw,false);
+}
+function cancelOverwrite(){pendingOverwrite=null;$('overwritePanel').hidden=true;renderSavePicker();$('savePicker').hidden=false;}
+function finishSaveTarget(id,expected,confirmed){
+ if(!sessionStarted||!save())return;
+ const result=commitSelectedSlot(localStorage,id,lastConfirmedRaw,expected,confirmed);
+ if(result!=='saved'){notify(result==='changed'?'Save file changed in another tab. Please select it again.':'Save file was not updated. Check storage and try again.');cancelOverwrite();return;}
+ shiftId=id;const liveOk=save();pendingOverwrite=null;$('overwritePanel').hidden=true;$('savePicker').hidden=true;showSavedIcon();if(!liveOk)notify('Selected save file was saved. Live recovery copy could not be updated.');showSaveOrigin();
+}
+$('pauseSave').addEventListener('click',()=>{$('savedPanel').hidden=true;$('settingsPanel').hidden=true;renderSavePicker();$('savePicker').hidden=false;});
+$('savePickerBack').addEventListener('click',()=>$('savePicker').hidden=true);
+$('overwriteNo').addEventListener('click',cancelOverwrite);
+$('overwriteYes').addEventListener('click',()=>{const p=pendingOverwrite;if(p)finishSaveTarget(p.id,p.raw,true);});
+refreshTitlePortrait();
 $('devControls').hidden=!DEV_MODE;$('devBanner').hidden=!DEV_MODE;
 $('play').addEventListener('click',()=>startShift());
 $('resumeShift').addEventListener('click',resume);
-$('savedGames').addEventListener('click',()=>{captureBinding=null;$('settingsPanel').hidden=true;renderShiftSlots();showRecoveryCandidates();$('savedPanel').hidden=false;});
+$('savedGames').addEventListener('click',()=>{captureBinding=null;$('settingsPanel').hidden=true;$('savePicker').hidden=true;$('overwritePanel').hidden=true;pendingOverwrite=null;renderShiftSlots();showRecoveryCandidates();$('savedPanel').hidden=false;});
 $('savedBack').addEventListener('click',()=>$('savedPanel').hidden=true);
-$('settings').addEventListener('click',()=>{$('savedPanel').hidden=true;$('settingsPanel').hidden=false;renderBindings();});
+$('settings').addEventListener('click',()=>{$('savedPanel').hidden=true;$('savePicker').hidden=true;$('overwritePanel').hidden=true;pendingOverwrite=null;$('settingsPanel').hidden=false;renderBindings();renderAudioSettings();});
 $('settingsBack').addEventListener('click',()=>{captureBinding=null;$('settingsPanel').hidden=true;});
 $('bindingsReset').addEventListener('click',()=>{bindings={...DEFAULT_BINDINGS};captureBinding=null;try{localStorage.setItem(BINDINGS_KEY,JSON.stringify(bindings));}catch{}renderBindings();});
 $('leaveGame').addEventListener('click',()=>{if(sessionStarted&&!manualSave())return;sessionStarted=false;music.stop();location.replace('about:blank');});
