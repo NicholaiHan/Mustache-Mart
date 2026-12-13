@@ -105,3 +105,17 @@ export function walkRobotAround(s,bot,gx,gz,dt,speed,canMove=null){
  // A blocked physical route waits; other robots never count as obstacles.
  return false;
 }
+
+// Track meaningful progress toward the same goal, not tiny corner oscillations.
+// Recovery is a last-resort local relocation into a verified free position.
+export function recoverRobotProgress(bot,goal,dt,canMove,onRecover=()=>{}){
+ const distance=Math.hypot(bot.x-goal.x,bot.z-goal.z),w=bot.navWatch;
+ if(!w||Math.hypot(w.x-goal.x,w.z-goal.z)>1.8){bot.navWatch={x:goal.x,z:goal.z,best:distance,seconds:0};return false;}
+ if(distance<w.best-.30){w.best=distance;w.seconds=0;return false;}
+ w.seconds+=Math.max(0,dt);if(w.seconds<10)return false;
+ const valid=(x,z)=>robotWalkable(x,z)&&(!canMove||canMove(x,z));
+ const candidates=[];for(let ring=1;ring<=18;ring++){const radius=ring*.45;for(let i=0;i<24;i++){const a=i*Math.PI/12,x=bot.x+Math.cos(a)*radius,z=bot.z+Math.sin(a)*radius;if(valid(x,z))candidates.push({x,z,score:Math.hypot(x-goal.x,z-goal.z)+radius*.13});}}
+ candidates.sort((a,b)=>a.score-b.score);const point=candidates[0];
+ if(point){bot.x=point.x;bot.z=point.z;bot.navRecoveries=(bot.navRecoveries||0)+1;}
+ bot.navWatch=null;onRecover();return !!point;
+}
