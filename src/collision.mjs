@@ -25,7 +25,7 @@ const boxes=[
  {name:'Mike concierge chassis',x:1.5,z:-10.48,hx:.53,hz:.51},
  {name:'Payroll counter',x:PAYROLL_LAYOUT.x,z:PAYROLL_LAYOUT.counterZ,hx:2.75,hz:PAYROLL_LAYOUT.counterDepth/2},
  {name:'Payroll wall-mounted facade',x:PAYROLL_LAYOUT.x,z:PAYROLL_LAYOUT.fasciaZ,hx:2.85,hz:PAYROLL_LAYOUT.fasciaDepth/2},
- ...EXPRESS_STATIONS.flatMap(e=>[-1,1].map(side=>({name:'Fast travel side wall '+e.id,x:e.x+side*2.05,z:e.z+(e.angle===0?1:-1)*1.25,hx:.12,hz:1.75}))),
+ ...EXPRESS_STATIONS.flatMap(e=>{const sign=e.angle===0?1:-1;return [{name:'Fast travel back wall '+e.id,x:e.x,z:e.z-sign*.55,hx:6.75/3.2,hz:.12},...[-1,1].flatMap(side=>[{name:'Fast travel side wall '+e.id,x:e.x+side*2.05,z:e.z+sign*1.25,hx:.075,hz:1.75},{name:'Fast travel front pier '+e.id,x:e.x+side*2.90/1.6,z:e.z+sign*2.88,hx:.78/3.2,hz:.12}])];}),
  // Receiving desk, terminal, racking and pallets are solid.
  {name:'Receiving loading counter',x:DOCK.x,z:DOCK.z,hx:2.35,hz:1.47},
  {name:'Receiving terminal',x:DOCK.x+2.2,z:95.8+REAR_SHIFT,hx:.5,hz:.4}
