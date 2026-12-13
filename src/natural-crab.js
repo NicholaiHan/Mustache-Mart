@@ -7,26 +7,29 @@ export function createNaturalCrab({getWorld,tamed=false}){
  const root=new THREE.Group();
  root.name='megaRobotCrab'; // Retained historic scene identifier for dev QA.
  getWorld().add(root);
- const shell=new THREE.MeshPhysicalMaterial({color:'#b75031',roughness:.37,metalness:0,clearcoat:.22,clearcoatRoughness:.41,flatShading:false});
- const rusty=new THREE.MeshStandardMaterial({color:'#91472d',roughness:.47,metalness:0});
- const warm=new THREE.MeshStandardMaterial({color:'#cb7947',roughness:.43,metalness:0});
- const pale=new THREE.MeshStandardMaterial({color:'#e4b583',roughness:.55,metalness:0});
- const underside=new THREE.MeshStandardMaterial({color:'#e0b899',roughness:.70,metalness:0});
- const joints=new THREE.MeshStandardMaterial({color:'#753b2b',roughness:.66,metalness:0});
+ const shell=new THREE.MeshPhysicalMaterial({color:'#a86a42',roughness:.44,metalness:0,clearcoat:.15,clearcoatRoughness:.50,flatShading:false});
+ const rusty=new THREE.MeshStandardMaterial({color:'#79513b',roughness:.51,metalness:0});
+ const warm=new THREE.MeshStandardMaterial({color:'#a97b50',roughness:.48,metalness:0});
+ const pale=new THREE.MeshStandardMaterial({color:'#d2b58a',roughness:.56,metalness:0});
+ const underside=new THREE.MeshStandardMaterial({color:'#c5aa87',roughness:.68,metalness:0});
+ const joints=new THREE.MeshStandardMaterial({color:'#5e4236',roughness:.73,metalness:0});
  const ebony=new THREE.MeshStandardMaterial({color:'#191a14',roughness:.24,metalness:0});
  const glint=new THREE.MeshStandardMaterial({color:'#f5dfbd',roughness:.39,metalness:0});
  // Deterministic organic cuticle microtexture: pores, shallow growth lines,
  // and uneven chitin, not metal panels or separate spherical decorations.
- const size=128,data=new Uint8Array(size*size*4);let seed=0x8e97c3;
+ const size=256,data=new Uint8Array(size*size*4),roughData=new Uint8Array(size*size*4);let seed=0x8e97c3;
  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
   seed=(Math.imul(seed,1664525)+1013904223)>>>0;
-  const v=Math.max(0,Math.min(255,177+(seed>>>27)+17*Math.sin(x*.20+y*.17)+9*Math.sin(y*.62+Math.sin(x*.21)))),k=(y*size+x)*4;
+  const grain=(seed>>>24)/255, pore=grain<.09?-.18:0, waves=.07*Math.sin(x*.19+y*.13)+.04*Math.sin(y*.42+Math.sin(x*.17));
+  const v=Math.round(255*THREE.MathUtils.clamp(.62+grain*.12+pore+waves,0,1)),k=(y*size+x)*4;
   data[k]=data[k+1]=data[k+2]=v;data[k+3]=255;
+  roughData[k]=roughData[k+1]=roughData[k+2]=Math.round(255*(.72+.24*grain));roughData[k+3]=255;
  }
  const cuticle=new THREE.DataTexture(data,size,size);cuticle.wrapS=cuticle.wrapT=THREE.RepeatWrapping;
  cuticle.magFilter=THREE.LinearFilter;cuticle.minFilter=THREE.LinearFilter;cuticle.needsUpdate=true;
- for(const mat of [shell,rusty,warm,pale,underside,joints]){mat.bumpMap=cuticle;mat.bumpScale=.035;}
- const sphere=new THREE.SphereGeometry(1,36,24);
+ const roughnessMap=new THREE.DataTexture(roughData,size,size);roughnessMap.wrapS=roughnessMap.wrapT=THREE.RepeatWrapping;roughnessMap.magFilter=THREE.LinearFilter;roughnessMap.minFilter=THREE.LinearFilter;roughnessMap.needsUpdate=true;
+ for(const mat of [shell,rusty,warm,pale,underside,joints]){mat.bumpMap=cuticle;mat.bumpScale=.022;mat.roughnessMap=roughnessMap;}
+ const sphere=new THREE.SphereGeometry(1,32,24);
  function ellipsoid(parent,name,material,x,y,z,sx,sy,sz){
   const mesh=new THREE.Mesh(sphere,material);mesh.name=name;
   mesh.position.set(x,y,z);mesh.scale.set(sx,sy,sz);
@@ -55,24 +58,44 @@ export function createNaturalCrab({getWorld,tamed=false}){
   mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),axis.normalize());
   mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
  }
+ // Continuous swept, flattened cuticle sections. Unlike a stack of
+ // overlapping capsules, each palm and finger has one uninterrupted mesh.
+ function sculpt(parent,name,mat,sections,segments=36,sides=24){
+  const centers=sections.map(s=>new THREE.Vector3(...s.slice(0,3))),curve=new THREE.CatmullRomCurve3(centers,false,'centripetal');
+  const widths=new THREE.CatmullRomCurve3(sections.map((s,i)=>new THREE.Vector3(s[3],s[4],i)),false,'catmullrom',.35);
+  const p=[],uv=[],idx=[],colors=[];const base=new THREE.Color(0xffffff),edge=new THREE.Color('#ceb48c');
+  for(let i=0;i<=segments;i++){
+   const t=i/segments,center=curve.getPoint(t),tangent=curve.getTangent(t).normalize(),across=new THREE.Vector3(0,1,0).cross(tangent).normalize(),up=tangent.clone().cross(across).normalize();
+   if(across.lengthSq()<.1){across.set(1,0,0);up.copy(tangent).cross(across).normalize();}
+   const radii=widths.getPoint(t),w=Math.max(.007,radii.x),h=Math.max(.007,radii.y);
+   for(let j=0;j<sides;j++){
+    const a=j/sides*Math.PI*2,point=center.clone().addScaledVector(across,w*Math.cos(a)).addScaledVector(up,h*Math.sin(a));p.push(point.x,point.y,point.z);uv.push(j/sides,t);
+    const shade=base.clone().lerp(edge,Math.max(0,-Math.sin(a))*.26+t*.12).multiplyScalar(.91+.055*Math.sin(t*19+Math.cos(a)*2));colors.push(shade.r,shade.g,shade.b);
+   }
+  }
+  for(let i=0;i<segments;i++)for(let j=0;j<sides;j++){const a=i*sides+j,b=i*sides+(j+1)%sides,d=(i+1)*sides+j,e=(i+1)*sides+(j+1)%sides;idx.push(a,b,d,b,e,d);}
+  for(const end of [0,segments]){const k=p.length/3,center=centers[end?centers.length-1:0];p.push(center.x,center.y,center.z);uv.push(.5,end?1:0);colors.push(1,1,1);for(let j=0;j<sides;j++){const a=end*sides+j,b=end*sides+(j+1)%sides;idx.push(k,...(end?[a,b]:[b,a]));}}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.setIndex(idx);geo.computeVertexNormals();geo.computeBoundingSphere();
+  const material=mat.clone();material.vertexColors=true;
+  const mesh=new THREE.Mesh(geo,material);mesh.name=name;mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
+ }
  // A natural crab silhouette with broad shoulders and a tapered hind edge.
  const outline=[
-  [-2.05,-1.63],[-1.35,-2.03],[-.47,-2.20],[.47,-2.20],
-  [1.35,-2.03],[2.05,-1.63],[2.63,-.90],[2.78,-.08],
-  [2.45,1.07],[1.62,1.85],[.60,2.18],[-.60,2.18],
-  [-1.62,1.85],[-2.45,1.07],[-2.78,-.08],[-2.63,-.90]
+  [-2.25,-1.38],[-1.58,-1.85],[-.86,-1.84],[-.48,-2.03],[0,-1.94],[.48,-2.03],[.86,-1.84],[1.58,-1.85],[2.25,-1.38],[2.70,-.77],[2.79,-.12],[2.53,.72],[1.84,1.43],[.80,1.79],[-.80,1.79],[-1.84,1.43],[-2.53,.72],[-2.79,-.12],[-2.70,-.77]
  ];
  // Shared vertices and intermediate contour rings create a gently domed,
  // broad crab carapace with smooth normals instead of triangular facets.
  const perimeter=new THREE.CatmullRomCurve3(outline.map(([x,z])=>new THREE.Vector3(x,0,z)),true,'centripetal');
- const count=112,positions=[0,4.32,.02],colors=[] ,indices=[];
- const base=new THREE.Color('#b75031');
- const tint=(x,y,z)=>{const m=.91+.08*Math.sin(x*1.8+z*2.1)+.045*Math.sin(z*5.7-x*4.2);const v=base.clone().lerp(new THREE.Color('#c4875f'),Math.max(0,(y-3.75)*.43)).multiplyScalar(m*(.78+.22*(y-3.17)/1.15));colors.push(v.r,v.g,v.b);};
- tint(0,4.32,.02);
- const rings=[[.16,4.33],[.32,4.31],[.49,4.27],[.64,4.20],[.78,4.13],[.88,4.06],[.94,3.98],[1,3.86],[.99,3.59],[.96,3.39],[.72,3.23]];
+ const count=144,positions=[0,4.30,.02],colors=[] ,indices=[];
+ const base=new THREE.Color('#946a44'),brown=new THREE.Color('#654735'),ochre=new THREE.Color('#c59c66'),rust=new THREE.Color('#a34d35');
+ const tint=(x,y,z)=>{const m=.5+.24*Math.sin(x*2.3+z*2.9)+.16*Math.sin(z*7.7-x*5.8)+.10*Math.cos(x*13.7+z*9.2);const rim=Math.max(0,(Math.abs(x)-1.75)*.6);const v=base.clone().lerp(brown,THREE.MathUtils.clamp(m*.55,0,.6)).lerp(ochre,Math.max(0,(y-3.85)*.6)).lerp(rust,rim*.65);colors.push(v.r,v.g,v.b);};
+ tint(0,4.30,.02);
+ const rings=[[.12,4.30],[.24,4.31],[.37,4.30],[.49,4.28],[.60,4.23],[.70,4.18],[.79,4.10],[.86,4.02],[.93,3.94],[.97,3.88],[1,3.82],[.995,3.69],[.97,3.49],[.91,3.32],[.72,3.23]];
  for(const [scale,y] of rings)for(let n=0;n<count;n++){
   const p=perimeter.getPoint(n/count),x=p.x*scale,z=p.z*scale;
-  positions.push(x,y-.035*Math.abs(z),z);tint(x,y,z);
+  const groove=-.075*Math.exp(-Math.pow((Math.abs(x)-(.66+.34*z))/.17,2))*Math.exp(-Math.pow((z+.05)/1.35,2));
+  const lobe=.052*Math.exp(-Math.pow((Math.abs(x)-1.6)/.62,2)-Math.pow((z+.25)/.8,2));
+  const yy=y-.035*Math.abs(z)+(scale<.97&&y>3.9?groove+lobe:0);positions.push(x,yy,z);tint(x,yy,z);
  }
  for(let n=0;n<count;n++){const next=(n+1)%count;indices.push(0,1+next,1+n);}
  for(let ring=0;ring<rings.length-1;ring++)for(let n=0;n<count;n++){
@@ -96,17 +119,18 @@ export function createNaturalCrab({getWorld,tamed=false}){
  // shell itself carries the color and texture: NO round plates or beads.
  // No raised mechanical seam bars: color and bump detail follow the shell itself.
  ellipsoid(root,'naturalCrabUnderside',underside,0,3.02,.09,2.53,.56,2.09);
- ellipsoid(root,'naturalCrabFrontRim',warm,0,3.53,-1.81,2.62,.19,.34);
+ // Flattened, segmented ventral plates tucked under the carapace.
+ for(let i=0;i<5;i++){const plate=ellipsoid(root,'naturalCrabVentralPlate',i%2?pale:underside,0,2.67+i*.045,.90-i*.38,1.04-i*.10,.12,.39);plate.rotation.x=-.11;}
  // Carapace rim is a continuous smooth chitin edge, not rows of balls.
  // The curved carapace carries natural mottled highlights.
  for(const side of [-1,1]){
   // Two eyes on organic stalks and wet-looking black pupils.
   const eye=new THREE.Group();eye.name='crabEyeStalk';root.add(eye);
-  eye.position.set(side*1.43,3.65,-1.48);
-  branch(eye,'eyestalk',warm,[0,0,0],[side*.09,.52,-.18],.12,.15);
-  ellipsoid(eye,'eyebulb',warm,side*.09,.53,-.23,.34,.30,.31);
-  ellipsoid(eye,'livingEye',ebony,side*.09,.55,-.48,.26,.235,.135);
-  ellipsoid(eye,'eyeReflection',glint,side*.16,.63,-.54,.063,.048,.019);
+  eye.position.set(side*1.13,3.73,-1.59);
+  branch(eye,'eyestalk',rusty,[0,0,0],[side*.13,.39,-.20],.115,.13);
+  ellipsoid(eye,'eyebulb',warm,side*.13,.40,-.24,.21,.20,.19);
+  ellipsoid(eye,'livingEye',ebony,side*.13,.43,-.35,.185,.17,.15);
+  ellipsoid(eye,'eyeReflection',glint,side*.18,.49,-.47,.028,.023,.012);
  }
  // Six flexible mouthparts around the mandibles.
  for(let i=0;i<6;i++){
@@ -121,18 +145,22 @@ export function createNaturalCrab({getWorld,tamed=false}){
   hip.name='naturalCrabWalkingLeg';hip.position.set(side*2.22,3.22,z);root.add(hip);
   ellipsoid(hip,'legCoxa',rusty,side*.13,0,0,.47,.35,.42);
   // Thick muscular crab legs with articulated joints and a tapered walking tip.
-  const merusEnd=[side*1.11,.56,(i-1.5)*.19];
-  const elbow=[side*2.13,.23,(i-1.5)*.36];
-  const ankle=[side*2.60,-1.76,(i-1.5)*.43];
-  const foot=[side*2.69,-3.04,(i-1.5)*.45];
-  branch(hip,'legMerus',warm,[side*.12,0,0],merusEnd,.45,.35);
-  ellipsoid(hip,'legJoint',joints,...merusEnd,.32,.30,.32);
-  branch(hip,'legCarpus',shell,merusEnd,elbow,.38,.29);
-  ellipsoid(hip,'legKnee',rusty,...elbow,.29,.28,.29);
-  branch(hip,'legPropodus',warm,elbow,ankle,.30,.19);
-  ellipsoid(hip,'legAnkle',joints,...ankle,.20,.20,.19);
-  branch(hip,'legDactylus',pale,ankle,foot,.175,.045);
-   legs.push({joint:hip,index:i,side});
+  const merusEnd=[side*1.10,.42,(i-1.5)*.24];
+  const elbow=[side*2.08,.10,(i-1.5)*.48];
+  const ankle=[side*2.53,-1.63,(i-1.5)*.62];
+  const foot=[side*2.68,-3.18,(i-1.5)*.70];
+  const sub=(a,b)=>a.map((v,k)=>v-b[k]);
+  branch(hip,'legMerus',warm,[side*.12,0,0],merusEnd,.36,.27);
+  const knee=new THREE.Group();knee.name='crabArticulatedKnee';knee.position.set(...merusEnd);hip.add(knee);
+  ellipsoid(knee,'legJoint',joints,0,0,0,.28,.22,.25);
+  branch(knee,'legCarpus',shell,[0,0,0],sub(elbow,merusEnd),.29,.23);
+  const lower=new THREE.Group();lower.name='crabArticulatedLowerLeg';lower.position.set(...sub(elbow,merusEnd));knee.add(lower);
+  ellipsoid(lower,'legKnee',rusty,0,0,0,.24,.21,.24);
+  branch(lower,'legPropodus',warm,[0,0,0],sub(ankle,elbow),.245,.14);
+  const toe=new THREE.Group();toe.name='crabArticulatedFoot';toe.position.set(...sub(ankle,elbow));lower.add(toe);
+  ellipsoid(toe,'legAnkle',joints,0,0,0,.15,.16,.14);
+  branch(toe,'legDactylus',rusty,[0,0,0],sub(foot,ankle),.14,.025);
+  legs.push({joint:hip,knee,lower,toe,index:i,side});
  }
  const jaws=[];
  for(const side of [-1,1]){
@@ -143,31 +171,28 @@ export function createNaturalCrab({getWorld,tamed=false}){
   else{arm.scale.set(1.04,1.08,1.08);arm.userData.cutterClaw=true;}
   ellipsoid(arm,'clawShoulder',rusty,side*.13,0,0,.59,.50,.52);
   branch(arm,'clawArm',warm,[side*.11,0,0],[side*1.24,-.15,-.72],.55,.43);
-  const palm=ellipsoid(arm,'clawPalm',shell,side*1.45,-.15,-.95,1.08,.64,.89);palm.rotation.y=side*.28;palm.rotation.z=side*.10;
-  // Two independently curving cuticle fingers taper toward pointed ends.
-  for(const sign of [-1,1]){
-   const grip=new THREE.Group();grip.name='crabOrganicPincerFinger';grip.userData.pincerSign=sign;
-   grip.position.set(side*1.93,-.15+sign*.25,-1.34);arm.add(grip);
-   const b=[side*.33,sign*.28,-.40],c=[side*.48,sign*.21,-.98];
-   branch(grip,'curvingClawFinger',sign===1?shell:pale,[0,0,0],b,.34,.25);
-   branch(grip,'taperedClawTip',sign===1?shell:pale,b,c,.25,.055);
-   for(let n=0;n<3;n++){
-    const tx=side*(.14+n*.11),ty=sign*(.24-n*.013),tz=-.31-n*.18;
-    branch(grip,'pincerTooth',underside,[tx,ty,tz],[tx-side*.045,ty-sign*.12,tz-.035],.083,.015);
-   }
+  const S=(x,y,z,w,h)=>[side*x,y,z,w,h];
+  // A biological chela: the fixed finger grows continuously from the palm;
+  // only the opposing dactyl moves about its real hinge. Both curve inward.
+  sculpt(arm,'clawPalm',shell,[S(.85,-.13,-.52,.30,.31),S(1.22,-.13,-.79,.65,.51),S(1.56,-.13,-1.06,.73,.55),S(1.94,-.13,-1.35,.46,.38),S(2.28,-.13,-1.70,.25,.23),S(2.33,-.13,-1.99,.14,.13),S(2.20,-.13,-2.26,.009,.009)],44,28);
+  const grip=new THREE.Group();grip.name='crabOrganicPincerFinger';grip.userData.pincerSign=side;grip.position.set(side*1.37,-.13,-1.40);arm.add(grip);
+  ellipsoid(grip,'pincerHinge',rusty,0,0,0,.34,.30,.31);
+  sculpt(grip,'curvingClawFinger',shell,[S(0,0,0,.27,.29),S(.16,0,-.25,.23,.23),S(.44,0,-.54,.18,.17),S(.72,0,-.77,.12,.12),S(.83,0,-.86,.008,.008)],32,24);
+  for(let n=0;n<3;n++){
+   const x=.23+n*.16,z=-.29-n*.15;
+   ellipsoid(grip,'pincerTooth',pale,side*(x+.12),0,z,.09,.095,.095);
   }
+  arm.userData.movablePincer=grip;
   jaws.push(arm);
  }
  // Natural cuticle markings belong to the continuous carapace material.
  // No round shell nodules, rings, spots, oval gill decals or pincer beads.
  // Tough, attached mandibles and defined brow remain anatomical, not trim.
- const blackShell=new THREE.MeshStandardMaterial({color:'#53231e',roughness:.94,metalness:0});
+ 
  for(const side of [-1,1]){
   branch(root,'naturalCrabMandiblePlate',underside,[side*.63,3.06,-1.98],
    [side*.75,2.83,-2.23],.17,.085);
-  const brow=ellipsoid(root,'naturalCrabHeavyBrow',blackShell,
-   side*1.45,4.19,-1.80,.43,.14,.20);
-  brow.rotation.z=-side*.14;
+
  }
  // A tamed crab gets a simple leather riding pad and rope grip, never
  // robotic armor or an engine. Saddle is cosmetic; purchasing controls AI.
@@ -188,6 +213,6 @@ export function createNaturalCrab({getWorld,tamed=false}){
  root.userData.legs=legs;root.userData.jaws=jaws;
  root.userData.warningLights=[]; // Living crab has no robotic warning LEDs.
  root.userData.organicCrab=true;
- root.userData.detailStats={legs:8,claws:2,organic:true,metalParts:0};
+ root.userData.detailStats={legs:8,claws:2,organic:true,metalParts:0,anatomyRevision:3,articulatedKnees:8,articulatedFeet:8,continuousChelae:2};
  return root;
 }
