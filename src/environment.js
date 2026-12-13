@@ -765,7 +765,7 @@ function buildShelves(){
   for(const side of [0,1])for(let bay=first;bay<first+n;bay+=ROWS_PER_MODULE){
    const sg=side===0?-1:1,x=aisleX(a)+sg*3.4,z=bayZ(shelfModuleBay(bay));
    set(backs,ri,x+sg*.46,RACK_HEIGHT/2,z);
-   set(kicks,ri,x-sg*.55,.22,z);
+   set(kicks,ri,x-sg*.55/MAP_WIDTH_MULTIPLIER,.22,z);
    set(shadows,ri,x,.018,z);ri++;
    for(const off of [-3.78,3.78]){
     set(posts,pi,x+sg*.10,RACK_HEIGHT/2,z+off);set(caps,pi,x+sg*.10,RACK_HEIGHT+.035,z+off);pi++;
@@ -773,9 +773,9 @@ function buildShelves(){
    for(let tier=0;tier<TIERS;tier++){
     const y=TIER_Y[tier];
     set(boards,ti,x,y-.07,z);
-    set(rails,ti,x-sg*.72,y+.025,z,0,0,0,tier===3?'#a9b7c3':tier===2?'#b8c4cd':'#ffffff');
-    set(prices,ti,x-sg*.782,y+.025,z);ti++;
-    for(const off of [-3.65,3.65])set(brackets,bi++,x+sg*.19,y-.18,z+off,0,0,sg*.12);
+    set(rails,ti,x-sg*.72/MAP_WIDTH_MULTIPLIER,y+.025,z,0,0,0,tier===3?'#a9b7c3':tier===2?'#b8c4cd':'#ffffff');
+    set(prices,ti,x-sg*.782/MAP_WIDTH_MULTIPLIER,y+.025,z);ti++;
+    for(const off of [-3.65,3.65])set(brackets,bi++,x+sg*.19/MAP_WIDTH_MULTIPLIER,y-.18,z+off,0,0,sg*.12);
    }
   }
   for(const m of [boards,backs,posts,rails,prices,kicks,brackets,caps,shadows]){
