@@ -7,25 +7,25 @@ export function createNaturalCrab({getWorld,tamed=false}){
  const root=new THREE.Group();
  root.name='megaRobotCrab'; // Retained historic scene identifier for dev QA.
  getWorld().add(root);
- const shell=new THREE.MeshPhysicalMaterial({color:'#b75031',roughness:.37,metalness:0,clearcoat:.22,clearcoatRoughness:.41,flatShading:false});
- const rusty=new THREE.MeshStandardMaterial({color:'#91472d',roughness:.47,metalness:0});
- const warm=new THREE.MeshStandardMaterial({color:'#cb7947',roughness:.43,metalness:0});
- const pale=new THREE.MeshStandardMaterial({color:'#e4b583',roughness:.55,metalness:0});
+ const shell=new THREE.MeshPhysicalMaterial({color:'#914a32',roughness:.33,metalness:0,clearcoat:.30,clearcoatRoughness:.35,flatShading:false});
+ const rusty=new THREE.MeshStandardMaterial({color:'#78432c',roughness:.41,metalness:0});
+ const warm=new THREE.MeshStandardMaterial({color:'#ac6940',roughness:.36,metalness:0});
+ const pale=new THREE.MeshStandardMaterial({color:'#d5a87d',roughness:.49,metalness:0});
  const underside=new THREE.MeshStandardMaterial({color:'#e0b899',roughness:.70,metalness:0});
  const joints=new THREE.MeshStandardMaterial({color:'#753b2b',roughness:.66,metalness:0});
- const ebony=new THREE.MeshStandardMaterial({color:'#191a14',roughness:.24,metalness:0});
+ const ebony=new THREE.MeshStandardMaterial({color:'#211913',roughness:.16,metalness:0});
  const glint=new THREE.MeshStandardMaterial({color:'#f5dfbd',roughness:.39,metalness:0});
  // Deterministic organic cuticle microtexture: pores, shallow growth lines,
  // and uneven chitin, not metal panels or separate spherical decorations.
  const size=128,data=new Uint8Array(size*size*4);let seed=0x8e97c3;
  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
   seed=(Math.imul(seed,1664525)+1013904223)>>>0;
-  const v=Math.max(0,Math.min(255,177+(seed>>>27)+17*Math.sin(x*.20+y*.17)+9*Math.sin(y*.62+Math.sin(x*.21)))),k=(y*size+x)*4;
+  const v=Math.max(0,Math.min(255,183+(seed>>>26)+6*Math.sin(x*.20+y*.17)+4*Math.sin(y*.62+Math.sin(x*.21)))),k=(y*size+x)*4;
   data[k]=data[k+1]=data[k+2]=v;data[k+3]=255;
  }
  const cuticle=new THREE.DataTexture(data,size,size);cuticle.wrapS=cuticle.wrapT=THREE.RepeatWrapping;
  cuticle.magFilter=THREE.LinearFilter;cuticle.minFilter=THREE.LinearFilter;cuticle.needsUpdate=true;
- for(const mat of [shell,rusty,warm,pale,underside,joints]){mat.bumpMap=cuticle;mat.bumpScale=.035;}
+ for(const mat of [shell,rusty,warm,pale,underside,joints]){mat.bumpMap=cuticle;mat.bumpScale=.019;}
  const sphere=new THREE.SphereGeometry(1,36,24);
  function ellipsoid(parent,name,material,x,y,z,sx,sy,sz){
   const mesh=new THREE.Mesh(sphere,material);mesh.name=name;
@@ -66,13 +66,13 @@ export function createNaturalCrab({getWorld,tamed=false}){
  // broad crab carapace with smooth normals instead of triangular facets.
  const perimeter=new THREE.CatmullRomCurve3(outline.map(([x,z])=>new THREE.Vector3(x,0,z)),true,'centripetal');
  const count=112,positions=[0,4.32,.02],colors=[] ,indices=[];
- const base=new THREE.Color('#b75031');
- const tint=(x,y,z)=>{const m=.91+.08*Math.sin(x*1.8+z*2.1)+.045*Math.sin(z*5.7-x*4.2);const v=base.clone().lerp(new THREE.Color('#c4875f'),Math.max(0,(y-3.75)*.43)).multiplyScalar(m*(.78+.22*(y-3.17)/1.15));colors.push(v.r,v.g,v.b);};
+ const base=new THREE.Color('#914a32');
+ const tint=(x,y,z)=>{const m=.92+.035*Math.sin(x*1.8+z*2.1)+.025*Math.sin(z*5.7-x*4.2);const edge=Math.min(1,Math.abs(x)/2.9);const v=base.clone().lerp(new THREE.Color('#b67d53'),Math.max(0,(y-3.75)*.38)).lerp(new THREE.Color('#683c26'),edge*.28).multiplyScalar(m*(.82+.18*(y-3.17)/1.15));colors.push(v.r,v.g,v.b);};
  tint(0,4.32,.02);
  const rings=[[.16,4.33],[.32,4.31],[.49,4.27],[.64,4.20],[.78,4.13],[.88,4.06],[.94,3.98],[1,3.86],[.99,3.59],[.96,3.39],[.72,3.23]];
  for(const [scale,y] of rings)for(let n=0;n<count;n++){
   const p=perimeter.getPoint(n/count),x=p.x*scale,z=p.z*scale;
-  positions.push(x,y-.035*Math.abs(z),z);tint(x,y,z);
+  const crown=Math.max(0,1-Math.abs(y-4.1)*2);const ridge=.052*Math.cos(x*2.4+Math.sin(z*1.5))+.032*Math.sin(z*3.7);const yy=y-.035*Math.abs(z)+ridge*crown;positions.push(x,yy,z);tint(x,yy,z);
  }
  for(let n=0;n<count;n++){const next=(n+1)%count;indices.push(0,1+next,1+n);}
  for(let ring=0;ring<rings.length-1;ring++)for(let n=0;n<count;n++){
@@ -104,9 +104,9 @@ export function createNaturalCrab({getWorld,tamed=false}){
   const eye=new THREE.Group();eye.name='crabEyeStalk';root.add(eye);
   eye.position.set(side*1.43,3.65,-1.48);
   branch(eye,'eyestalk',warm,[0,0,0],[side*.09,.52,-.18],.12,.15);
-  ellipsoid(eye,'eyebulb',warm,side*.09,.53,-.23,.34,.30,.31);
-  ellipsoid(eye,'livingEye',ebony,side*.09,.55,-.48,.26,.235,.135);
-  ellipsoid(eye,'eyeReflection',glint,side*.16,.63,-.54,.063,.048,.019);
+  ellipsoid(eye,'eyebulb',warm,side*.09,.53,-.23,.22,.19,.23);
+  ellipsoid(eye,'livingEye',ebony,side*.09,.55,-.40,.165,.15,.095);
+  ellipsoid(eye,'eyeReflection',glint,side*.13,.59,-.48,.026,.021,.010);
  }
  // Six flexible mouthparts around the mandibles.
  for(let i=0;i<6;i++){
@@ -121,17 +121,17 @@ export function createNaturalCrab({getWorld,tamed=false}){
   hip.name='naturalCrabWalkingLeg';hip.position.set(side*2.22,3.22,z);root.add(hip);
   ellipsoid(hip,'legCoxa',rusty,side*.13,0,0,.47,.35,.42);
   // Thick muscular crab legs with articulated joints and a tapered walking tip.
-  const merusEnd=[side*1.11,.56,(i-1.5)*.19];
-  const elbow=[side*2.13,.23,(i-1.5)*.36];
+  const merusEnd=[side*(1.03+.10*Math.sin(i)),.60,(i-1.5)*.26];
+  const elbow=[side*(2.02+.14*Math.sin(i)),.27,(i-1.5)*.43];
   const ankle=[side*2.60,-1.76,(i-1.5)*.43];
   const foot=[side*2.69,-3.04,(i-1.5)*.45];
-  branch(hip,'legMerus',warm,[side*.12,0,0],merusEnd,.45,.35);
-  ellipsoid(hip,'legJoint',joints,...merusEnd,.32,.30,.32);
-  branch(hip,'legCarpus',shell,merusEnd,elbow,.38,.29);
+  branch(hip,'legMerus',warm,[side*.12,0,0],merusEnd,.38,.29);
+  ellipsoid(hip,'legJoint',joints,...merusEnd,.27,.25,.27);
+  branch(hip,'legCarpus',shell,merusEnd,elbow,.31,.23);
   ellipsoid(hip,'legKnee',rusty,...elbow,.29,.28,.29);
-  branch(hip,'legPropodus',warm,elbow,ankle,.30,.19);
+  branch(hip,'legPropodus',warm,elbow,ankle,.25,.14);
   ellipsoid(hip,'legAnkle',joints,...ankle,.20,.20,.19);
-  branch(hip,'legDactylus',pale,ankle,foot,.175,.045);
+  branch(hip,'legDactylus',rusty,ankle,foot,.14,.025);
    legs.push({joint:hip,index:i,side});
  }
  const jaws=[];
@@ -143,12 +143,12 @@ export function createNaturalCrab({getWorld,tamed=false}){
   else{arm.scale.set(1.04,1.08,1.08);arm.userData.cutterClaw=true;}
   ellipsoid(arm,'clawShoulder',rusty,side*.13,0,0,.59,.50,.52);
   branch(arm,'clawArm',warm,[side*.11,0,0],[side*1.24,-.15,-.72],.55,.43);
-  const palm=ellipsoid(arm,'clawPalm',shell,side*1.45,-.15,-.95,1.08,.64,.89);palm.rotation.y=side*.28;palm.rotation.z=side*.10;
+  const palm=ellipsoid(arm,'clawPalm',shell,side*1.45,-.15,-.95,1.08,.53,.89);palm.rotation.y=side*.28;palm.rotation.z=side*.10;
   // Two independently curving cuticle fingers taper toward pointed ends.
   for(const sign of [-1,1]){
    const grip=new THREE.Group();grip.name='crabOrganicPincerFinger';grip.userData.pincerSign=sign;
    grip.position.set(side*1.93,-.15+sign*.25,-1.34);arm.add(grip);
-   const b=[side*.33,sign*.28,-.40],c=[side*.48,sign*.21,-.98];
+   const b=[side*.30,sign*.24,-.49],c=[side*.43,sign*.08,-1.12];
    branch(grip,'curvingClawFinger',sign===1?shell:pale,[0,0,0],b,.34,.25);
    branch(grip,'taperedClawTip',sign===1?shell:pale,b,c,.25,.055);
    for(let n=0;n<3;n++){
