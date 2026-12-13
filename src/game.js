@@ -1144,7 +1144,7 @@ function animate(now){
   camera.position.set(toWideX(V.x),1.65+V.y,V.z);camera.rotation.set(V.pitch,V.yaw,0);
   hand.visible=V.carry>0;hand.scale.setScalar(.45+Math.min(1,V.carry/capacity(s))*.55);
  }
- if(!ending&&sessionStarted){
+ if(!ending&&sessionStarted&&running){
   tickCrabRaids(elapsed,now);
   advanceBelts(s,Math.min(elapsed,2),enqueueBeltVisualTransfer);
   for(const r of s.robots){
@@ -1424,7 +1424,7 @@ function preserveCurrentShift(){
 }
 function startShift(raw=null){
  if(raw&&!validSave(raw))return false;
- if(!preserveCurrentShift())return false;
+ if(!preserveCurrentShift()&&!(raw&&legacyBlockedRaw))return false;
  const previous={...s},previousPlayer={...V},previousId=shiftId,previousStarted=sessionStarted;
  const next=raw?loadState(raw):newState();
  Object.assign(s,next);shiftId=raw?(safeShiftId(raw)||freshShiftId()):freshShiftId();
@@ -1461,7 +1461,7 @@ function renderBindings(){
  }
 }
 $('titleArt').prepend(menuPortrait());
-$('devControls').hidden=!DEV_MODE;
+$('devControls').hidden=!DEV_MODE;$('devBanner').hidden=!DEV_MODE;
 $('play').addEventListener('click',()=>startShift());
 $('resumeShift').addEventListener('click',resume);
 $('savedGames').addEventListener('click',()=>{captureBinding=null;$('settingsPanel').hidden=true;renderShiftSlots();showRecoveryCandidates();$('savedPanel').hidden=false;});
