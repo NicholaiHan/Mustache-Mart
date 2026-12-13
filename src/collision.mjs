@@ -80,6 +80,8 @@ export function blockedEquipment(s,x,z,radius=PLAYER_RADIUS,options={}){
  if(!options.ignoreRobots)for(const bot of s.robots||[]){
    if(bot.placed&&bot.floor===floor&&Math.hypot(x-bot.x,z-bot.z)<.61+radius)return true;
  }
+ // A robot can board the particular ladder assigned to its current shelf.
+ if(options.ignoreRobots)for(const l of s.ladders||[]){if(l.id!==options.boardLadderId&&l.floor===floor&&Math.abs(x-l.x)<.39+radius&&Math.abs(z-l.z)<.37+radius)return true;}
  // Every purchased lift occupies physical space; active drivers are not
  // blocked by their own platform when calculating navigation.
  for(const c of (s.platforms?.length?s.platforms:(s.levels?.cart?[s.cart]:[]))){
