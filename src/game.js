@@ -139,6 +139,7 @@ setInterval(()=>{if(sessionStarted)save();},5000);
 addEventListener('beforeunload',()=>{if(sessionStarted)save();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(sessionStarted)save();music.pause();}else if(sessionStarted)music.start();});
 function uiUpdate(){
+ const key=a=>bindings[a].replace(/^Key/,'').replace(/^Digit/,'');$('help').textContent=key('KeyW')+'/'+key('KeyA')+'/'+key('KeyS')+'/'+key('KeyD')+' move · Mouse look · '+key('KeyE')+' interact · '+key('KeyR')+' Fast Travel · '+key('KeyL')+' ladder · '+key('KeyC')+' climb · '+key('KeyB')+' conveyor · '+key('KeyK')+' claw · '+key('KeyX')+' sell · Command+S save · Esc menu';
  $('floorStat').textContent=floorLabel(s.floor)+' / 1 FLOOR';
  $('money').textContent=centsText(s.money);
  $('pending').textContent=centsText(s.pending);
@@ -1386,11 +1387,7 @@ function showRecoveryCandidates(){
    const current=localStorage.getItem(SAVE_KEY);
    if(!confirm('Restore '+entry.origin+'? Your current progress will first be copied to the recovery archive. Do not continue if the chosen save is not the one you want.'))return;
    if(validSave(current))archiveSave(current,'BEFORE MANUAL RESTORE');
-   const candidate=loadState(entry.data);
-   // Preserve complete original 15-floor stocking state and purchased skills.
-   legacyBlockedRaw=null;s=candidate;if(DEV_MODE)s.money=Math.max(s.money,DEV_CASH_CENTS);
-   lastConfirmedRaw=localStorage.getItem(SAVE_KEY); // User chose this recovery point.
-   if(save())location.reload();
+   startShift(entry.data);
   });
   line.append(infoPanel,btn);list.append(line);
  }
@@ -1410,15 +1407,78 @@ $('devEnable').addEventListener('click',()=>{
  save();uiUpdate();showSaveOrigin();
  notify(s.money===previous?'Developer funds ready · '+centsText(s.money):'Developer account refilled to '+centsText(s.money));
 });
-$('play').addEventListener('click',resume);
-$('saveNow').addEventListener('click',()=>{if(save()){showSaveOrigin();showRecoveryCandidates();notify('Current progress saved and verified.');}});
-$('reset').addEventListener('click',e=>{e.stopPropagation();if(confirm('Reset the current game? This archives its previous save first. You can restore archived progress using Find saved backups.')){const old=localStorage.getItem(SAVE_KEY);if(validSave(old))archiveSave(old,'BEFORE USER RESET');legacyBlockedRaw=null;s=newState();if(DEV_MODE)s.money=DEV_CASH_CENTS;lastConfirmedRaw=localStorage.getItem(SAVE_KEY);if(save())location.reload();}});
+// Menu and save management. The renderer factories retain the original state
+// object, so switching shifts mutates that object instead of replacing it.
+function manualSave(){
+ if(!sessionStarted||!save())return false;
+ if(!writeSlot(localStorage,shiftId,lastConfirmedRaw)){notify('Current game saved, but the saved-shift slot could not be verified. Browser storage may be full.');return false;}
+ const icon=$('gameSavedIcon');icon.hidden=false;clearTimeout(savedIconTimer);savedIconTimer=setTimeout(()=>icon.hidden=true,2500);return true;
+}
+function preserveCurrentShift(){
+ if(sessionStarted&&!save())return false;
+ const raw=sessionStarted?lastConfirmedRaw:ORIGINAL_SAVE_DATA||lastConfirmedRaw;
+ if(!validSave(raw))return !legacyBlockedRaw;
+ const id=safeShiftId(raw)||shiftId;
+ if(!writeSlot(localStorage,id,raw)){notify('Cannot archive current shift: browser storage is unavailable or full. Existing progress was not replaced.');return false;}
+ archiveSave(raw,'BEFORE SHIFT CHANGE');return true;
+}
+function startShift(raw=null){
+ if(raw&&!validSave(raw))return false;
+ if(!preserveCurrentShift())return false;
+ const previous={...s},previousPlayer={...V},previousId=shiftId,previousStarted=sessionStarted;
+ const next=raw?loadState(raw):newState();
+ Object.assign(s,next);shiftId=raw?(safeShiftId(raw)||freshShiftId()):freshShiftId();
+ if(DEV_MODE)s.money=Math.max(s.money,DEV_CASH_CENTS);
+ restorePlayer(raw);
+ sessionStarted=true;legacyBlockedRaw=null;
+ if(!save()){
+  Object.assign(s,previous);Object.assign(V,previousPlayer);shiftId=previousId;sessionStarted=previousStarted;
+  return false;
+ }
+ ORIGINAL_SAVE_DATA=lastConfirmedRaw;ORIGINAL_SAVE_SOURCE=raw?'selected saved shift':'new shift';
+ crabRiding=false;climbingLadderId=null;repairingRobotId=null;repairKeyConsumed=false;placementRobotId=null;placementSpot=null;ending=false;endStarted=false;endComplete=false;endingTimer=0;
+ // Static building stays fixed; stock buffers and all dynamic meshes refresh.
+ buildWorld();showSaveOrigin();resume();return true;
+}
+function renderShiftSlots(){
+ const list=$('shiftSlots');list.replaceChildren();
+ const current=sessionStarted?stampSave(JSON.stringify({...JSON.parse(serialize(s)),shiftId,player:{x:V.x,z:V.z,yaw:V.yaw,pitch:V.pitch,carry:V.carry}})):ORIGINAL_SAVE_DATA;
+ const entries=[...(validSave(current)?[{id:safeShiftId(current)||shiftId,raw:current,current:true}]:[]),...listSlots(localStorage).filter(e=>!validSave(current)||e.id!==(safeShiftId(current)||shiftId))];
+ if(!entries.length){list.textContent='No saved shifts yet. Start a new play and press Command + S to keep your progress.';return;}
+ for(const [i,entry] of entries.entries()){
+  const summary=progressSummary(entry.raw),d=JSON.parse(entry.raw),row=document.createElement('div');row.className='slotRow';
+  const label=document.createElement('div'),title=document.createElement('strong'),desc=document.createElement('small');title.textContent=entry.current?'Current shift':'Saved shift '+(i+1);
+  desc.textContent=summary.stocked.toLocaleString()+' stocked · '+centsText(summary.money)+' · '+summary.robots+' robots'+(d.savedAt?' · '+new Date(d.savedAt).toLocaleString():'');label.append(title,desc);
+  const button=document.createElement('button');button.type='button';button.textContent='Play';button.addEventListener('click',()=>{if(entry.current&&sessionStarted){resume();return;}startShift(entry.raw);});row.append(label,button);list.append(row);
+ }
+}
+function renderBindings(){
+ const list=$('bindingList');list.replaceChildren();
+ const human=code=>code.replace(/^Key/,'').replace(/^Digit/,'').replace('Arrow','Arrow ').replace('Left',' Left').replace('Right',' Right');
+ for(const action of Object.keys(DEFAULT_BINDINGS)){
+  const row=document.createElement('div');row.className='bindRow';const label=document.createElement('span');label.textContent=BINDING_LABELS[action];
+  const button=document.createElement('button');button.type='button';button.textContent=captureBinding===action?'Press a key…':human(bindings[action]);button.addEventListener('click',()=>{captureBinding=action;renderBindings();});row.append(label,button);list.append(row);
+ }
+}
+$('titleArt').prepend(menuPortrait());
+$('devControls').hidden=!DEV_MODE;
+$('play').addEventListener('click',()=>startShift());
+$('resumeShift').addEventListener('click',resume);
+$('savedGames').addEventListener('click',()=>{captureBinding=null;$('settingsPanel').hidden=true;renderShiftSlots();showRecoveryCandidates();$('savedPanel').hidden=false;});
+$('savedBack').addEventListener('click',()=>$('savedPanel').hidden=true);
+$('settings').addEventListener('click',()=>{$('savedPanel').hidden=true;$('settingsPanel').hidden=false;renderBindings();});
+$('settingsBack').addEventListener('click',()=>{captureBinding=null;$('settingsPanel').hidden=true;});
+$('bindingsReset').addEventListener('click',()=>{bindings={...DEFAULT_BINDINGS};captureBinding=null;try{localStorage.setItem(BINDINGS_KEY,JSON.stringify(bindings));}catch{}renderBindings();});
+$('leaveGame').addEventListener('click',()=>{if(sessionStarted&&!manualSave())return;sessionStarted=false;music.stop();location.replace('about:blank');});
+
+$('saveNow').addEventListener('click',()=>{if(sessionStarted?manualSave():validSave(ORIGINAL_SAVE_DATA)&&writeSlot(localStorage,shiftId,ORIGINAL_SAVE_DATA)){showSaveOrigin();showRecoveryCandidates();renderShiftSlots();notify('Current progress saved and verified.');}});
+$('reset').addEventListener('click',e=>{e.stopPropagation();if(confirm('Start a new shift? Your old shift will be kept in Saved Games.'))startShift();});
 // Browser localStorage is isolated by host+port. Portable save files provide
 // deliberate, lossless transfer without clearing either browser origin.
 $('saveExport').addEventListener('click',()=>{
  try{
-  if(!legacyBlockedRaw&&!save())throw new Error('Save verification failed');
-  const data=legacyBlockedRaw||localStorage.getItem(SAVE_KEY);
+  if(!legacyBlockedRaw&&sessionStarted&&!save())throw new Error('Save verification failed');
+  const data=legacyBlockedRaw||localStorage.getItem(SAVE_KEY)||ORIGINAL_SAVE_DATA;
   const url=URL.createObjectURL(new Blob([data],{type:'application/json'}));
   const a=document.createElement('a');
   const stamp=new Date(lastSavedAt).toISOString().replace(/[:.]/g,'-');
@@ -1443,12 +1503,8 @@ $('saveImportFile').addEventListener('change',async e=>{
   const active=localStorage.getItem(SAVE_KEY);if(validSave(active))archiveSave(active,'BEFORE FILE IMPORT');
   // Update the live state before reloading, because beforeunload calls save().
   // Otherwise that handler could overwrite the imported backup with old data.
-  legacyBlockedRaw=null;s=restored;
-  if(DEV_MODE)s.money=Math.max(s.money,DEV_CASH_CENTS);
-  lastConfirmedRaw=localStorage.getItem(SAVE_KEY); // Explicitly confirmed import.
-  if(!save())throw new Error('Imported game could not be verified in browser storage');
-  status.textContent='Save imported and verified. Reloading your game…';
-  location.reload();
+  if(!startShift(converted))throw new Error('Imported game could not be verified in browser storage');
+  status.textContent='Save imported and verified.';
  }catch(err){status.textContent='Import not completed: '+err.message;}
  finally{e.target.value='';}
 });
