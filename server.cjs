@@ -26,6 +26,7 @@ const PUBLIC_FILES = new Map([
   ['/src/environment.js', ['src/environment.js', 'text/javascript; charset=utf-8']],
   ['/src/characters.js', ['src/characters.js', 'text/javascript; charset=utf-8']],
   ['/src/equipment.js', ['src/equipment.js', 'text/javascript; charset=utf-8']],
+  ['/src/bathroom.js', ['src/bathroom.js', 'text/javascript; charset=utf-8']],
   ['/src/doors.js', ['src/doors.js', 'text/javascript; charset=utf-8']],
   ['/src/checkout.js', ['src/checkout.js', 'text/javascript; charset=utf-8']],
   ['/src/ladder.mjs', ['src/ladder.mjs', 'text/javascript; charset=utf-8']],
