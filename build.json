@@ -1,8 +1,18 @@
 {
-  "version": "2026.12.12-visual.3",
-  "name": "Mega superstore V3 — product proportions and receiving overhaul",
+  "version": "2026.12.12-visual.4",
+  "name": "Mega superstore V4 — robot access, traffic and stock scale",
   "build_date": "2026-12-12",
   "includes": [
+    "Robots extend only their body by up to one metre for shelf two; tiers three and four require a nearby deployed stepstool or a correctly raised motorized platform with robot boarding upgrade",
+    "Three purchasable stepstool extension levels; maximum standing heights 6.55, 8.40 and 10.25m; base 4.75m. Old fully extended ladders migrate to level three",
+    "Robot bodies do not block other robots. Distinct spawn berths and FIFO ticketed supply loading; actual shelves, walls, conveyors, unrelated ladders, pallets and platform collision retained",
+    "Walls darkened from #C6C4BE to #B5B3AD; shelf colors and bright supermarket lighting unchanged",
+    "Clean industrial font stack and aligned mounted Customer Service | Payroll sign",
+    "Flatter, less bubbly crab carapace, smaller recessed joints, tapered legs, shaped asymmetric pincers, restrained organic sheen",
+    "Products 2.02–2.65 times larger, uniformly scaled to preserve real silhouettes, on 2.64m-deep shelving with three staggered rows of four",
+    "All 144,000 original stock positions, saved V5 progress, conveyor routes and existing building footprint retained"
+  ],
+  "previousChanges": [
     "Five distinct product geometries with post-rotation world-space scale compensation: circular soup and soda cans, narrow-neck water and wine bottles, rectangular cereal boxes",
     "Material-specific gloss for metal, plastic, glass-like bottle finishes, coated shelves, robot casing, tile floors and crab shell",
     "Naturalistic crab contours, tapered limbs, smaller eyes, asymmetric claws and less bouncy gait",
@@ -11,9 +21,7 @@
     "One floor, 30 aisles, 50 physical shelf modules per side, four tiers, three depth rows of four: 144,000 product capacity; original 150 logical bay coordinates retained",
     "Fictional shelf tags and barcodes replace STOCK filler; obsolete F15 title and HUD removed",
     "Existing V5 saves, inventory counts and conveyor routes remain compatible; previous warehouse-fed claws retain feed access",
-    "Procedural Three.js models; no Blender-authored assets"
-  ],
-  "previousChanges": [
+    "Procedural Three.js models; no Blender-authored assets",
     "Warm light concrete walls contrasted with dark charcoal shelving, slate steel decks and brushed metal price rails",
     "Exposed roof trusses, suspended neutral-white fixtures, polished cool-gray floor",
     "Original Mustache Mart packaging designs, revised can, bottle and carton geometry",

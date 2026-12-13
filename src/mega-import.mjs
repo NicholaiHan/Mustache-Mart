@@ -104,7 +104,7 @@ export function convertLegacySave(raw){
   z:clamp((Number(patrol.z)||15)+zone.bayOffset*pitch,9.5,LAST_BAY),
   targetAisle:clamp((patrol.targetAisle||0)+zone.aisleOffset,0,29),
   targetZ:clamp((Number(patrol.targetZ)||46)+zone.bayOffset*pitch,14,LAST_BAY)}:fresh.crab.patrol[0];
- const saved={...fresh,...plan.nextIds,version:5,floor:0,fill:plan.fill,money:plan.money??0,pending:plan.pending??0,levels:plan.levels,
+ const saved={...fresh,...plan.nextIds,version:5,floor:0,fill:plan.fill,money:plan.money??0,pending:plan.pending??0,levels:{...plan.levels,ladderPlus:plan.levels.ladderPlus===1?3:plan.levels.ladderPlus||0},
   freeBelts,freeBeltNextId:Math.max(next,Number(plan.nextIds.freeBeltNextId)||1),claws,clawInventory,
   ladders:plan.ladders,ladderInventory:plan.ladderInventory,stockPiles:plan.stockPiles.map(p=>safePoint(p,.3)),
   robots,platforms,cart:plan.cart?safePoint(plan.cart,.87):fresh.cart,pallet,activePlatformId:plan.activePlatformId,
@@ -121,7 +121,7 @@ export function convertLegacySave(raw){
  assert(sum(state.robots,'carry')===sum(plan.robots,'carry'),'robot cargo mismatch');
  assert(state.stockPiles.length===plan.stockPiles.length&&sum(state.stockPiles,'count')===sum(plan.stockPiles,'count'),'loose stock mismatch');
  assert(state.pallet.load===(Number(plan.pallet?.load)||0),'pallet stock mismatch');
- for(const u of UPGRADES)if(plan.levels[u.id]!==undefined)assert(state.levels[u.id]===plan.levels[u.id],'upgrade mismatch: '+u.id);
+ for(const u of UPGRADES)if(plan.levels[u.id]!==undefined)assert(state.levels[u.id]===(u.id==='ladderPlus'&&plan.levels[u.id]===1?3:plan.levels[u.id]),'upgrade mismatch: '+u.id);
  assert(state.platforms.length===Math.max(plan.platforms.length,Number(plan.levels.cart)||0),'platform mismatch');
  assert(state.ladders.length===plan.ladders.length,'ladder mismatch');
  // Re-read the exact saved representation before exposing it to browser writes.

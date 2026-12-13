@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {REAR_SHIFT} from './mega-layout.mjs';
+import {ladderTop} from './ladder.mjs';
 import {BAYS,aisleX,bayZ,isTransferBridge,bridgeTravelTicks,MAP_WIDTH_MULTIPLIER,BELT_MOVE_SECONDS,BELT_CAPACITY} from './rules.mjs';
 import {addPackedCarton,addInventoryPallet,cartonMaterials} from './carton-model.js';
 // Equipment design and conveyor/cart/ladder geometry.
@@ -410,21 +411,21 @@ function makeLadder(){
  const group=new THREE.Group();getWorld().add(group);
  for(const ladder of s.ladders.filter(l=>l.floor===s.floor)){
   const ladderMesh=new THREE.Group();group.add(ladderMesh);
-  const high=s.levels.ladderPlus;
-  const h=high?11.4:6.2;
+  const h=ladderTop(s.levels.ladderPlus)+1.15;
   const metal=equipmentMaterial('#bfc3c0',.40,.34),warning=equipmentMaterial('#d6aa48',.22,.43),rubber=equipmentMaterial('#323536',.02,.82);
   for(const x of [-.43,.43]){
    const post=round(.11,h,.13,metal,ladderMesh);post.position.set(x,h/2+.1,0);
    const foot=round(.2,.2,.27,rubber,ladderMesh);foot.position.set(x,.14,0);
   }
-  for(let n=0;n<(high?20:10);n++){
+  for(let n=0;n<Math.floor((h-.38)/.55);n++){
    const rung=round(.81,.105,.19,n%3===0?warning:metal,ladderMesh);
    rung.position.set(0,.48+n*.55,-.04);
   }
+  for(const x of [-.43,.43])for(let level=1;level<=(s.levels.ladderPlus||0);level++){const sleeve=round(.17,.24,.19,warning,ladderMesh);sleeve.position.set(x,4.75+(level-1)*1.8,0);}
   const stabilizer=round(1.2,.15,.88,warning,ladderMesh);stabilizer.position.set(0,.17,.36);
   const cap=round(1,.13,.31,rubber,ladderMesh);cap.position.set(0,h+.08,0);
   ladderMesh.position.set(ladder.x,0,ladder.z);
-  ladderMesh.name='ladder-'+ladder.id;
+  ladderMesh.name='ladder-'+ladder.id;ladderMesh.userData.keepProportion=true;
  }
  return group;
 }

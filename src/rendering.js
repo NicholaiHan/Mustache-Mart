@@ -20,8 +20,8 @@ function round(w,h,d,mat,parent=getWorld()){return add(new THREE.Mesh(roundedGeo
 function textLabel(text,w=3,h=.75,bg='#f7f6ef',fg='#303a3b',font=44,face='entrance'){
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=Math.round(512*h/w);
  const ctx=canvas.getContext('2d');ctx.fillStyle=bg;ctx.fillRect(0,0,canvas.width,canvas.height);
- ctx.strokeStyle='#49524e';ctx.lineWidth=12;ctx.strokeRect(0,0,canvas.width,canvas.height);
- ctx.fillStyle=fg;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='900 '+font+'px system-ui';ctx.fillText(text,256,canvas.height/2,480);
+ ctx.strokeStyle='#49524e';ctx.lineWidth=5;ctx.strokeRect(0,0,canvas.width,canvas.height);
+ ctx.fillStyle=fg;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='700 '+font+'px "Arial Narrow", "DIN Alternate", Arial, sans-serif';ctx.fillText(text,256,canvas.height/2,480);
  const sign=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(canvas),transparent:false,side:THREE.FrontSide}));
  // Every lettered sign faces the entrance (-Z); its reverse is never mirrored.
  sign.rotation.y=face==='entrance'?Math.PI:0;

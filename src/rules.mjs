@@ -1,6 +1,7 @@
 import {walkRobotAround,rescueStackedRobot,normalizeRobotSpawns,robotBlocker} from './robot-traffic.mjs';
+import {ladderTop,ROBOT_BODY_EXTENSION} from './ladder.mjs';
 import {ROBOT_SPAWN_PITCH,ACTIVE_QUEUE_SLOTS,queueRank,queueWaitingPoint,pickupAvailable,reservePickup,releasePickup,canCollectPickup} from './robot-pickup-queue.mjs';
-import {MEGA,REAR_SHIFT,REAR_WALK,LAST_BAY,crabEligible} from './mega-layout.mjs';
+import {MEGA,REAR_SHIFT,REAR_WALK,LAST_BAY,crabEligible,shelfModule} from './mega-layout.mjs';
 // Pure rules for Mustache Mart. No rendering, network, or OS dependencies.
 export const FLOORS=MEGA.floors, AISLES=MEGA.aisles, BAYS=MEGA.bays, TIERS=MEGA.tiers, SLOTS=MEGA.slots;
 export const CELLS_PER_FLOOR=AISLES*2*BAYS*TIERS, TOTAL_CELLS=FLOORS*CELLS_PER_FLOOR, TOTAL_ITEMS=TOTAL_CELLS*SLOTS;
@@ -41,14 +42,14 @@ export const UPGRADES=[
 {id:'speed',name:'Comfy Sneakers',detail:'Walk faster through the giant store.',base:12,factor:1.36,max:16},
 {id:'jump',name:'Spring-Loaded Shoes',detail:'Unlock Space to reach the second, 1-cent rack.',base:32,factor:1,max:1},
 {id:'ladder',name:'Portable Step Ladder',detail:'Deploy with L to reach 2-cent high racks.',base:45,factor:1,max:1},
-{id:'ladderPlus',name:'Telescopic Ladder Extension',detail:'Climb higher to reach the top 3-cent shelf; also extends placed ladders.',base:175,factor:1,max:1},
+{id:'ladderPlus',name:'Stepstool Extension',detail:'Three extensions raise every placed stepstool: 6.55m, 8.40m, then 10.25m. Level 3 lets robots reach the top shelf.',base:175,factor:1.55,max:3},
 {id:'ladderUnit',name:'Additional Portable Ladder',detail:'One more climbable ladder to install on any aisle; sell back for half its cost.',base:65,factor:1.2,max:24},
 {id:'cart',name:'Motorized Platform Ladder',detail:'Buy up to 10 separate player-operated lifting platforms. Ride the nearest one with F; none stock shelves automatically.',base:140,factor:1.55,max:10},
 {id:'cartSpeed',name:'Platform Drive Motor',detail:'Improve your motorized ladder platform driving speed.',base:110,factor:1.65,max:10},
 {id:'palletCapacity',name:'Pallet Jack Capacity',detail:'Increase carrying from 1/20 aisle through 1/16, 1/8, 1/4, 1/2, up to ONE whole aisle. Expensive logistics investment.',base:10000,factor:5,max:5},
 {id:'itemClaw',name:'Automated Item Claw',detail:'One placeable claw picks from the nearest stocked inventory source and feeds a connected conveyor. Use K to deploy.',base:450,factor:1.35,max:40},
 {id:'robot',name:'Mustache Stocker Bot',detail:'Spawns immediately into the first unoccupied aisle on your working floor; if all aisles have bots, joins the nearest least-crowded aisle. Move robots from Mike’s management pad. Intact bots sell for 50%; crab wrecks for 25%.',base:250,factor:1.38,max:70},
-{id:'robotLift',name:'Motorized Robot Ladder',detail:'Allows robots to board a REAL raised Motorized Platform Ladder. Robots can stock the top shelf only while a deployed player platform is raised beside that shelf.',base:850,factor:1,max:1},
+{id:'robotLift',name:'Motorized Robot Ladder',detail:'Allows robots to use a deployed raised motorized platform for shelves 3 and 4. Without a physical ladder or platform, robots can stock only shelves 1 and 2.',base:850,factor:1,max:1},
 {id:'crabKing',name:'King of the Crab',detail:'Stock 67,200 products, then tame the giant crab permanently. Press G near its shell to ride; steer with WASD. It stops swiping inventory and destroying robots throughout the store.',base:2500000,factor:1,max:1,category:'skills',branch:'Crab Mastery'},
 {id:'robotSpeed',name:'Robot Espresso',detail:'Faster robot movement and stocking.',base:160,factor:1.52,max:12},
 {id:'autoPay',name:'Automatic Payroll Terminal',detail:'Deposit wages instantly without visiting the desk.',base:420,factor:1,max:1},
@@ -74,7 +75,7 @@ export const UPGRADES=[
 export function cellId(f,a,side,bay,tier){return ((((f*AISLES+a)*2+side)*BAYS+bay)*TIERS+tier);}
 export function decode(id){const tier=id%TIERS;id=Math.floor(id/TIERS);const bay=id%BAYS;id=Math.floor(id/BAYS);const side=id%2;id=Math.floor(id/2);return {floor:Math.floor(id/AISLES),aisle:id%AISLES,side,bay,tier};}
 const limit=(v,max)=>Number.isFinite(Number(v))?Math.max(0,Math.min(max,Math.floor(Number(v)))):0;
-export function newState(){return {version:5,warehouseLayoutRevision:3,money:0,pending:0,floor:0,stocked:0,fill:new Uint8Array(TOTAL_CELLS),levels:Object.fromEntries(UPGRADES.map(u=>[u.id,0])),belts:Array.from({length:FLOORS},()=>Array(AISLES).fill(0)),beltReceipts:Array.from({length:FLOORS},()=>Array.from({length:AISLES},()=>[])),beltStock:Array.from({length:FLOORS},()=>Array(AISLES).fill(0)),beltItems:Array.from({length:FLOORS},()=>Array.from({length:AISLES},()=>Array(BAYS).fill(0))),beltFlowTimer:0,beltTimers:Array.from({length:FLOORS},()=>Array(AISLES).fill(0)),beltDirection:Array.from({length:FLOORS},()=>Array.from({length:AISLES},()=>Array(BAYS).fill(0))),freeBelts:[],freeBeltNextId:1,claws:[],clawInventory:[],clawNextId:1,stockPiles:[],pallet:{floor:0,x:DOCK.x+4,z:DOCK.z-3,load:0,yaw:0,driving:false},ladderInventory:[],ladders:[],ladderNextId:1,robots:[],robotNextId:1,robotQueueNextTicket:1,cart:{id:0,floor:0,aisle:0,z:13,acc:0,liftHeight:0,mounted:false},platforms:[],platformNextId:1,cursor:Array(FLOORS).fill(0),crab:{unlocked:false,devOverride:'auto',elapsed:Array(FLOORS).fill(0),attacks:Array(FLOORS).fill(0),seed:0x8d129bb5,patrol:Array.from({length:FLOORS},(_,i)=>({aisle:i%AISLES,x:aisleX(i%AISLES),z:15,targetAisle:(i+2)%AISLES,targetZ:46,roamTimer:45})),recent:[]},coinOffers:{cash:{unlocked:false,seen:false,played:false,declined:false,result:null},floor3:{unlocked:false,seen:false,played:false,declined:false,result:null}}};}
+export function newState(){return {version:5,warehouseLayoutRevision:3,robotAccessRevision:4,money:0,pending:0,floor:0,stocked:0,fill:new Uint8Array(TOTAL_CELLS),levels:Object.fromEntries(UPGRADES.map(u=>[u.id,0])),belts:Array.from({length:FLOORS},()=>Array(AISLES).fill(0)),beltReceipts:Array.from({length:FLOORS},()=>Array.from({length:AISLES},()=>[])),beltStock:Array.from({length:FLOORS},()=>Array(AISLES).fill(0)),beltItems:Array.from({length:FLOORS},()=>Array.from({length:AISLES},()=>Array(BAYS).fill(0))),beltFlowTimer:0,beltTimers:Array.from({length:FLOORS},()=>Array(AISLES).fill(0)),beltDirection:Array.from({length:FLOORS},()=>Array.from({length:AISLES},()=>Array(BAYS).fill(0))),freeBelts:[],freeBeltNextId:1,claws:[],clawInventory:[],clawNextId:1,stockPiles:[],pallet:{floor:0,x:DOCK.x+4,z:DOCK.z-3,load:0,yaw:0,driving:false},ladderInventory:[],ladders:[],ladderNextId:1,robots:[],robotNextId:1,robotQueueNextTicket:1,cart:{id:0,floor:0,aisle:0,z:13,acc:0,liftHeight:0,mounted:false},platforms:[],platformNextId:1,cursor:Array(FLOORS).fill(0),crab:{unlocked:false,devOverride:'auto',elapsed:Array(FLOORS).fill(0),attacks:Array(FLOORS).fill(0),seed:0x8d129bb5,patrol:Array.from({length:FLOORS},(_,i)=>({aisle:i%AISLES,x:aisleX(i%AISLES),z:15,targetAisle:(i+2)%AISLES,targetZ:46,roamTimer:45})),recent:[]},coinOffers:{cash:{unlocked:false,seen:false,played:false,declined:false,result:null},floor3:{unlocked:false,seen:false,played:false,declined:false,result:null}}};}
 export function loadState(text){
  const s=newState();if(!text)return s;
  try{
@@ -87,6 +88,8 @@ export function loadState(text){
  });
  s.stocked=s.fill.reduce((a,b)=>a+b,0);s.money=limit(d.money,1000000000);s.pending=limit(d.pending,1000000000);s.floor=limit(d.floor,FLOORS-1);
  for(const u of UPGRADES)s.levels[u.id]=limit(d.levels?.[u.id],u.max);
+ // The old one-time extension was already full height. Preserve it as level 3.
+ if(!d.robotAccessRevision&&s.levels.ladderPlus===1)s.levels.ladderPlus=3;
  if(Array.isArray(d.belts))for(let f=0;f<FLOORS;f++)for(let a=0;a<AISLES;a++)s.belts[f][a]=limit(d.belts[f]?.[a],BAYS);
  if(Array.isArray(d.cursor))d.cursor.slice(0,FLOORS).forEach((v,i)=>s.cursor[i]=limit(v,CELLS_PER_FLOOR-1));
  for(let f=0;f<FLOORS;f++)for(let a=0;a<AISLES;a++){
@@ -207,7 +210,7 @@ export function loadState(text){
  normalizeRobotSpawns(s);
  return s;
 }
-export function serialize(s){return JSON.stringify({version:5,warehouseLayoutRevision:3,money:s.money,pending:s.pending,floor:s.floor,fill:Array.from(s.fill),levels:s.levels,belts:s.belts,beltReceipts:s.beltReceipts,beltStock:s.beltStock,beltItems:s.beltItems,beltFlowTimer:s.beltFlowTimer,beltTimers:s.beltTimers,beltDirection:s.beltDirection,freeBelts:s.freeBelts,freeBeltNextId:s.freeBeltNextId,claws:s.claws,clawInventory:s.clawInventory,clawNextId:s.clawNextId,stockPiles:s.stockPiles,pallet:{...s.pallet,driving:false},ladderInventory:s.ladderInventory,ladders:s.ladders,ladderNextId:s.ladderNextId,robots:s.robots,robotNextId:s.robotNextId,robotQueueNextTicket:s.robotQueueNextTicket,cart:s.cart,platforms:s.platforms,platformNextId:s.platformNextId,activePlatformId:s.cart?.id,cursor:s.cursor,crab:s.crab,coinOffers:s.coinOffers});}
+export function serialize(s){return JSON.stringify({version:5,warehouseLayoutRevision:3,robotAccessRevision:4,money:s.money,pending:s.pending,floor:s.floor,fill:Array.from(s.fill),levels:s.levels,belts:s.belts,beltReceipts:s.beltReceipts,beltStock:s.beltStock,beltItems:s.beltItems,beltFlowTimer:s.beltFlowTimer,beltTimers:s.beltTimers,beltDirection:s.beltDirection,freeBelts:s.freeBelts,freeBeltNextId:s.freeBeltNextId,claws:s.claws,clawInventory:s.clawInventory,clawNextId:s.clawNextId,stockPiles:s.stockPiles,pallet:{...s.pallet,driving:false},ladderInventory:s.ladderInventory,ladders:s.ladders,ladderNextId:s.ladderNextId,robots:s.robots,robotNextId:s.robotNextId,robotQueueNextTicket:s.robotQueueNextTicket,cart:s.cart,platforms:s.platforms,platformNextId:s.platformNextId,activePlatformId:s.cart?.id,cursor:s.cursor,crab:s.crab,coinOffers:s.coinOffers});}
 // Two fair-coin, once-per-save events. All money values are cents.
 // The $3,000 milestone is remembered after the first time it is reached,
 // even if equipment spending temporarily reduces the current balance.
@@ -443,7 +446,9 @@ export function moveRobotFromMike(s,id,floor,aisle){
  const offset=[0,-ROBOT_SPAWN_PITCH,ROBOT_SPAWN_PITCH][berth%3]; // 10 inches clear between collision bodies
  bot.floor=floor;bot.homeAisle=aisle;bot.aisle=aisle;
  bot.x=aisleX(aisle)+offset;bot.z=bayZ(bay);bot.placed=true;
- bot.target=-1;bot.acc=0;bot.liftY=0;releasePickup(bot);
+ // Reserve a distinct spawn berth, without re-spacing robots already working.
+ if(robotBlocker(s,bot,bot.x,bot.z))rescueStackedRobot(s,bot);
+ bot.target=-1;bot.acc=0;bot.liftY=0;bot.bodyLift=0;releasePickup(bot);
  bot.phase=bot.carry>0?'shelf':'supply';
  return true;
 }
@@ -459,7 +464,8 @@ export function autoPlaceRobot(s,id,preferredFloor=s.floor){
 export function assignRobot(s,id,f,a,bay){
  const r=s.robots.find(x=>x.id===id);
  if(!r||r.wrecked||!Number.isInteger(a)||a<0||a>=AISLES||!Number.isInteger(bay)||bay<0||bay>=BAYS||f<0||f>=FLOORS)return false;
- r.floor=f;r.aisle=a;r.homeAisle=a;r.x=aisleX(a);r.z=bayZ(bay);r.placed=true;r.phase='supply';r.target=-1;r.carry=0;r.acc=0;r.liftY=0;r.source=null;
+ r.floor=f;r.aisle=a;r.homeAisle=a;r.x=aisleX(a);r.z=bayZ(bay);r.placed=true;r.phase=r.carry>0?'shelf':'supply';r.target=-1;r.acc=0;r.liftY=0;r.bodyLift=0;r.source=null;
+ if(robotBlocker(s,r,r.x,r.z))rescueStackedRobot(s,r);
  return true;
 }
 export function setRobotAisle(s,id,aisle){
@@ -809,16 +815,15 @@ export const REAR_CROSSWALK=REAR_WALK;
 export function separateStocker(s,r,dt){
  return rescueStackedRobot(s,r)?1:0;
 }
-function approach(s,r,x,z,dt,speed){
+function approach(s,r,x,z,dt,speed,canMove=null){
  let gx=x,gz=z;
- const crossing=Math.abs(r.x-x)>2.2;
+ const crossing=Math.abs(r.x-x)>2.2&&Math.round((r.x-8)/10)!==Math.round((x-8)/10);
  if(crossing&&r.z<REAR_CROSSWALK-.35){
   gx=r.x;gz=REAR_CROSSWALK;
  }else if(crossing){
   gx=x;gz=REAR_CROSSWALK;
  }
- rescueStackedRobot(s,r);
- walkRobotAround(s,r,gx,gz,dt,speed);
+ walkRobotAround(s,r,gx,gz,dt,speed,canMove);
  // Stock sources can be collected from just beyond one body diameter,
  // keeping multiple workers from insisting on one identical center point.
  // Shelf targets still require precise positioning and the usual lift rules.
@@ -827,21 +832,27 @@ function approach(s,r,x,z,dt,speed){
 }
 export function robotPlatformFor(s,id){
  const {floor,aisle,bay,tier}=decode(id);
- if(tier!==3||!s.levels.robotLift)return null;
- // The top shelf requires a physically present RAISED motorized player
- // platform beside the same aisle and bay. Buying a robot lift alone is not enough.
- return (s.platforms||[]).find(p=>p.floor===floor&&!p.mounted&&p.liftHeight>=9.5&&
+ if(tier<2||!s.levels.robotLift)return null;
+ const minimum=tier===2?3.45:8.95;
+ return (s.platforms||[]).find(p=>p.floor===floor&&!p.mounted&&p.liftHeight>=minimum&&
   Math.abs((p.x??aisleX(p.aisle))-aisleX(aisle))<=1.85&&
-  Math.abs(p.z-bayZ(bay))<=2.35)||null;
+  Math.abs(p.z-bayZ(bay))<=2.75)||null;
 }
-export function robotCanReach(s,r,id){
+export function robotLadderFor(s,id){
  const {floor,aisle,bay,tier}=decode(id);
- if(tier<2)return true;
- if(tier===3)return !!robotPlatformFor(s,id);
- if(s.levels.robotLift)return true;
- // Next-highest shelf requires a physically deployed EXTENDED tall ladder.
- return !!s.levels.ladderPlus&&s.ladders.some(l=>l.floor===floor&&l.aisle===aisle&&Math.abs(l.bay-bay)<=1);
+ if(tier<2||(tier===3&&(s.levels.ladderPlus||0)<3))return null;
+ return s.ladders.find(l=>l.floor===floor&&l.aisle===aisle&&shelfModule(l.bay)===shelfModule(bay))||null;
 }
+export function robotAccessFor(s,id){
+ const {aisle,bay,tier}=decode(id);
+ if(tier<2)return {x:aisleX(aisle),z:bayZ(bay),base:0,body:tier===1?ROBOT_BODY_EXTENSION:0};
+ const ladder=robotLadderFor(s,id);
+ if(ladder)return {x:ladder.x,z:ladder.z,base:tier===2?4.75:ladderTop(s.levels.ladderPlus),body:ROBOT_BODY_EXTENSION,ladder};
+ const platform=robotPlatformFor(s,id);
+ if(platform)return {x:platform.x??aisleX(platform.aisle),z:platform.z,base:platform.liftHeight+1.3,body:ROBOT_BODY_EXTENSION,platform};
+ return null;
+}
+export function robotCanReach(s,r,id){return !!robotAccessFor(s,id);}
 export function robotTarget(s,r){
  // Work on the player-selected aisle until that WHOLE aisle is finished.
  // Then advance to the next unfinished aisle in ascending cyclic order.
@@ -941,13 +952,12 @@ export function repairRobot(s,id,elapsed=0){
  bot.broken=false;bot.repairProgress=0;bot.stockedSinceService=0;bot.breakAt=nextRobotBreakpoint(s,bot);
  return true;
 }
-export function botStep(s,r,dt){
+export function botStep(s,r,dt,canMove=null){
  if(!r.placed||dt<=0||r.broken||r.wrecked)return -1;
- // Even a legacy save or a developer-spawned pileup must be separated as
- // ONE group before the first individual robot moves or queues for stock.
- if(robotBlocker(s,r,r.x,r.z))normalizeRobotSpawns(s,r.floor);
+ // Other robots never obstruct movement; queue tickets alone serialize pickup.
+ const descend=()=>{r.liftY=Math.max(0,(r.liftY||0)-dt*5);r.bodyLift=Math.max(0,(r.bodyLift||0)-dt*4);};
  if(!r.breakAt)r.breakAt=nextRobotBreakpoint(s,r);
- if(r.phase==='supply')r.liftY=Math.max(0,(r.liftY||0)-dt*5);
+ if(r.phase==='supply'){descend();if(r.liftY>.05)return -1;}
  if(s.stocked===TOTAL_ITEMS){
   const f=nextRobotFloor(s);if(f<0)return -1;
   r.floor=f;r.x=aisleX(r.aisle??0);r.z=REAR_CROSSWALK;
@@ -971,7 +981,7 @@ export function botStep(s,r,dt){
    return -1;
   }
   const target=queueWaitingPoint(r,rank);
-  const reached=approach(s,r,target.x,target.z,dt,speed);
+  const reached=approach(s,r,target.x,target.z,dt,speed,canMove?(x,z)=>canMove(x,z,null):null);
   if(rank!==0||!reached||!canCollectPickup(s,r,dt))return -1;
   if(source.type==='belt'&&!takeBelt(s,r.floor,source.aisle,source.segment)){
    releasePickup(r);return -1;
@@ -988,24 +998,30 @@ export function botStep(s,r,dt){
  }
  if(r.target<0||s.fill[r.target]>=SLOTS||!robotCanReach(s,r,r.target)){
    r.target=robotTarget(s,r);
-   if(r.target<0){r.phase='supply';r.carry=0;r.liftY=0;return -1;}
+   if(r.target<0){descend();return -1;}
  }
- const {aisle,bay,tier}=decode(r.target);
- // Actual raised player platform carries the robot up to the top shelf.
- const platform=tier===3?robotPlatformFor(s,r.target):null;
- const goalX=platform?(platform.x??aisleX(platform.aisle)):aisleX(aisle);
- const goalZ=platform?platform.z:bayZ(bay);
- if(approach(s,r,goalX,goalZ,dt,speed)){
-  // Other tiers retain the robot lift motion; the platform supplies top height.
-  const desired=platform?0:tier<2?0:tier===2?5.6:10.2;
-  r.liftY=platform?0:Math.min(desired,(r.liftY||0)+dt*4.5);
-  if(r.liftY+0.1<desired)return -1;
+ const access=robotAccessFor(s,r.target);if(!access){descend();r.target=-1;return -1;}
+ // A placed ladder or conveyor may occupy the exact lower shelf target.
+ // Approach from a clear part of the same aisle rather than getting stuck.
+ if(!access.ladder&&!access.platform&&canMove&&!canMove(access.x,access.z,null,null)){
+  const {side}=decode(r.target),sg=side===0?-1:1;
+  const candidates=[[sg*1.15,0],[-sg*1.15,0],[sg*1.15,.95],[-sg*1.15,-.95],[0,.95],[0,-.95]];
+  const free=candidates.find(([dx,dz])=>canMove(access.x+dx,access.z+dz,null,null));
+  if(free){access.x+=free[0];access.z+=free[1];}
+ }
+ const goalX=access.x,goalZ=access.z;
+ const atAccess=Math.hypot(goalX-r.x,goalZ-r.z)<.31;
+ if(!atAccess&&(r.liftY||0)>.05){descend();return -1;}
+ if(atAccess||approach(s,r,goalX,goalZ,dt,speed,canMove?(x,z)=>canMove(x,z,access.platform?.id??null,access.ladder?.id??null):null)){
+  const rise=(value,target,rate)=>value<target?Math.min(target,value+dt*rate):Math.max(target,value-dt*rate);
+  r.liftY=rise(r.liftY||0,access.base,4.5);
+  r.bodyLift=rise(r.bodyLift||0,access.body,3);
+  if(Math.abs(r.liftY-access.base)>.05||Math.abs(r.bodyLift-access.body)>.05)return -1;
   r.acc+=dt*(.7+s.levels.robotSpeed*.16)*(1+(s.levels.robotEfficiency||0)*.1);
   if(r.acc>=1){
    r.acc-=1;
-   // Last-moment rule guard: no top-shelf item can be placed unless the
-   // robot actually owns the motorized lifting mechanism this instant.
-   if(!robotCanReach(s,r,r.target)||tier===3&&!robotPlatformFor(s,r.target)){r.target=-1;r.liftY=0;return -1;}
+   // Last-moment rule guard: the physical access equipment must still exist.
+   if(!robotCanReach(s,r,r.target)){r.target=-1;descend();return -1;}
    if(place(s,r.target,true)){
      const done=r.target;r.carry--;
      s.cursor[r.floor]=(done-r.floor*CELLS_PER_FLOOR+1)%CELLS_PER_FLOOR;
@@ -1017,7 +1033,7 @@ export function botStep(s,r,dt){
      return done;
    }
   }
- }else r.liftY=Math.max(0,(r.liftY||0)-dt*5);
+ }else descend();
  return -1;
 }
 
