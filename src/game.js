@@ -4,6 +4,7 @@ import {createStudioLighting} from './studio-lighting.js';
 import {convertLegacySave} from './mega-import.mjs';
 import {createEnvironment} from './environment.js';
 import {createCharacters} from './characters.js';
+import {poseNaturalCrab} from './natural-crab.js';
 import {createEquipment} from './equipment.js';
 import {createDoors} from './doors.js';
 import {createCheckout} from './checkout.js';
@@ -1051,24 +1052,20 @@ function syncRobots(){
 }
 function syncCrab(now){
  if(!crabModel)return;
- const p=s.crab.patrol[s.floor],wave=now*.001;
- crabModel.position.set((p.x??aisleX(p.aisle))+.16*Math.sin(wave*.8),.15*Math.sin(wave*3.6),p.z);
- crabModel.rotation.y+=((Math.abs((p.x??0)-aisleX(p.targetAisle??p.aisle))>.25?
-   ((p.x??0)<aisleX(p.targetAisle??p.aisle)?-Math.PI/2:Math.PI/2):0)-crabModel.rotation.y)*.06;
- for(const leg of crabModel.userData.legs||[]){
-  leg.joint.rotation.z=Math.sin(wave*2.1+leg.index*1.6+leg.side)*.18;
-  leg.joint.rotation.y=Math.sin(wave*1.4+leg.index*1.1)*.085;
- }
- const striking=!crabTamed(s)&&now<crabSwingEnds;
- for(const [i,lens] of (crabModel.userData.warningLights||[]).entries()){
-  // Warm idle indicator and an obvious red-orange flicker during a swing.
-  lens.visible=striking?Math.sin(wave*19+i*1.8)>-.5:Math.sin(wave*2+i*.7)>.36;
- }
- for(const claw of crabModel.userData.jaws||[]){
-  claw.rotation.y=Math.sin(wave*2)*.2+(striking?Math.sin(wave*23)*.95:0);
-  claw.rotation.z=striking?Math.sin(wave*19)*.28:Math.sin(wave*2.5)*.09;
-  for(const finger of claw.children)if(finger.userData.pincerSign){finger.rotation.x=finger.userData.pincerSign*(striking?.26+.20*Math.sin(wave*15):.09+.065*Math.sin(wave*2.5));}
- }
+ const p=s.crab.patrol[s.floor],u=crabModel.userData,x=p.x??aisleX(p.aisle),z=p.z;
+ // Both raid and frame code can request a sync in the same animation frame.
+ if(u.lastPoseTime===now)return;
+ const previous=u.previousPose,dt=previous?Math.max(.001,Math.min(.25,(now-previous.now)/1000)):.016;
+ const travelled=previous?Math.hypot((x-previous.x)*MAP_WIDTH_MULTIPLIER,z-previous.z):0;
+ const stride=travelled<8?travelled:0;
+ u.walkDistance=(u.walkDistance||0)+stride;
+ const speed=stride/dt;
+ u.walkAmount=(u.walkAmount||0)+(Math.min(1,speed/.8)-(u.walkAmount||0))*Math.min(1,dt*8);
+ u.previousPose={x,z,now};u.lastPoseTime=now;
+ crabModel.position.set(x,0,z);
+ const goal=Math.abs(x-aisleX(p.targetAisle??p.aisle))>.25?(x<aisleX(p.targetAisle??p.aisle)?-Math.PI/2:Math.PI/2):0;
+ crabModel.rotation.y+=(goal-crabModel.rotation.y)*Math.min(1,dt*4);
+ poseNaturalCrab(crabModel,{now,moving:u.walkAmount,distance:u.walkDistance,striking:!crabTamed(s)&&now<crabSwingEnds});
 }
 function tickCrabRaids(elapsed,now){
  if(!running||modal||ending)return;

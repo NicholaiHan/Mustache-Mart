@@ -57,5 +57,11 @@ const {createServer}=require('../server.cjs');
   assert(uri.startsWith('data:image/png;base64,'),'valid canvas capture');
   fs.writeFileSync('mega-floor-preview.png',Buffer.from(uri.split(',')[1],'base64'));
   console.log('PASS canvas preview capture');
+  const crab=await page.evaluate(()=>{const t=window.__martTest;t.crabTest.demoSmack();return {stats:t.crabDetailStats(),frame:t.megaFloorStats().frame};});
+  assert.equal(crab.stats.anatomyRevision,3);assert.equal(crab.stats.walkingLegs,8);assert.equal(crab.stats.continuousChelae,2);assert.equal(crab.stats.articulatedKnees,8);
+  await poll(frame=>window.__martTest.megaFloorStats().frame>frame,crab.frame);
+  const crabUri=await page.evaluate(()=>window.__martTest.capturePreview());
+  assert(crabUri.startsWith('data:image/png;base64,'));fs.writeFileSync('natural-crab-preview.png',Buffer.from(crabUri.split(',')[1],'base64'));
+  assert.deepEqual(errors,[]);console.log('PASS rendered natural crab preview');
  }finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(e=>{console.error(e);process.exitCode=1;});
