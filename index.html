@@ -442,6 +442,19 @@ button:active:not(:disabled){transform:translateY(1px)}
 #gameSavedIcon[hidden]{display:none}#titleLegacy{margin-top:12px;font-size:12px}#titleLegacy summary{cursor:pointer}.menuBox #saveTransfer{margin-top:12px;text-align:left}#intro #devControls{margin-top:10px;background:none}#intro #devControls[hidden]{display:none}
 @media(max-width:700px){#intro .panel{grid-template-columns:1fr}.titleArt{position:absolute;inset:0;opacity:.24}.titleLeft{background:linear-gradient(90deg,#122728e8,#142a2bb0);padding:25px}.titleNav{max-width:none}.titleArt:after{display:none}}
 
+
+/* V6: restrained industrial HUD, explicit save dialog and audio controls. */
+#stats{gap:0;flex-wrap:wrap;background:#192b29ed;border:1px solid #5c7268;border-radius:4px;box-shadow:0 3px 12px #0002;padding:5px 3px;max-width:94vw}
+#stats .hudStat{background:none;border:0;border-radius:0;box-shadow:none;min-height:36px;padding:5px 13px;gap:0;border-right:1px solid #62726977}
+#stats .hudStat:last-child{border-right:0}#stats .hudStat:first-child{display:none}#stats .hudIcon{display:none}
+#stats .statReading small{font:500 10px Arial,sans-serif;text-transform:none;letter-spacing:.03em;color:#b9c7bf}
+#stats .statReading>span{font:600 16px Arial,sans-serif;color:#f7f4e8;font-variant-numeric:tabular-nums}
+#objective[hidden],#firstShiftTip[hidden]{display:none!important}
+#firstShiftTip{position:fixed;z-index:3;left:50%;top:28%;transform:translateX(-50%);width:min(480px,86vw);padding:23px 28px;background:#142927f2;border:1px solid #a1b3a3;color:#f6f0df;border-radius:4px;text-align:left;pointer-events:none;opacity:1;transition:opacity .55s}
+#firstShiftTip.fading{opacity:0}#firstShiftTip strong{font-size:23px}#firstShiftTip p{line-height:1.5;margin:12px 0}#firstShiftTip small{color:#d7b577;font-weight:700}
+#audioSettings{display:grid;gap:10px;margin-bottom:20px}.audioRow{display:grid;grid-template-columns:minmax(110px,1fr) minmax(95px,1.5fr) 45px;align-items:center;gap:12px}.audioRow input{width:100%;accent-color:#51785e}.audioRow output{text-align:right;font-variant-numeric:tabular-nums}
+.confirmActions{display:flex;gap:12px;justify-content:flex-end}.confirmActions button{min-width:84px}#overwriteYes{background:#9c3f30;color:#fff}
+@media(max-width:600px){#stats .hudStat{padding:3px 8px}#stats .statReading>span{font-size:13px}}
 </style>
 </head>
 <body>
@@ -454,7 +467,7 @@ button:active:not(:disabled){transform:translateY(1px)}
     <span class="pill hudStat"><svg class="hudIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><rect x=".45" y=".45" width="23.1" height="23.1" rx="6.3" class="iconPlate"/><g class="iconInk" fill="none" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m3.4 8.4 8.6-4.5 8.6 4.5v8L12 21l-8.6-4.6Z"/><path d="M3.4 8.4 12 13l8.6-4.6M12 13v8M8 6.1l8.6 4.6M16.6 10.7v4"/></g></svg><span class="statReading"><small>CARRYING</small><span id="carry">0 / 1</span></span></span>
     <span class="pill hudStat"><svg class="hudIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><rect x=".45" y=".45" width="23.1" height="23.1" rx="6.3" class="iconPlate"/><g class="iconInk" fill="none" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="4.1" y="7.5" width="15.8" height="12" rx="3"/><path d="M12 4v3.5M9.7 4h4.6M7.2 20.5h9.6M2 12h2M20 12h2"/><rect x="6.8" y="10.1" width="10.4" height="5.8" rx="1.4"/><path d="M9.2 12.9h.2M14.6 12.9h.2M9.7 17.5c1 .9 3.6.9 4.6 0"/></g></svg><span class="statReading"><small>ROBOTS</small><span id="robots">0</span></span></span>
   </div>
-  <div class="pill" id="objective">Collect a can from the delivery dock, then stock the nearest shelf.</div>
+  <div id="objective" hidden></div><div id="firstShiftTip" hidden><strong>Welcome to Mustache Mart</strong><p>Go to the back to pick up stock to stock the shelves.</p><small id="tipConfirm">Press F to confirm</small></div>
   <div id="buildChip">UPDATED BUILD · 2026.11.06.2</div>
   <div id="devCrabPanel" hidden role="group" aria-label="Developer giant crab controls">
     <div class="devCrabTitle"><span>DEV / CRAB OVERRIDE</span><span id="devCrabState" aria-live="polite">NORMAL 7-FLOOR RULE</span></div>
@@ -485,10 +498,11 @@ button:active:not(:disabled){transform:translateY(1px)}
    <h1>MUSTACHE<br><span>MART</span></h1>
    <p class="titleTag">Your shift starts here.<br>One giant store. Build it one shelf at a time.</p>
    <nav class="titleNav" aria-label="Main menu">
-    <button id="play" type="button">New play <span>01</span></button>
-    <button id="savedGames" type="button">Saved Games <span>02</span></button>
-    <button id="settings" type="button">Settings <span>03</span></button>
-    <button id="leaveGame" type="button">Leave Game <span>04</span></button>
+    <button id="play" type="button">New play</button>
+    <button id="savedGames" type="button">Saved Games</button>
+    <button id="settings" type="button">Settings</button>
+    <button id="leaveGame" type="button">Leave Game</button>
+    <button id="pauseSave" type="button" hidden>Save Game</button>
     <button id="resumeShift" type="button" hidden>Resume shift <span>↵</span></button>
    </nav>
    <div id="devBanner">DEVELOPMENT MODE · $1,000,000 in testing credit available</div>
@@ -527,7 +541,9 @@ button:active:not(:disabled){transform:translateY(1px)}
     </div>
     </details>
    <button class="menuBack" id="savedBack">Back</button></section></div>
-  <div id="settingsPanel" class="menuSub" hidden><section class="menuBox"><h2>Key bindings</h2><p>Select a control, then press its new key. Conflicting keys swap automatically.</p><div id="bindingList"></div><button id="bindingsReset">Restore defaults</button> <button class="menuBack" id="settingsBack">Back</button></section></div>
+  <div id="savePicker" class="menuSub" hidden><section class="menuBox" aria-label="Save game"><h2>Save Game</h2><p>Choose an existing file or create a new one.</p><div id="saveTargets" class="slotList"></div><button id="savePickerBack" class="menuBack" type="button">Back</button></section></div>
+  <div id="overwritePanel" class="menuSub" hidden><section class="menuBox" role="alertdialog" aria-modal="true" aria-labelledby="overwriteTitle"><h2 id="overwriteTitle">Are you sure? This will delete all prior data in this save file.</h2><p id="overwriteDetail"></p><div class="confirmActions"><button id="overwriteNo" type="button">No</button><button id="overwriteYes" type="button">Yes</button></div></section></div>
+  <div id="settingsPanel" class="menuSub" hidden><section class="menuBox"><h2>Settings</h2><h3>Audio</h3><div id="audioSettings"></div><h3>Key bindings</h3><p>Select a control, then press its new key. Conflicting keys swap automatically.</p><div id="bindingList"></div><button id="bindingsReset">Restore defaults</button> <button class="menuBack" id="settingsBack">Back</button></section></div>
  </div>
 </div>
 <div id="gameSavedIcon" role="status" aria-live="polite" hidden>✓ Game Saved</div>
