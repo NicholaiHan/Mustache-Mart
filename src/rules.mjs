@@ -255,7 +255,7 @@ export function acceptCoinFlip(s,event,randomValue=Math.random()){
  entry.result={stake,choice:'yes',landed,won,balanceAfter:s.money};
  return {...entry.result,event};
 }
-export const capacity=s=>1+s.levels.capacity+2*(s.levels.carryHarness||0),walkSpeed=s=>4.125+s.levels.speed*.45+(s.levels.courierStride||0)*.22;
+export const capacity=s=>1+s.levels.capacity+2*(s.levels.carryHarness||0),walkSpeed=s=>5.775+s.levels.speed*.45+(s.levels.courierStride||0)*.22;
 // Pure player locomotion helpers keep input edge detection and platform rules in the game.
 export const playerMoveMultiplier=(s,sprinting=false,airborne=false)=>(sprinting?1.4:1)*(airborne?1+.12*(s.levels.airControl||0):1);
 export function tryPlayerJump(s,player){
