@@ -29,7 +29,7 @@ const {createServer}=require('../server.cjs');
   // This is a state/render regression, not a trusted-input latency test.
   // Software WebGL can stall the browser locator actionability pipeline.
   const menu=await page.evaluate(()=>({stats:window.__martTest.menuV5Stats(),portrait:!!document.querySelector('#titleArt canvas'),options:[...document.querySelectorAll('.titleNav button:not([hidden])')].map(b=>b.textContent.trim())}));
-  assert(menu.portrait&&menu.options.length===4);assert.equal(menu.stats.stations,6);assert.equal(menu.stats.wallPieces,36);assert(!menu.stats.sessionStarted);
+  assert(menu.portrait&&menu.options.length===4);assert.deepEqual(menu.options,['New play','Saved Games','Settings','Leave Game']);assert.equal(menu.stats.stations,6);assert.equal(menu.stats.wallPieces,36);assert(!menu.stats.sessionStarted);
   await page.evaluate(()=>{document.getElementById('savedGames').click();document.querySelector('#shiftSlots button').click();});
   // Development funds trigger the original one-time cash offer; decline it
   // so camera movement is not frozen behind the modal during the test.
@@ -93,7 +93,24 @@ const {createServer}=require('../server.cjs');
   const saved=await page.evaluate(()=>{const t=window.__martTest;const stocked=t.megaFloorStats().stocked;const shift=t.menuV5Stats().shiftId;window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyS',metaKey:true,cancelable:true,bubbles:true}));return {stocked,shift,icon:!document.getElementById('gameSavedIcon').hidden,slots:t.menuV5Stats().saveCount};});assert(saved.icon&&saved.slots>0);
   await keyboard('Escape');await page.evaluate(()=>document.getElementById('play').click());assert.equal(await page.evaluate(()=>window.__martTest.megaFloorStats().stocked),0);assert.notEqual(await page.evaluate(()=>window.__martTest.menuV5Stats().shiftId),saved.shift);
   await poll(()=>document.getElementById('coinflip').classList.contains('open'));await page.evaluate(()=>document.getElementById('coinTails').click());await poll(()=>!document.getElementById('coinflip').classList.contains('open'));
+  assert(await page.evaluate(()=>!document.getElementById('firstShiftTip').hidden));await keyboard('KeyF');await poll(()=>document.getElementById('firstShiftTip').hidden);assert(await page.evaluate(()=>document.getElementById('objective').hidden));
   await keyboard('Escape');await page.evaluate(()=>document.getElementById('savedGames').click());assert(await page.evaluate(()=>document.querySelectorAll('#shiftSlots .slotRow').length>=2));await page.evaluate(()=>{const rows=[...document.querySelectorAll('#shiftSlots .slotRow')];rows[1].querySelector('button').click();});assert.equal(await page.evaluate(()=>window.__martTest.megaFloorStats().stocked),saved.stocked);assert.equal(await page.evaluate(()=>window.__martTest.menuV5Stats().shiftId),saved.shift);
-  console.log('PASS Command+S indicator, new play and saved-game restore');assert.deepEqual(errors,[]);
+  console.log('PASS Command+S indicator, new play and saved-game restore');
+  const oldPortrait=await page.evaluate(()=>document.querySelector('#titleArt canvas').dataset.portrait);
+  await keyboard('Escape');assert(await page.evaluate(()=>!document.getElementById('pauseSave').hidden));const newPortrait=await page.evaluate(()=>document.querySelector('#titleArt canvas').dataset.portrait);assert.notEqual(oldPortrait,newPortrait);assert(Number(newPortrait)>=0&&Number(newPortrait)<15);
+  const targetId=await page.evaluate(()=>{document.getElementById('pauseSave').click();const b=[...document.querySelectorAll('#saveTargets button')].find(b=>b.dataset.slot&&b.dataset.slot!==window.__martTest.menuV5Stats().shiftId);if(!b)throw Error('second saved shift absent');const id=b.dataset.slot;b.click();return id;});
+  const prior=await page.evaluate(id=>localStorage.getItem('mustacheMartShiftV1:'+id),targetId);assert(prior);
+  assert(await page.evaluate(()=>!document.getElementById('overwritePanel').hidden));await page.evaluate(()=>document.getElementById('overwriteNo').click());
+  assert.equal(await page.evaluate(id=>localStorage.getItem('mustacheMartShiftV1:'+id),targetId),prior);
+  await page.evaluate(id=>[...document.querySelectorAll('#saveTargets button')].find(b=>b.dataset.slot===id).click(),targetId);
+  await page.evaluate(()=>document.getElementById('overwriteYes').click());
+  const overwritten=await page.evaluate(id=>({raw:JSON.parse(localStorage.getItem('mustacheMartShiftV1:'+id)),icon:!document.getElementById('gameSavedIcon').hidden}),targetId);
+  assert(overwritten.icon);assert.equal(overwritten.raw.shiftId,targetId);assert.equal(overwritten.raw.fill.reduce((a,b)=>a+b,0),saved.stocked);
+  await page.evaluate(()=>document.getElementById('pauseSave').click());const count=await page.evaluate(()=>window.__martTest.menuV5Stats().saveCount);await page.evaluate(()=>document.querySelector('#saveTargets button[data-slot=""]').click());assert.equal(await page.evaluate(()=>window.__martTest.menuV5Stats().saveCount),count+1);
+  await page.evaluate(()=>{document.getElementById('settings').click();for(const [key,v] of Object.entries({music:0,stock:22,robotMove:61,robotBreak:100})){const slider=document.getElementById('volume-'+key);slider.value=v;slider.dispatchEvent(new Event('input',{bubbles:true}));}});
+  assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('mustacheMartAudioV1'))),{music:0,stock:22,robotMove:61,robotBreak:100});
+  await page.evaluate(()=>{document.getElementById('settingsBack').click();document.getElementById('settings').click();});
+  assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('#audioSettings input')].map(e=>Number(e.value))),[0,22,61,100]);
+  console.log('PASS V6 overwrite No/Yes, empty file, portrait rotation, tutorial and four audio sliders');assert.deepEqual(errors,[]);
  }finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(e=>{console.error(e);process.exitCode=1;});

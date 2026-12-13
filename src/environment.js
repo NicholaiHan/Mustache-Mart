@@ -95,7 +95,7 @@ const MIKE_PORTRAIT_JOBS=[
  ['PRECISION PICKER','Verifying product labels','#668684','tablet'],
  ['GRAND OPENING','Preparing the final inspection','#ac8558','clipboard']
 ];
-function mikePortraitCanvas(floor){
+function mikePortraitCanvas(floor,showFloor=true){
  const [award,activity,accent,prop]=MIKE_PORTRAIT_JOBS[floor];
  const canvas=document.createElement('canvas');canvas.width=720;canvas.height=860;
  const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height,seed=floor+1;
@@ -207,7 +207,7 @@ function mikePortraitCanvas(floor){
  ctx.font='bold 23px system-ui';ctx.fillStyle='#eef5ed';
  ctx.fillText(activity,360,824);
  ctx.font='bold 17px system-ui';ctx.textAlign='right';ctx.fillStyle='#d3c7ab';
- ctx.fillText('FLOOR '+String(floor+1).padStart(2,'0'),690,752);
+ if(showFloor)ctx.fillText('FLOOR '+String(floor+1).padStart(2,'0'),690,752);
  return canvas;
 }
 function buildEmployeeOfMonthPortrait(){
@@ -822,5 +822,5 @@ function drawProduct(id,slot){
  if(!bulkStock){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;}
 }
 
-return {buildShell,buildService,buildShelves,updateDetail,refreshStock,drawProduct,getMike:()=>mikeModel,menuPortrait:()=>mikePortraitCanvas(12)};
+return {buildShell,buildService,buildShelves,updateDetail,refreshStock,drawProduct,getMike:()=>mikeModel,menuPortrait:index=>mikePortraitCanvas(index,false)};
 }

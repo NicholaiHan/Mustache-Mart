@@ -1,8 +1,17 @@
 {
-  "version": "2026.12.12-visual.5",
-  "name": "Mustache Mart V5 — retail shift, logistics and movement",
-  "build_date": "2026-12-12",
+  "version": "2026.12.13-visual.6",
+  "name": "Mustache Mart V6 — shift saves, lounge audio and clean HUD",
+  "build_date": "2026-12-13",
   "includes": [
+    "Escape menu Save Game with new or existing browser-local file, explicit Yes/No overwrite, stale slot protection and Game Saved indicator",
+    "Four independent persistent 0–100% volume controls for music, stock placement, robot movement and robot breakdown",
+    "Original varied lounge music with changing harmony, syncopation, electric-piano tones, bass and soft brush percussion",
+    "Stock placement and pallet unload sounds; distance-attenuated robot movement, stocking and breakdown effects",
+    "Compact industrial resource HUD; removed permanent warehouse objective; single per-new-shift F-confirmed fading tutorial",
+    "Home menu numbering removed; one of 15 portraits randomly changes on each title visit, with no floor caption",
+    "Retains V5 features, original save data format, recovery archives, 144,000 capacity and 75% movement speed boost"
+  ],
+  "previousChanges": [
     "Original quiet supermarket instrumental music, Web Audio activated when playing",
     "Automatic mouse-look restoration from dialogue or Fast Travel; unlocked mouse fallback if pointer lock is blocked by browser",
     "Robot detour search and ten-second stall recovery, FIFO waiting excluded, working green and broken red lamps",
@@ -13,9 +22,7 @@
     "Pellet License unlocks camera-relative WASD jack driving, plus four speed bonus levels +25/+50/+100/+200 percent",
     "Stack two bought ladders with L at the top; combined ladder sells both; old saves remain compatible",
     "All loose and staged inventory boxes pass through for player, workers and crab; physical shelves and equipment remain solid",
-    "Preserves 144000 stock positions and original 75% player movement increase"
-  ],
-  "previousChanges": [
+    "Preserves 144000 stock positions and original 75% player movement increase",
     "75% faster original base player walking speed (3.3 to 5.775 m/s), existing upgrade bonuses unchanged",
     "Robots extend only their body by up to one metre for shelf two; tiers three and four require a nearby deployed stepstool or a correctly raised motorized platform with robot boarding upgrade",
     "Three purchasable stepstool extension levels; maximum standing heights 6.55, 8.40 and 10.25m; base 4.75m. Old fully extended ladders migrate to level three",
