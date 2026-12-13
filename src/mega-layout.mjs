@@ -1,5 +1,6 @@
 // Shared physical layout for the proposed single-storey supermarket.
-// 30 aisles x 150 bays x 2 sides x 4 tiers x 4 items = 144,000 items.
+// 30 aisles x 50 physical modules x 2 sides x 4 tiers x 3 rows x 4 items = 144,000.
+// The 150 logical bay IDs and old floor footprint remain unchanged for V5 saves and equipment.
 export const LEGACY = Object.freeze({floors:15,aisles:10,bays:30,tiers:4,slots:4});
 export const MEGA = Object.freeze({
  floors:1,aisles:30,bays:150,tiers:4,slots:4,
@@ -9,6 +10,11 @@ export const MEGA = Object.freeze({
  tierY:Object.freeze([.65,2.65,7.5,12.6]),
  crabUnlockItems:67200,coinUnlockItems:28800
 });
+export const ROWS_PER_MODULE=3;
+export const PHYSICAL_MODULES=MEGA.bays/ROWS_PER_MODULE;
+export const shelfModule=b=>Math.floor(b/ROWS_PER_MODULE);
+export const shelfRow=b=>b%ROWS_PER_MODULE;
+export const shelfModuleBay=b=>shelfModule(b)*ROWS_PER_MODULE+1;
 export const MEGA_CELLS=MEGA.aisles*2*MEGA.bays*MEGA.tiers;
 export const MEGA_ITEMS=MEGA_CELLS*MEGA.slots;
 export const LAST_BAY=MEGA.bayStart+(MEGA.bays-1)*MEGA.bayPitch;
