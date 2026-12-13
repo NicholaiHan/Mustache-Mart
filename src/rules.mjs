@@ -533,7 +533,7 @@ export function drivePallet(s,forward,turn,dt,canTravel=null,viewYaw=0){
  const p=s.pallet;if(!p.driving||dt<=0)return false;
  const licensed=!!s.levels.palletLicense, f=Math.max(-1,Math.min(1,forward)),side=Math.max(-1,Math.min(1,turn));
  const speed=palletSpeed(s), length=licensed?Math.max(1,Math.hypot(f,side)):1;
- if(licensed)p.yaw=-viewYaw;else p.yaw+=side*dt*1.3;
+ if(licensed)p.yaw=viewYaw;else p.yaw+=side*dt*1.3;
  const dx=(licensed?(-Math.sin(viewYaw)*f+Math.cos(viewYaw)*side)/MAP_WIDTH_MULTIPLIER:Math.sin(p.yaw)*f)*dt*speed/length;
  const dz=(licensed?-Math.cos(viewYaw)*f-Math.sin(viewYaw)*side:-Math.cos(p.yaw)*f)*dt*speed/length;
  const valid=(x,z)=>x>=MEGA.left+1&&x<=MEGA.right-1&&z>=MEGA.front+1&&z<=MEGA.back-1&&(!canTravel||canTravel(x,z));
@@ -838,12 +838,12 @@ function approach(s,r,x,z,dt,speed,canMove=null){
  }else if(crossing){
   gx=x;gz=REAR_CROSSWALK;
  }
- walkRobotAround(s,r,gx,gz,dt,speed,canMove);
+ r.navGoal={x:gx,z:gz};walkRobotAround(s,r,gx,gz,dt,speed,canMove);
  // Stock sources can be collected from just beyond one body diameter,
  // keeping multiple workers from insisting on one identical center point.
  // Shelf targets still require precise positioning and the usual lift rules.
  const range=r.phase==='supply'?1.35:.31;
- return Math.hypot(x-r.x,z-r.z)<range;
+ const reached=Math.hypot(x-r.x,z-r.z)<range;if(reached)r.navGoal=null;return reached;
 }
 export function robotPlatformFor(s,id){
  const {floor,aisle,bay,tier}=decode(id);
@@ -968,13 +968,13 @@ export function repairRobot(s,id,elapsed=0){
  return true;
 }
 export function botStep(s,r,dt,canMove=null){
- const result=botStepCore(s,r,dt,canMove);
+ r.navGoal=null;const result=botStepCore(s,r,dt,canMove);
  // Ignore legitimate FIFO waiting, breakdowns, shelf servicing and climbing.
  if(result>=0||r.broken||r.wrecked||!r.placed||r.phase==='supply'&&queueRank(s,r)>0||r.phase==='shelf'&&r.target<0){r.navWatch=null;return result;}
  const access=r.phase==='shelf'&&r.target>=0?robotAccessFor(s,r.target):null;
- const goal=r.phase==='supply'&&r.source?queueWaitingPoint(r,Math.max(0,queueRank(s,r))):access;
- if(!goal||Math.hypot(r.x-goal.x,r.z-goal.z)<(r.phase==='supply'?1.4:.4)||r.liftY>.05){r.navWatch=null;return result;}
- recoverRobotProgress(r,goal,dt,canMove?(x,z)=>canMove(x,z,access?.platform?.id,access?.ladder?.id):null,()=>{r.target=-1;if(r.phase==='supply')releasePickup(r);});
+ const goal=r.navGoal;
+ if(!goal||r.liftY>.05){r.navWatch=null;return result;}
+ recoverRobotProgress(r,goal,dt,canMove?(x,z)=>canMove(x,z,access?.platform?.id,access?.ladder?.id):null,()=>{r.target=-1;r.navDetour=null;if(r.phase==='supply')releasePickup(r);});
  return result;
 }
 function botStepCore(s,r,dt,canMove=null){
