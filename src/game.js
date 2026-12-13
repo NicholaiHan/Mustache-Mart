@@ -6,13 +6,14 @@ import {createEnvironment} from './environment.js';
 import {createCharacters} from './characters.js';
 import {createEquipment} from './equipment.js';
 import {createDoors} from './doors.js';
+import {createBathroom,paintGraffiti} from './bathroom.js';
 import {createCheckout} from './checkout.js';
 import {restoreObjectProportions} from './visual-proportions.js';
 import {normalizeRobotSpawns} from './robot-traffic.mjs';
 import {renderElevatorDirectory} from './elevator-ui.js';
 import {createStoreMusic} from './store-music.js';
 import {DEFAULT_BINDINGS,BINDING_LABELS,BINDINGS_KEY,readBindings,bindKey,canonicalKey,listSlots,writeSlot,readAudio,storeAudio,slotStatus,commitSelectedSlot,nextPortrait} from './session-menu.mjs';
-import {MEGA,REAR_SHIFT,REAR_WALK,LAST_BAY,crabEligible,EXPRESS_STATIONS} from './mega-layout.mjs';
+import {MEGA,REAR_SHIFT,REAR_WALK,LAST_BAY,crabEligible,EXPRESS_STATIONS,BATHROOM,nearBathroomDoor,nearBathroomMarker,canToggleBathroomDoor,appendGraffiti,fastTravelUnlocked} from './mega-layout.mjs';
 import {ladderHeight,ladderTop,stackedLadderTop,ROBOT_BODY_EXTENSION,canStockFromHeight} from './ladder.mjs';
 import {moveWithCollisions,isBlocked,blockedEquipment,PAYROLL_LAYOUT as PAY} from './collision.mjs';
 import {cartonTexture} from './textures.js';
@@ -186,6 +187,7 @@ const {makeBelt,makeTransferBridges,syncTransferBridges,makeReceivingSystem,make
  s,round,getWorld:()=>world,getBeltCrates:()=>beltCrates,getFeedCrates:()=>feederCrates,setClawVisual:claw=>clawVisual=claw
 });
 const doors=createDoors({getWorld:()=>world,getFloor:()=>s.floor,round,cube,textLabel});
+const bathroom=createBathroom({state:s});
 const checkout=createCheckout({getWorld:()=>world,getFloor:()=>s.floor,round,textLabel});
 let staticWorld=null;
 function buildWorld(){
@@ -198,10 +200,10 @@ function buildWorld(){
  // Persistent architectural mesh: purchases and raids rebuild only dynamic equipment.
  if(!staticWorld){
   const main=world;staticWorld=new THREE.Group();staticWorld.name='staticSuperstore';world=staticWorld;
-  buildShell();buildService();buildShelves();doors.build();checkout.build();makeReceivingSystem();
+  buildShell();buildService();buildShelves();doors.build();checkout.build();makeReceivingSystem();bathroom.build(staticWorld);
   restoreObjectProportions(staticWorld,MAP_WIDTH_MULTIPLIER);staticWorld.userData.proportionFixed=true;world=main;
  }else refreshStock();
- world.add(staticWorld);
+ world.add(staticWorld);bathroom.sync();
  for(let a=0;a<AISLES;a++)for(let segment=0;segment<s.belts[s.floor][a];segment++)makeBelt(s.floor,a,segment);
  for(const b of s.freeBelts)if(b.floor===s.floor)makeBelt(s.floor,Math.max(0,Math.min(AISLES-1,Math.round((b.x-8)/10))),0,b);
  makeTransferBridges();
@@ -363,6 +365,10 @@ function tickRobotRepair(dt){
 }
 function act(source='keyboard'){
  if(modal||ending||placementRobotId!==null)return;
+ if(source==='keyboard'&&!s.pallet.driving&&!s.cart.mounted&&!crabRiding&&climbingLadderId===null){
+  if(nearBathroomMarker(V.x,V.z)){if(!doorInteractionHeld){doorInteractionHeld=true;openGraffiti();}return;}
+  if(nearBathroomDoor(V.x,V.z)){if(doorInteractionHeld)return;doorInteractionHeld=true;if(!canToggleBathroomDoor(s.bathroomOpen,V.x,V.z)){notify('Move away from the door before closing or opening it.');return;}s.bathroomOpen=!s.bathroomOpen;bathroom.sync();save();notify(s.bathroomOpen?'Bathroom door opened.':'Bathroom door closed.');return;}
+ }
  if(doors.nearFire(V.x,V.z)){
   if(doorInteractionHeld)return;
   doorInteractionHeld=true;
@@ -651,10 +657,10 @@ function rejectSecretCoin(){
 }
 
 function show(id){
- for(const key of ['intro','shop','elevator','coinflip','end'])$(key).classList.toggle('open',key===id);
+ for(const key of ['intro','shop','elevator','coinflip','graffiti','end'])$(key).classList.toggle('open',key===id);
  modal=id;running=!id&&!ending;
  $('lookPrompt').hidden=true;
- if(id==='intro'){$('resumeShift').hidden=!sessionStarted;$('pauseSave').hidden=!sessionStarted;$('savedPanel').hidden=true;$('settingsPanel').hidden=true;$('savePicker').hidden=true;$('overwritePanel').hidden=true;pendingOverwrite=null;captureBinding=null;refreshTitlePortrait();}
+ if(id==='intro'){$('resumeShift').hidden=!(sessionStarted||validSave(ORIGINAL_SAVE_DATA)||listSlots(localStorage).length);$('pauseSave').hidden=!sessionStarted;$('savedPanel').hidden=true;$('settingsPanel').hidden=true;$('savePicker').hidden=true;$('overwritePanel').hidden=true;pendingOverwrite=null;captureBinding=null;refreshTitlePortrait();}
  if(id)$('firstShiftTip').hidden=true;
  if(id)document.exitPointerLock?.();
 }
@@ -908,9 +914,11 @@ function renderShop(){
 }
 function openElevator(){
  const station=nearbyExpress();if(!station){notify('Use one of the six marked Fast Travel stations along the front and rear crosswalks.');return;}
+ if(!fastTravelUnlocked(s)){notify('Fast Travel is locked. Buy a Fast Travel Pass from Mustache Mike for $15.00.');return;}
  if(s.cart.mounted||s.pallet.driving||crabRiding||climbingLadderId!==null){notify('Dismount before using Fast Travel.');return;}
  show('elevator');
  renderElevatorDirectory({panel:$('elevator'),state:s,currentStation:station,totalItems:TOTAL_ITEMS,onChoose:destination=>{
+    if(!fastTravelUnlocked(s)){notify('Fast Travel Pass required.');resume();return;}
    if(isBlocked(destination.x,destination.arrivalZ,s.floor)||blockedEquipment(s,destination.x,destination.arrivalZ,.34,{ignoreRobots:true})){notify('Arrival point is obstructed. Choose another station.');return;}
    V.x=destination.x;V.z=destination.arrivalZ;V.y=V.vy=0;V.yaw=destination.angle===0?Math.PI:0;
    // Same-level travel preserves all carried inventory.
@@ -957,7 +965,9 @@ function updatePrompt(){
  let msg='';
  const wreckNearby=s.robots.find(r=>r.wrecked&&r.placed&&r.floor===s.floor&&nearby(r.x,r.z,3.3));
  const brokenNearby=nearestBrokenRobot();
- if(crabRiding)msg='KING OF THE CRAB · WASD RIDE · MOUSE LOOK · G DISMOUNT · NO MORE SWIPES';
+ if(!crabRiding&&!s.pallet.driving&&!s.cart.mounted&&nearBathroomMarker(V.x,V.z))msg='E · Use marker on second stall';
+ else if(!crabRiding&&!s.pallet.driving&&!s.cart.mounted&&nearBathroomDoor(V.x,V.z))msg=s.bathroomOpen?'E · Close bathroom door':'E · Open bathroom door';
+ else if(crabRiding)msg='KING OF THE CRAB · WASD RIDE · MOUSE LOOK · G DISMOUNT · NO MORE SWIPES';
  else if(crabTamed(s)&&crabModel&&Math.hypot(V.x-s.crab.patrol[s.floor].x,V.z-s.crab.patrol[s.floor].z)<6.5)msg='G · MOUNT YOUR TAMED CRAB · NO DAMAGE TO STOCK OR ROBOTS';
  else if(wreckNearby)msg='CRAB DESTROYED STOCKER #'+wreckNearby.id+' · X SCRAP FOR 25% · THEN PURCHASE A NEW ROBOT';
  else if(brokenNearby){
@@ -992,7 +1002,7 @@ function updatePrompt(){
  else if(nearby(DOCK.x,DOCK.z,5.0))msg='RECEIVING · E COLLECT · B BUILD · Z ROTATE FREE BELT DIRECTION · K CONNECT CLAW';
  else if(nearby(1.5,-7,4.0))msg='E · Speak with Mustache Mike · E or Close returns to mouse look';
  else if(nearby(PAY.x,PAY.customerZ,PAY.interactionRadius))msg='E · Collect '+centsText(s.pending)+' at the WALL-MOUNTED payroll window';
- else if(nearbyExpress())msg='E or R · Fast Travel';
+ else if(nearbyExpress())msg=fastTravelUnlocked(s)?'E or R · Fast Travel':'FAST TRAVEL LOCKED · Buy pass from Mike · $15.00';
  else if(V.z>=11){
    const id=cellToStock();
    if(id>=0)msg='Hold E · Stock '+['LOW (1¢)','SECOND (1¢)','LADDER (2¢)','EXTENDED LADDER (3¢)'][id%TIERS]+(canReach(id%TIERS)?'':' · NEEDS A HIGHER ACCESS UPGRADE')+' · B builds conveyor';
@@ -1256,11 +1266,13 @@ window.addEventListener('keydown',e=>{
   e.preventDefault();held={};mouseDown=false;actionClock=0;cancelRepairHold();
   if(cancelPlacement())return;
   if(modal==='coinflip'){notify('SECRET COIN OFFER · Choose YES or NO. You cannot postpone this decision.');}
-  else if(modal==='shop'||modal==='elevator')resume();
+  else if(modal==='graffiti')closeGraffiti();
+ else if(modal==='shop'||modal==='elevator')resume();
   else if(modal==='intro'){if(!$('overwritePanel').hidden){cancelOverwrite();}else if(!$('savePicker').hidden){$('savePicker').hidden=true;}else if(!$('savedPanel').hidden||!$('settingsPanel').hidden){$('savedPanel').hidden=true;$('settingsPanel').hidden=true;captureBinding=null;}else if(sessionStarted)resume();}
   else if(!ending){show('intro');}
   return;
  }
+ if(modal==='graffiti'){if(code==='KeyE'){e.preventDefault();closeGraffiti();}else if(e.code==='Delete'){e.preventDefault();clearGraffiti();}return;}
  if((modal==='shop'||modal==='elevator')&&code==='KeyE'){
   // E also closes Mike's menu, requesting mouse lock directly from this key.
   e.preventDefault();resume();return;
@@ -1472,6 +1484,19 @@ function renderBindings(){
   const button=document.createElement('button');button.type='button';button.textContent=captureBinding===action?'Press a key…':human(bindings[action]);button.addEventListener('click',()=>{captureBinding=action;renderBindings();});row.append(label,button);list.append(row);
  }
 }
+let lastInk=null;
+function syncGraffiti(){paintGraffiti($('graffitiCanvas'),s.graffiti);bathroom.sync();}
+function openGraffiti(){held={};mouseDown=false;lastInk=null;show('graffiti');syncGraffiti();$('graffitiCanvas').focus();}
+function closeGraffiti(){lastInk=null;save();resume();}
+function clearGraffiti(){s.graffiti=[];lastInk=null;syncGraffiti();save();}
+const graffitiCanvas=$('graffitiCanvas');
+function inkPoint(e){const b=graffitiCanvas.getBoundingClientRect();return [Math.max(0,Math.min(1,(e.clientX-b.left)/Math.max(1,b.width))),Math.max(0,Math.min(1,(e.clientY-b.top)/Math.max(1,b.height)))];}
+function inkTo(p){if(lastInk&&appendGraffiti(s,[...lastInk,...p]))syncGraffiti();lastInk=p;}
+graffitiCanvas.addEventListener('pointerdown',e=>{if(modal!=='graffiti'||e.button!==0)return;e.preventDefault();if(e.isTrusted)graffitiCanvas.setPointerCapture?.(e.pointerId);lastInk=inkPoint(e);inkTo([Math.min(1,lastInk[0]+.001),lastInk[1]]);});
+graffitiCanvas.addEventListener('pointermove',e=>{if(modal==='graffiti'&&lastInk&&(e.buttons&1))inkTo(inkPoint(e));});
+function finishInk(){if(lastInk){lastInk=null;save();}}
+graffitiCanvas.addEventListener('pointerup',finishInk);graffitiCanvas.addEventListener('pointercancel',finishInk);graffitiCanvas.addEventListener('lostpointercapture',finishInk);
+$('graffitiDelete').addEventListener('click',clearGraffiti);$('graffitiClose').addEventListener('click',closeGraffiti);
 function refreshTitlePortrait(){
  portraitIndex=nextPortrait(portraitIndex);
  const old=$('titleArt').querySelector('canvas');if(old)old.remove();const art=menuPortrait(portraitIndex);art.dataset.portrait=String(portraitIndex);$('titleArt').prepend(art);
@@ -1512,7 +1537,8 @@ $('overwriteYes').addEventListener('click',()=>{const p=pendingOverwrite;if(p)fi
 refreshTitlePortrait();
 $('devControls').hidden=!DEV_MODE;$('devBanner').hidden=!DEV_MODE;
 $('play').addEventListener('click',()=>startShift());
-$('resumeShift').addEventListener('click',resume);
+$('resumeShift').hidden=!(validSave(ORIGINAL_SAVE_DATA)||listSlots(localStorage).length);
+$('resumeShift').addEventListener('click',()=>{if(sessionStarted)resume();else {const raw=validSave(ORIGINAL_SAVE_DATA)?ORIGINAL_SAVE_DATA:listSlots(localStorage)[0]?.raw;if(raw)startShift(raw);}});
 $('savedGames').addEventListener('click',()=>{captureBinding=null;$('settingsPanel').hidden=true;$('savePicker').hidden=true;$('overwritePanel').hidden=true;pendingOverwrite=null;renderShiftSlots();showRecoveryCandidates();$('savedPanel').hidden=false;});
 $('savedBack').addEventListener('click',()=>$('savedPanel').hidden=true);
 $('settings').addEventListener('click',()=>{$('savedPanel').hidden=true;$('savePicker').hidden=true;$('overwritePanel').hidden=true;pendingOverwrite=null;$('settingsPanel').hidden=false;renderBindings();renderAudioSettings();});
@@ -1642,10 +1668,12 @@ if(DEV_MODE){
   capturePreview(view=null){if(view&&[view.x,view.z,view.yaw,view.pitch].every(Number.isFinite)){V.x=view.x;V.z=view.z;V.y=0;V.vy=0;V.yaw=view.yaw;V.pitch=view.pitch;camera.position.set(toWideX(V.x),1.65,V.z);camera.rotation.set(V.pitch,V.yaw,0);}updateDetail(V.x,V.z);studioLighting.update(toWideX(V.x),V.z,performance.now());renderer.render(scene,camera);return renderer.domElement.toDataURL('image/png');},
   visualV2Stats(){const wall=world.getObjectByName('structuralWall'),deck=world.getObjectByName('shelfBoard'),back=world.getObjectByName('shelfBackPanel');const lum=m=>.2126*m.color.r+.7152*m.color.g+.0722*m.color.b;return {wall:wall?.material.color.getHexString(),deck:deck?.material.color.getHexString(),back:back?.material.color.getHexString(),contrast:wall&&deck?lum(wall.material)/lum(deck.material):0,roofTrusses:world.getObjectByName('roofTrussDiagonalWeb')?.count||0,fixtureCount:world.getObjectByName('alignedLuminaireDiffuser')?.count||0};},
   menuV5Stats(){let stations=0,wallPieces=0;world.traverse(o=>{if(o.name==='expressStation')stations++;if(/^fastTravel(BackWall|SideWall|FrontPier|FrontHeader)$/.test(o.name))wallPieces++;});return {stations,wallPieces,sessionStarted,modal,shiftId,lookPromptHidden:$('lookPrompt').hidden,locked:document.pointerLockElement===renderer.domElement,yaw:V.yaw,pitch:V.pitch,saveCount:listSlots(localStorage).length,bindings:{...bindings}};},
+  bathroomV7Stats(){const room=world.getObjectByName('robotBathroom'),door=world.getObjectByName('bathroomDoorPivot');let toilets=0;room?.traverse(o=>{if(/^bathroomToilet[123]$/.test(o.name))toilets++;});return {room:!!room,toilets,doorOpen:s.bathroomOpen,doorRotation:door?.rotation.y,sign:!!room?.getObjectByName('bathroom robot sign'),sink:!!room?.getObjectByName('sink basin'),marker:!!room?.getObjectByName('interactableGraffitiMarker'),strokes:s.graffiti.length,travel:fastTravelUnlocked(s),doorBlocked:blockedEquipment(s,BATHROOM.doorX,BATHROOM.front,.34,{ignoreRobots:true})};},
+  buyTravelV7(){return purchase(s,'fastTravel');},
   visualV4Stats(){
    const header=world.getObjectByName('alignedCustomerServiceHeader'),aisle=world.getObjectByName('alignedAisleSign');
    const p=new THREE.Vector3(),q=new THREE.Vector3();header?.getWorldPosition(p);aisle?.getWorldPosition(q);
-   return {headerAligned:!!header&&!!aisle&&Math.abs(p.x-q.x)<.001&&Math.abs(p.y-q.y)<.001,font:getComputedStyle(document.body).fontFamily,ladderHeights:[0,1,2,3].map(ladderTop),bodyExtension:ROBOT_BODY_EXTENSION};
+   return {headerAligned:!!header&&!!aisle&&Math.abs(p.x-toWideX((1.5+PAY.x)/2))<.001&&Math.abs(p.y-q.y)<.001&&Math.abs(p.z-(MEGA.front+.36))<.001,font:getComputedStyle(document.body).fontFamily,ladderHeights:[0,1,2,3].map(ladderTop),bodyExtension:ROBOT_BODY_EXTENSION};
   },
   visualV3Stats(aisle=0){
    world.updateMatrixWorld(true);
