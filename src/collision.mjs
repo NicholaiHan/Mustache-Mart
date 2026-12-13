@@ -60,7 +60,7 @@ export function isBlocked(x,z,floor=0,radius=PLAYER_RADIUS){
 }
 // Moving machines and built conveyor segments are collidable as well.
 // The world state comes from the caller, so the module stays renderer-independent.
-export function blockedEquipment(s,x,z,radius=PLAYER_RADIUS){
+export function blockedEquipment(s,x,z,radius=PLAYER_RADIUS,options={}){
  if(!s)return false;
  const floor=s.floor;
  for(let a=0;a<AISLES;a++){
@@ -77,13 +77,13 @@ export function blockedEquipment(s,x,z,radius=PLAYER_RADIUS){
  }
  // Pallet jack is a moving solid for pedestrians, but drivers can exit freely.
  if(s.pallet&&s.pallet.floor===floor&&!s.pallet.driving&&Math.hypot(x-s.pallet.x,z-s.pallet.z)<.65+radius)return true;
- for(const bot of s.robots||[]){
+ if(!options.ignoreRobots)for(const bot of s.robots||[]){
    if(bot.placed&&bot.floor===floor&&Math.hypot(x-bot.x,z-bot.z)<.61+radius)return true;
  }
  // Every purchased lift occupies physical space; active drivers are not
  // blocked by their own platform when calculating navigation.
  for(const c of (s.platforms?.length?s.platforms:(s.levels?.cart?[s.cart]:[]))){
-   if(c.floor===floor&&!c.mounted&&Math.hypot(x-(c.x??aisleX(c.aisle)),z-c.z)<.84+radius)return true;
+   if(c.id!==options.boardPlatformId&&c.floor===floor&&!c.mounted&&Math.hypot(x-(c.x??aisleX(c.aisle)),z-c.z)<.84+radius)return true;
  }
  return false;
 }
