@@ -274,13 +274,13 @@ function buildShell(){
  scene.background.set('#dcdedb');scene.fog.color.set('#dcdedb');
  const left=MEGA.left,right=MEGA.right,front=MEGA.front,back=MEGA.back;
  const cx=(left+right)/2,cz=(front+back)/2,w=right-left,d=back-front,H=MEGA.ceilingHeight;
- const floorTex=polishedTileTexture();floorTex.repeat.set(w/7,d/7);
+ const floorTex=polishedTileTexture();floorTex.repeat.set(w*MAP_WIDTH_MULTIPLIER/6.4,d/6.4);
  const floorMat=new THREE.MeshPhysicalMaterial({color:'#e0e0dd',map:floorTex,roughness:.29,metalness:0,clearcoat:.24,clearcoatRoughness:.35,bumpMap:floorTex,bumpScale:.0018});
  const ground=add(new THREE.Mesh(new THREE.PlaneGeometry(w,d),floorMat));ground.name='commercialPorcelainFloor';ground.rotation.x=-Math.PI/2;ground.position.set(cx,0,cz);ground.receiveShadow=true;
  const wallMap=matteWallTexture();wallMap.repeat.set(1,1);
- const paint=new THREE.MeshStandardMaterial({color:'#a8a6a0',map:wallMap,roughness:.70,bumpMap:wallMap,bumpScale:.009});
+ const paint=new THREE.MeshStandardMaterial({color:'#9c9a94',map:wallMap,roughness:.70,bumpMap:wallMap,bumpScale:.009});
  const ceilingPaint=new THREE.MeshStandardMaterial({color:'#e5e8eb',roughness:.8});
- const lower=new THREE.MeshStandardMaterial({color:'#939fa6',roughness:.58,metalness:.12});
+ const lower=new THREE.MeshStandardMaterial({color:'#89949a',roughness:.58,metalness:.12});
  const concrete=new THREE.MeshStandardMaterial({color:'#c2c3bc',roughness:.88});
  const steel=new THREE.MeshStandardMaterial({color:'#a3acac',metalness:.32,roughness:.39});
  const trim=new THREE.MeshStandardMaterial({color:'#59666a',metalness:.22,roughness:.47});
@@ -315,7 +315,7 @@ function buildShell(){
   }
   solid(cursor,max);
  }
- const sideWindows=[];for(let z=24;z<back-20;z+=28)if(Math.abs(z-85)>8)sideWindows.push({a:z-4,b:z+4,y0:H-4.9,y1:H-2.1,window:true});
+ const sideWindows=[];for(let n=0;16+n*20<back-20;n++){const z=16+n*20;if(n%3===2||Math.abs(z-85)<10)continue;sideWindows.push({a:z-4,b:z+4,y0:H-4.9,y1:H-2.1,window:true});}
  wallRun('z',left,front,back,[...sideWindows,{a:83.3,b:86.7,y0:0,y1:4.65}]);
  wallRun('z',right,front,back,sideWindows);
  const frontOpen=[{a:42.5,b:50.5,y0:0,y1:5.45}];
@@ -676,9 +676,10 @@ function buildService(){
  const scanner=round(.15,.37,.26,'#32454b');scanner.position.set(DOCK.x+2.5,.99,95.1+REAR_SHIFT);
  const scannerLight=round(.1,.052,.15,new THREE.MeshBasicMaterial({color:'#7fe6bb'}));scannerLight.position.set(DOCK.x+2.5,1.2,95.02+REAR_SHIFT);
 
- const serviceHeader=new THREE.Group();serviceHeader.name='alignedCustomerServiceHeader';serviceHeader.position.set(aisleX(0),5.1,MEGA.front+.34);serviceHeader.userData.keepProportion=true;add(serviceHeader);
- const signBack=round(8.42,.90,.15,'#394b4b',serviceHeader);signBack.position.z=-.035;
- const entranceSign=textLabel('CUSTOMER SERVICE | PAYROLL',8.18,.72,'#e5e5db','#475752',39,'interior');entranceSign.name='alignedCustomerServiceSign';entranceSign.position.z=.05;serviceHeader.add(entranceSign);
+ const serviceHeader=new THREE.Group();serviceHeader.name='alignedCustomerServiceHeader';serviceHeader.position.set((1.5+PAY.x)/2,5.1,MEGA.front+.36);serviceHeader.userData.keepProportion=true;add(serviceHeader);
+ const signBack=round(17.6,1.02,.22,'#394b4b',serviceHeader);signBack.name='customerServiceHeaderBack';signBack.position.z=0;
+ for(const x of [-7.7,7.7]){const bracket=round(.44,.48,.34,'#596661',serviceHeader);bracket.name='customerServiceHeaderMount';bracket.position.set(x,0,-.14);}
+ const entranceSign=textLabel('CUSTOMER SERVICE | PAYROLL',17.15,.78,'#e5e5db','#475752',39,'interior');entranceSign.name='alignedCustomerServiceSign';entranceSign.position.z=.117;serviceHeader.add(entranceSign);
  // Follow-through markers guide the player toward distant stock.
  const rearArrow=textLabel('STOCKROOM / RECEIVING  ↑  405 m',8.0,.68,'#46594e','#ffffff',36);
  rearArrow.position.set(1.6,4.6,8.8);add(rearArrow);

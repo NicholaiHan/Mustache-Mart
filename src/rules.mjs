@@ -1,7 +1,7 @@
 import {walkRobotAround,rescueStackedRobot,normalizeRobotSpawns,robotBlocker,robotWalkable,recoverRobotProgress} from './robot-traffic.mjs';
 import {ladderTop,ROBOT_BODY_EXTENSION,stackedLadderTop} from './ladder.mjs';
 import {ROBOT_SPAWN_PITCH,ACTIVE_QUEUE_SLOTS,queueRank,queueWaitingPoint,pickupAvailable,reservePickup,releasePickup,canCollectPickup} from './robot-pickup-queue.mjs';
-import {MEGA,REAR_SHIFT,REAR_WALK,LAST_BAY,crabEligible,shelfModule} from './mega-layout.mjs';
+import {MEGA,REAR_SHIFT,REAR_WALK,LAST_BAY,crabEligible,shelfModule ,cleanGraffiti} from './mega-layout.mjs';
 // Pure rules for Mustache Mart. No rendering, network, or OS dependencies.
 export const FLOORS=MEGA.floors, AISLES=MEGA.aisles, BAYS=MEGA.bays, TIERS=MEGA.tiers, SLOTS=MEGA.slots;
 export const CELLS_PER_FLOOR=AISLES*2*BAYS*TIERS, TOTAL_CELLS=FLOORS*CELLS_PER_FLOOR, TOTAL_ITEMS=TOTAL_CELLS*SLOTS;
@@ -38,6 +38,7 @@ export function nearestWarehouseCrate(x,z,range=2.75){
 export const floorLabel=f=>'SUPERSTORE';
 export const centsText=c=>'$'+(Math.max(0,Math.floor(c))/100).toFixed(2);
 export const UPGRADES=[
+ {id:'fastTravel',name:'Fast Travel Pass',detail:'Unlock all six Fast Travel stations. Press E or R at a station to choose a destination.',base:1500,factor:1,max:1},
 {id:'capacity',name:'Double Grip',detail:'Carry one more product per trip (starts at one).',base:8,factor:1.22,max:18},
 {id:'speed',name:'Comfy Sneakers',detail:'Walk faster through the giant store.',base:12,factor:1.36,max:16},
 {id:'jump',name:'Spring-Loaded Shoes',detail:'Unlock Space to reach the second, 1-cent rack.',base:32,factor:1,max:1},
@@ -77,11 +78,11 @@ export const UPGRADES=[
 export function cellId(f,a,side,bay,tier){return ((((f*AISLES+a)*2+side)*BAYS+bay)*TIERS+tier);}
 export function decode(id){const tier=id%TIERS;id=Math.floor(id/TIERS);const bay=id%BAYS;id=Math.floor(id/BAYS);const side=id%2;id=Math.floor(id/2);return {floor:Math.floor(id/AISLES),aisle:id%AISLES,side,bay,tier};}
 const limit=(v,max)=>Number.isFinite(Number(v))?Math.max(0,Math.min(max,Math.floor(Number(v)))):0;
-export function newState(){return {version:5,warehouseLayoutRevision:3,robotAccessRevision:4,money:0,pending:0,floor:0,stocked:0,fill:new Uint8Array(TOTAL_CELLS),levels:Object.fromEntries(UPGRADES.map(u=>[u.id,0])),belts:Array.from({length:FLOORS},()=>Array(AISLES).fill(0)),beltReceipts:Array.from({length:FLOORS},()=>Array.from({length:AISLES},()=>[])),beltStock:Array.from({length:FLOORS},()=>Array(AISLES).fill(0)),beltItems:Array.from({length:FLOORS},()=>Array.from({length:AISLES},()=>Array(BAYS).fill(0))),beltFlowTimer:0,beltTimers:Array.from({length:FLOORS},()=>Array(AISLES).fill(0)),beltDirection:Array.from({length:FLOORS},()=>Array.from({length:AISLES},()=>Array(BAYS).fill(0))),freeBelts:[],freeBeltNextId:1,claws:[],clawInventory:[],clawNextId:1,stockPiles:[],pallet:{floor:0,x:DOCK.x+4,z:DOCK.z-3,load:0,yaw:0,driving:false},ladderInventory:[],ladders:[],ladderNextId:1,robots:[],robotNextId:1,robotQueueNextTicket:1,cart:{id:0,floor:0,aisle:0,z:13,acc:0,liftHeight:0,mounted:false},platforms:[],platformNextId:1,cursor:Array(FLOORS).fill(0),crab:{unlocked:false,devOverride:'auto',elapsed:Array(FLOORS).fill(0),attacks:Array(FLOORS).fill(0),seed:0x8d129bb5,patrol:Array.from({length:FLOORS},(_,i)=>({aisle:i%AISLES,x:aisleX(i%AISLES),z:15,targetAisle:(i+2)%AISLES,targetZ:46,roamTimer:45})),recent:[]},coinOffers:{cash:{unlocked:false,seen:false,played:false,declined:false,result:null},floor3:{unlocked:false,seen:false,played:false,declined:false,result:null}}};}
+export function newState(){return {version:5,warehouseLayoutRevision:3,robotAccessRevision:4,bathroomOpen:false,graffiti:[],money:0,pending:0,floor:0,stocked:0,fill:new Uint8Array(TOTAL_CELLS),levels:Object.fromEntries(UPGRADES.map(u=>[u.id,0])),belts:Array.from({length:FLOORS},()=>Array(AISLES).fill(0)),beltReceipts:Array.from({length:FLOORS},()=>Array.from({length:AISLES},()=>[])),beltStock:Array.from({length:FLOORS},()=>Array(AISLES).fill(0)),beltItems:Array.from({length:FLOORS},()=>Array.from({length:AISLES},()=>Array(BAYS).fill(0))),beltFlowTimer:0,beltTimers:Array.from({length:FLOORS},()=>Array(AISLES).fill(0)),beltDirection:Array.from({length:FLOORS},()=>Array.from({length:AISLES},()=>Array(BAYS).fill(0))),freeBelts:[],freeBeltNextId:1,claws:[],clawInventory:[],clawNextId:1,stockPiles:[],pallet:{floor:0,x:DOCK.x+4,z:DOCK.z-3,load:0,yaw:0,driving:false},ladderInventory:[],ladders:[],ladderNextId:1,robots:[],robotNextId:1,robotQueueNextTicket:1,cart:{id:0,floor:0,aisle:0,z:13,acc:0,liftHeight:0,mounted:false},platforms:[],platformNextId:1,cursor:Array(FLOORS).fill(0),crab:{unlocked:false,devOverride:'auto',elapsed:Array(FLOORS).fill(0),attacks:Array(FLOORS).fill(0),seed:0x8d129bb5,patrol:Array.from({length:FLOORS},(_,i)=>({aisle:i%AISLES,x:aisleX(i%AISLES),z:15,targetAisle:(i+2)%AISLES,targetZ:46,roamTimer:45})),recent:[]},coinOffers:{cash:{unlocked:false,seen:false,played:false,declined:false,result:null},floor3:{unlocked:false,seen:false,played:false,declined:false,result:null}}};}
 export function loadState(text){
  const s=newState();if(!text)return s;
  try{
- const d=JSON.parse(text);if(d.version!==5)return s;
+ const d=JSON.parse(text);if(d.version!==5)return s;s.bathroomOpen=!!d.bathroomOpen;s.graffiti=cleanGraffiti(d.graffiti);
  const old=false;
  if(Array.isArray(d.fill))d.fill.slice(0,old?FLOORS*AISLES*2*BAYS*3:TOTAL_CELLS).forEach((v,i)=>{
   // Existing 15-floor save files keep their products when the 4th shelf band is added.
@@ -212,7 +213,7 @@ export function loadState(text){
  normalizeRobotSpawns(s);
  return s;
 }
-export function serialize(s){return JSON.stringify({version:5,warehouseLayoutRevision:3,robotAccessRevision:4,money:s.money,pending:s.pending,floor:s.floor,fill:Array.from(s.fill),levels:s.levels,belts:s.belts,beltReceipts:s.beltReceipts,beltStock:s.beltStock,beltItems:s.beltItems,beltFlowTimer:s.beltFlowTimer,beltTimers:s.beltTimers,beltDirection:s.beltDirection,freeBelts:s.freeBelts,freeBeltNextId:s.freeBeltNextId,claws:s.claws,clawInventory:s.clawInventory,clawNextId:s.clawNextId,stockPiles:s.stockPiles,pallet:{...s.pallet,driving:false},ladderInventory:s.ladderInventory,ladders:s.ladders,ladderNextId:s.ladderNextId,robots:s.robots,robotNextId:s.robotNextId,robotQueueNextTicket:s.robotQueueNextTicket,cart:s.cart,platforms:s.platforms,platformNextId:s.platformNextId,activePlatformId:s.cart?.id,cursor:s.cursor,crab:s.crab,coinOffers:s.coinOffers});}
+export function serialize(s){return JSON.stringify({version:5,warehouseLayoutRevision:3,robotAccessRevision:4,bathroomOpen:!!s.bathroomOpen,graffiti:cleanGraffiti(s.graffiti),money:s.money,pending:s.pending,floor:s.floor,fill:Array.from(s.fill),levels:s.levels,belts:s.belts,beltReceipts:s.beltReceipts,beltStock:s.beltStock,beltItems:s.beltItems,beltFlowTimer:s.beltFlowTimer,beltTimers:s.beltTimers,beltDirection:s.beltDirection,freeBelts:s.freeBelts,freeBeltNextId:s.freeBeltNextId,claws:s.claws,clawInventory:s.clawInventory,clawNextId:s.clawNextId,stockPiles:s.stockPiles,pallet:{...s.pallet,driving:false},ladderInventory:s.ladderInventory,ladders:s.ladders,ladderNextId:s.ladderNextId,robots:s.robots,robotNextId:s.robotNextId,robotQueueNextTicket:s.robotQueueNextTicket,cart:s.cart,platforms:s.platforms,platformNextId:s.platformNextId,activePlatformId:s.cart?.id,cursor:s.cursor,crab:s.crab,coinOffers:s.coinOffers});}
 // Two fair-coin, once-per-save events. All money values are cents.
 // The $3,000 milestone is remembered after the first time it is reached,
 // even if equipment spending temporarily reduces the current balance.

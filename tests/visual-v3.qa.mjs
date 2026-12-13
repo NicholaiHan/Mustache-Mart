@@ -5,7 +5,7 @@ import {isBlocked,getSolidObstacles} from '../src/collision.mjs';
 import {queueWaitingPoint,ACTIVE_QUEUE_SLOTS} from '../src/robot-pickup-queue.mjs';
 assert.equal(MEGA.floors,1);assert.equal(PHYSICAL_MODULES,50);assert.equal(MEGA_ITEMS,144000);
 assert.equal(PHYSICAL_MODULES*ROWS_PER_MODULE*MEGA.aisles*2*MEGA.tiers*MEGA.slots,144000);
-assert(!getSolidObstacles().some(b=>/divider|shutter/i.test(b.name)));
+assert(!getSolidObstacles().some(b=>/divider|shutter/i.test(b.name)&&!/^(stall divider)/i.test(b.name)));
 assert(!isBlocked(11.95,96.35+REAR_SHIFT,0));
 for(const c of R.WAREHOUSE_CRATE_SOURCES){
  assert(c.z>R.DOCK.z);assert(!isBlocked(c.x,c.z,0),'stock cartons now pass through');

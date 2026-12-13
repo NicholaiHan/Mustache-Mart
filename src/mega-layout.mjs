@@ -69,3 +69,32 @@ export function rackBlocked(x,z,r=.34){
  }
  return false;
 }
+
+// V7 room shares render/collision coordinates; entirely in the existing rear crosswalk.
+export const BATHROOM=Object.freeze({left:294,right:301.6,front:410.55,back:418.35,height:3.65,doorX:298,doorHalf:.73,markerX:298.68,markerZ:415.85});
+const Q=BATHROOM;
+const box=(name,x,z,hx,hz)=>Object.freeze({name,x,z,hx,hz});
+export const BATHROOM_WALLS=Object.freeze([
+ box('bathroom left wall',Q.left,(Q.front+Q.back)/2,.10,(Q.back-Q.front)/2),
+ box('bathroom right wall',Q.right,(Q.front+Q.back)/2,.10,(Q.back-Q.front)/2),
+ box('bathroom rear wall',(Q.left+Q.right)/2,Q.back,(Q.right-Q.left)/2,.10),
+ box('bathroom front west',(Q.left+Q.doorX-Q.doorHalf)/2,Q.front,(Q.doorX-Q.doorHalf-Q.left)/2,.10),
+ box('bathroom front east',(Q.right+Q.doorX+Q.doorHalf)/2,Q.front,(Q.right-Q.doorX-Q.doorHalf)/2,.10),
+ box('stall divider one',296.55,416.4,.075,1.85),
+ box('stall divider two',299.05,416.4,.075,1.85),
+ ...[295.3,297.8,300.3].flatMap((x,i)=>[
+  box('stall front left '+i,x-.87,414.55,.38,.075),
+  box('stall front right '+i,x+.87,414.55,.38,.075),
+  box('toilet '+i,x,417.49,.39,.48),
+  box('open stall door '+i,x-.47,415.03,.0375,.41)
+ ]),
+ box('sink counter',294.65,412.25,.37,.80)
+]);
+export function bathroomDoorBox(open){return open?box('bathroom door open',Q.doorX-Q.doorHalf,Q.front+Q.doorHalf,.075,Q.doorHalf):box('bathroom door closed',Q.doorX,Q.front,Q.doorHalf,.075);}
+export const nearBathroomDoor=(x,z)=>Math.hypot((x-Q.doorX)*1.6,z-Q.front)<2.15;
+export const nearBathroomMarker=(x,z)=>Math.hypot((x-Q.markerX)*1.6,z-Q.markerZ)<1.35&&x<299.05&&z>414.62;
+export function canToggleBathroomDoor(open,x,z,r=.34){const b=bathroomDoorBox(!open);return !(Math.abs(x-b.x)<b.hx+r&&Math.abs(z-b.z)<b.hz+r);}
+export const MAX_GRAFFITI_SEGMENTS=3500;
+export function cleanGraffiti(value){return Array.isArray(value)?value.slice(0,MAX_GRAFFITI_SEGMENTS).filter(p=>Array.isArray(p)&&p.length===4&&p.every(n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=1)).map(p=>p.map(n=>Math.round(n*10000)/10000)):[];}
+export function appendGraffiti(s,segment){if(!Array.isArray(s.graffiti)||s.graffiti.length>=MAX_GRAFFITI_SEGMENTS)return false;const p=cleanGraffiti([segment]);if(!p.length)return false;s.graffiti.push(p[0]);return true;}
+export const fastTravelUnlocked=s=>!!s?.levels?.fastTravel;

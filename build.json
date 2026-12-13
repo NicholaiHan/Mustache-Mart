@@ -1,17 +1,24 @@
 {
-  "version": "2026.12.13-visual.6",
-  "name": "Mustache Mart V6 — shift saves, lounge audio and clean HUD",
+  "version": "2026.12.13-visual.7",
+  "name": "Mustache Mart V7 — paid travel and robot bathroom",
   "build_date": "2026-12-13",
   "includes": [
+    "One-time $15 Fast Travel Pass from Mike unlocks all six stations; both E/R and destination callbacks check ownership",
+    "Continue game first when a live or archived shift exists, retaining all V6 save menus",
+    "Darker walls #9C9A94, side windows centered between structural columns, continuous aligned wall panels",
+    "Square 1.6m porcelain tile pattern with visible grout; service/payroll header centered over both counters and mounted to wall",
+    "Robot bathroom opposite receiving: black robot sign, hinged entry, three stalls with toilets, external sink, matching collision boxes",
+    "Mouse-operated marker on second stall, E or Escape exits, Delete clears, drawing appears on 3D divider and persists per save",
+    "Existing 144,000 stock positions, equipment coordinates and save version preserved"
+  ],
+  "previousChanges": [
     "Escape menu Save Game with new or existing browser-local file, explicit Yes/No overwrite, stale slot protection and Game Saved indicator",
     "Four independent persistent 0–100% volume controls for music, stock placement, robot movement and robot breakdown",
     "Original varied lounge music with changing harmony, syncopation, electric-piano tones, bass and soft brush percussion",
     "Stock placement and pallet unload sounds; distance-attenuated robot movement, stocking and breakdown effects",
     "Compact industrial resource HUD; removed permanent warehouse objective; single per-new-shift F-confirmed fading tutorial",
     "Home menu numbering removed; one of 15 portraits randomly changes on each title visit, with no floor caption",
-    "Retains V5 features, original save data format, recovery archives, 144,000 capacity and 75% movement speed boost"
-  ],
-  "previousChanges": [
+    "Retains V5 features, original save data format, recovery archives, 144,000 capacity and 75% movement speed boost",
     "Original quiet supermarket instrumental music, Web Audio activated when playing",
     "Automatic mouse-look restoration from dialogue or Fast Travel; unlocked mouse fallback if pointer lock is blocked by browser",
     "Robot detour search and ten-second stall recovery, FIFO waiting excluded, working green and broken red lamps",

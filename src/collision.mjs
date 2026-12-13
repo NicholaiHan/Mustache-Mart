@@ -1,7 +1,7 @@
 // Pure, deterministic first-person collision model (world units are metres).
 // Player radius is shared by player movement and automated collision regression tests.
 import {AISLES,BAYS,DOCK,aisleX,bayZ,WAREHOUSE_CRATE_SOURCES,WAREHOUSE_STORAGE_LAYOUT} from './rules.mjs';
-import {MEGA,REAR_SHIFT,LAST_BAY,rackBlocked,EXPRESS_STATIONS} from './mega-layout.mjs';
+import {MEGA,REAR_SHIFT,LAST_BAY,rackBlocked,EXPRESS_STATIONS,BATHROOM_WALLS,bathroomDoorBox} from './mega-layout.mjs';
 export const PLAYER_RADIUS=.34;
 // One shared layout contract for the payroll window, its physical solid,
 // the renderer, and the E interaction. Back faces deliberately intersect the
@@ -20,6 +20,7 @@ export const PAYROLL_LAYOUT=Object.freeze({
  interactionRadius:3.4
 });
 const boxes=[
+ ...BATHROOM_WALLS,
  // Front-of-store physical customer service and payroll counters.
  {name:'Mike service counter',x:1.5,z:-8.65,hx:2.37,hz:1.07},
  {name:'Mike concierge chassis',x:1.5,z:-10.48,hx:.53,hz:.51},
@@ -59,6 +60,7 @@ export function isBlocked(x,z,floor=0,radius=PLAYER_RADIUS){
 export function blockedEquipment(s,x,z,radius=PLAYER_RADIUS,options={}){
  if(!s)return false;
  const floor=s.floor;
+ if(overlaps(x,z,bathroomDoorBox(!!s.bathroomOpen),radius))return true;
  for(let a=0;a<AISLES;a++){
    const built=s.belts?.[floor]?.[a]||0;
    for(let segment=0;segment<built;segment++){

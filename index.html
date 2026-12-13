@@ -455,6 +455,7 @@ button:active:not(:disabled){transform:translateY(1px)}
 #audioSettings{display:grid;gap:10px;margin-bottom:20px}.audioRow{display:grid;grid-template-columns:minmax(110px,1fr) minmax(95px,1.5fr) 45px;align-items:center;gap:12px}.audioRow input{width:100%;accent-color:#51785e}.audioRow output{text-align:right;font-variant-numeric:tabular-nums}
 .confirmActions{display:flex;gap:12px;justify-content:flex-end}.confirmActions button{min-width:84px}#overwriteYes{background:#9c3f30;color:#fff}
 @media(max-width:600px){#stats .hudStat{padding:3px 8px}#stats .statReading>span{font-size:13px}}
+#graffiti .graffitiPanel{width:min(850px,93vw);max-height:94vh;overflow:auto;background:#eae7da;border:1px solid #596b63;color:#273b34;padding:20px;text-align:left}#graffitiCanvas{display:block;width:100%;height:auto;max-height:65vh;object-fit:contain;touch-action:none;cursor:crosshair;border:2px solid #64706a;background:#e7e3d5}#graffitiCanvas:focus{outline:2px solid #82988b;outline-offset:2px}.graffitiActions{display:flex;justify-content:space-between;gap:12px;margin-top:12px}#graffitiDelete{background:#a23f34;color:#fff}.titleNav #resumeShift:not([hidden]){background:#d5ad70;border-color:#d5ad70;color:#1b302c}.titleNav #resumeShift[hidden]+#play{background:#d5ad70;border-color:#d5ad70;color:#1b302c}
 </style>
 </head>
 <body>
@@ -498,12 +499,13 @@ button:active:not(:disabled){transform:translateY(1px)}
    <h1>MUSTACHE<br><span>MART</span></h1>
    <p class="titleTag">Your shift starts here.<br>One giant store. Build it one shelf at a time.</p>
    <nav class="titleNav" aria-label="Main menu">
+    <button id="resumeShift" type="button" hidden>Continue game</button>
     <button id="play" type="button">New play</button>
     <button id="savedGames" type="button">Saved Games</button>
     <button id="settings" type="button">Settings</button>
     <button id="leaveGame" type="button">Leave Game</button>
     <button id="pauseSave" type="button" hidden>Save Game</button>
-    <button id="resumeShift" type="button" hidden>Resume shift <span>↵</span></button>
+    
    </nav>
    <div id="devBanner">DEVELOPMENT MODE · $1,000,000 in testing credit available</div>
     <div id="devControls">
@@ -591,6 +593,7 @@ button:active:not(:disabled){transform:translateY(1px)}
   <div class="elevatorFooter"><span><span class="elevatorPulse"></span> READY · SAME FLOOR</span><button id="elevatorClose" type="button">Close panel</button></div>
  </div>
 </div>
+<div class="dialog" id="graffiti" role="dialog" aria-modal="true" aria-labelledby="graffitiTitle"><section class="panel graffitiPanel"><h2 id="graffitiTitle">Bathroom marker</h2><p>Draw on the second stall with your mouse. Press Delete to erase the drawing, or E to put the marker back.</p><canvas id="graffitiCanvas" width="1024" height="640" tabindex="0" aria-label="Draw on the bathroom stall"></canvas><div class="graffitiActions"><button id="graffitiDelete" type="button">Delete</button><button id="graffitiClose" type="button">Put marker back</button></div></section></div>
 <div class="dialog" id="end"><div class="panel">
  <h2>GRAND OPENING 🎉</h2><p>Every shelf is full. Surely the customers will come…</p>
  <div id="endingDay">Day 1 · Customers: 0</div>
