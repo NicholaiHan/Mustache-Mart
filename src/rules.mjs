@@ -817,7 +817,7 @@ export function separateStocker(s,r,dt){
 }
 function approach(s,r,x,z,dt,speed,canMove=null){
  let gx=x,gz=z;
- const crossing=Math.abs(r.x-x)>2.2;
+ const crossing=Math.abs(r.x-x)>2.2&&Math.round((r.x-8)/10)!==Math.round((x-8)/10);
  if(crossing&&r.z<REAR_CROSSWALK-.35){
   gx=r.x;gz=REAR_CROSSWALK;
  }else if(crossing){
@@ -1001,6 +1001,14 @@ export function botStep(s,r,dt,canMove=null){
    if(r.target<0){descend();return -1;}
  }
  const access=robotAccessFor(s,r.target);if(!access){descend();r.target=-1;return -1;}
+ // A placed ladder or conveyor may occupy the exact lower shelf target.
+ // Approach from a clear part of the same aisle rather than getting stuck.
+ if(!access.ladder&&!access.platform&&canMove&&!canMove(access.x,access.z,null,null)){
+  const {side}=decode(r.target),sg=side===0?-1:1;
+  const candidates=[[sg*1.15,0],[-sg*1.15,0],[sg*1.15,.95],[-sg*1.15,-.95],[0,.95],[0,-.95]];
+  const free=candidates.find(([dx,dz])=>canMove(access.x+dx,access.z+dz,null,null));
+  if(free){access.x+=free[0];access.z+=free[1];}
+ }
  const goalX=access.x,goalZ=access.z;
  const atAccess=Math.hypot(goalX-r.x,goalZ-r.z)<.31;
  if(!atAccess&&(r.liftY||0)>.05){descend();return -1;}
