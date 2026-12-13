@@ -10,16 +10,18 @@ import {createCheckout} from './checkout.js';
 import {restoreObjectProportions} from './visual-proportions.js';
 import {normalizeRobotSpawns} from './robot-traffic.mjs';
 import {renderElevatorDirectory} from './elevator-ui.js';
+import {createStoreMusic} from './store-music.js';
+import {DEFAULT_BINDINGS,BINDING_LABELS,BINDINGS_KEY,readBindings,bindKey,canonicalKey,listSlots,writeSlot} from './session-menu.mjs';
 import {MEGA,REAR_SHIFT,REAR_WALK,LAST_BAY,crabEligible,EXPRESS_STATIONS} from './mega-layout.mjs';
-import {ladderHeight,ladderTop,ROBOT_BODY_EXTENSION,canStockFromHeight} from './ladder.mjs';
+import {ladderHeight,ladderTop,stackedLadderTop,ROBOT_BODY_EXTENSION,canStockFromHeight} from './ladder.mjs';
 import {moveWithCollisions,isBlocked,blockedEquipment,PAYROLL_LAYOUT as PAY} from './collision.mjs';
 import {cartonTexture} from './textures.js';
 import {MIRROR_SAVE_KEY,bestStartupSave,stampSave,guardedSave} from './save-rescue.mjs';
 import {
  FLOORS,AISLES,BAYS,TIERS,SLOTS,CENTS,DOCK,WAREHOUSE_CRATE_SOURCES,nearestWarehouseCrate,CELLS_PER_FLOOR,TOTAL_ITEMS,SAVE_KEY,MAP_WIDTH_MULTIPLIER,MAP_WIDTH_CENTER,toWideX,fromWideX,
- aisleX,bayZ,floorLabel,centsText,UPGRADES,cellId,decode,loadState,serialize,
+ aisleX,bayZ,floorLabel,centsText,UPGRADES,cellId,decode,newState,loadState,serialize,
  capacity,walkSpeed,playerMoveMultiplier,tryPlayerJump,price,skillAvailable,purchase,autoPlaceRobot,moveRobotFromMike,chooseRobotSpawnAisle,refreshCoinOffers,coinFlipStake,markCoinOfferSeen,declineCoinFlip,acceptCoinFlip,COIN_FLIP_FIRST_STAKE,payOut,place,earnings,buildBelt,beltCost,incomplete,
- floorStocked,itemsPerFloor,remaining,canOpenStore,hireRobot,FREE_BELT_PITCH,FREE_BELT_VECTORS,snapFreeCoordinate,freeBeltAt,placeFreeBelt,turnFreeBelt,takeFreeBelt,sellFreeBelt,deployFreeClaw,freeBeltConnected,nextFreeBelt,isTransferBridge,toggleFreeBeltJunction,completedFloors,crabEnabled,crabTamed,moveTamedCrab,setDeveloperCrab,advanceCrab,performCrabSwing,CRAB_UNLOCK_FLOORS,CRAB_ATTACK_SECONDS,botStep,cartStep,drivePlatform,liftPlatform,platformsOnFloor,closestPlatform,selectPlatform,loadPallet,unloadPallet,drivePallet,palletCapacity,assignRobot,setRobotAisle,repairRobot,resetRobotRepair,repairRange,ROBOT_REPAIR_SECONDS,robotPlatformFor,robotAccessFor,sellRobot,deployLadder,sellLadder,sellBelt,sellClaw,advanceBelts,takeBelt,beltInput,clawReceivingSegment,beltPickupSegment,BELT_CAPACITY,BELT_MOVE_SECONDS,deployClaw,rotateBelt,nearestClawSource,takePile
+ floorStocked,itemsPerFloor,remaining,canOpenStore,hireRobot,FREE_BELT_PITCH,FREE_BELT_VECTORS,snapFreeCoordinate,freeBeltAt,placeFreeBelt,turnFreeBelt,takeFreeBelt,sellFreeBelt,deployFreeClaw,freeBeltConnected,nextFreeBelt,isTransferBridge,toggleFreeBeltJunction,completedFloors,crabEnabled,crabTamed,moveTamedCrab,setDeveloperCrab,advanceCrab,performCrabSwing,CRAB_UNLOCK_FLOORS,CRAB_ATTACK_SECONDS,botStep,cartStep,drivePlatform,liftPlatform,platformsOnFloor,closestPlatform,selectPlatform,loadPallet,unloadPallet,drivePallet,palletCapacity,palletSpeed,assignRobot,setRobotAisle,repairRobot,resetRobotRepair,repairRange,ROBOT_REPAIR_SECONDS,robotPlatformFor,robotAccessFor,sellRobot,deployLadder,stackLadder,sellLadder,sellBelt,sellClaw,advanceBelts,takeBelt,beltInput,clawReceivingSegment,beltPickupSegment,BELT_CAPACITY,BELT_MOVE_SECONDS,deployClaw,rotateBelt,nearestClawSource,takePile
 } from './rules.mjs';
 
 const $=id=>document.getElementById(id);
@@ -83,6 +85,12 @@ fetch('./build.json',{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject(ne
 }).catch(()=>{const chip=document.getElementById('buildChip');if(chip)chip.textContent='BUILD MANIFEST NOT FOUND';});
 const TEST_ENDING=location.hash==='#ending-test', PREVIEW_ENDING=location.hash==='#ending'||TEST_ENDING;
 const V={x:33,z:-3,y:0,vy:0,yaw:Math.PI,pitch:0,carry:0,walked:0,jumpCount:0};
+const music=createStoreMusic();let sessionStarted=false,bindings=readBindings(localStorage),captureBinding=null,devCursorFree=false,savedIconTimer=0;
+const freshShiftId=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
+const safeShiftId=raw=>{try{const id=JSON.parse(raw||'{}').shiftId;return typeof id==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(id)?id:null;}catch{return null;}};
+let shiftId=safeShiftId(ORIGINAL_SAVE_DATA)||freshShiftId();
+function restorePlayer(raw){Object.assign(V,{x:33,z:-3,y:0,vy:0,yaw:Math.PI,pitch:0,carry:0,walked:0,jumpCount:0});try{const p=JSON.parse(raw||'{}').player;if(!p)return;if(Number.isFinite(p.x)&&Number.isFinite(p.z)&&!isBlocked(p.x,p.z,s.floor)){V.x=p.x;V.z=p.z;}if(Number.isFinite(p.yaw))V.yaw=p.yaw;if(Number.isFinite(p.pitch))V.pitch=Math.max(-1.25,Math.min(1.25,p.pitch));V.carry=Math.max(0,Math.min(capacity(s),Math.floor(Number(p.carry)||0)));}catch{}}
+restorePlayer(ORIGINAL_SAVE_DATA);
 let running=false,modal='intro',mouseDown=false,held={},last=performance.now(),actionClock=0,shopCategory='tools';
 let doorInteractionHeld=false,ignoreMouseUntil=0,placementRobotId=null,placementSpot=null,robotGhost=null,climbingLadderId=null;
 let repairingRobotId=null,repairKeyConsumed=false;
@@ -107,7 +115,7 @@ let lastSaveArchiveAt=0;
 function save(){
  if(legacyBlockedRaw){const label=$('liveSaveStatus');if(label)label.textContent='LEGACY CONVERSION BLOCKED · original save is protected';return false;}
  try{
-  const fresh=stampSave(serialize(s));
+  const fresh=stampSave(JSON.stringify({...JSON.parse(serialize(s)),shiftId,player:{x:V.x,z:V.z,yaw:V.yaw,pitch:V.pitch,carry:V.carry}}));
   const result=guardedSave(localStorage,SAVE_KEY,MIRROR_SAVE_KEY,fresh,lastConfirmedRaw);
   if(!result.ok){
    if(saveWarning!==result.message)notify('SAVE WARNING · '+result.message);
@@ -127,9 +135,9 @@ function save(){
   return true;
  }catch(err){saveWarning='Browser storage unavailable';notify('Could not save: browser storage might be full or unavailable.');return false;}
 }
-setInterval(save,5000);
-addEventListener('beforeunload',save);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
+setInterval(()=>{if(sessionStarted)save();},5000);
+addEventListener('beforeunload',()=>{if(sessionStarted)save();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(sessionStarted)save();music.pause();}else if(sessionStarted)music.start();});
 function uiUpdate(){
  $('floorStat').textContent=floorLabel(s.floor)+' / 1 FLOOR';
  $('money').textContent=centsText(s.money);
@@ -169,7 +177,7 @@ const placeRay=new THREE.Raycaster(),groundForPlacement=new THREE.Plane(new THRE
 
 const {add,cube,roundedGeo,round,textLabel,clearWorld}=createRendering({getWorld:()=>world,scene,toon});
 const {makeMike,botAppearance,makeMegaCrab}=createCharacters({s,add,round,toon,textLabel,getWorld:()=>world});
-const {buildShell,buildService,buildShelves,updateDetail,refreshStock,drawProduct,getMike}=createEnvironment({
+const {buildShell,buildService,buildShelves,updateDetail,refreshStock,drawProduct,getMike,menuPortrait}=createEnvironment({
  s,scene,add,cube,round,roundedGeo,textLabel,toon,dummy,color,goods,pastel,
  FLOOR_W,FLOOR_D,CEILING_Y,RACK_HEIGHT,TIER_Y,makeMike
 });
@@ -459,7 +467,7 @@ function freeBeltPlacement(){
 }
 function installClaw(){
  if(!s.clawInventory.length){notify('Buy an Automated Item Claw from Mike first.');return;}
- const free=nearestFreeBelt(3.4);
+ const free=s.freeBelts.filter(b=>b.floor===s.floor&&!s.claws.some(c=>c.freeBeltId===b.id)&&Math.hypot(V.x-b.x,V.z-b.z)<4.4).sort((a,b)=>Math.hypot(V.x-a.x,V.z-a.z)-Math.hypot(V.x-b.x,V.z-b.z))[0]||nearestFreeBelt(4.4);
  if(free){const claw=deployFreeClaw(s,free.id);if(!claw){notify('A claw is already supplying this segment.');return;}
   buildWorld();save();notify('Claw linked to free conveyor #'+free.id+' · Supply from nearby dock or stock piles.');return;}
  const a=nearestAisle(),n=s.belts[s.floor][a],bay=n?BAYS-n:nearestBay();
@@ -548,14 +556,14 @@ function sellNearby(){
   const d=Math.hypot(V.x-claw.x,V.z-claw.z);
   if(d<dist){dist=d;best={type:'claw',id:claw.id};}
  }
- if(!best||best.type!=='ladder')for(const r of s.robots.filter(r=>r.placed&&r.floor===s.floor)){
+ if(!best||!['ladder','claw'].includes(best.type))for(const r of s.robots.filter(r=>r.placed&&r.floor===s.floor)){
   const d=Math.hypot(V.x-r.x,V.z-r.z);
   if(d<dist){dist=d;best={type:'robot',id:r.id};}
  }
- if(!best||best.type!=='ladder')for(const b of s.freeBelts.filter(b=>b.floor===s.floor)){
+ if(!best||!['ladder','claw'].includes(best.type))for(const b of s.freeBelts.filter(b=>b.floor===s.floor)){
   const d=Math.hypot(V.x-b.x,V.z-b.z);if(d<dist){dist=d;best={type:'freeBelt',id:b.id};}
  }
- if(!best||best.type!=='ladder')for(let a=0;a<AISLES;a++){
+ if(!best||!['ladder','claw'].includes(best.type))for(let a=0;a<AISLES;a++){
   const n=s.belts[s.floor][a];if(!n)continue;
   const z=bayZ(BAYS-n),d=Math.hypot(V.x-(aisleX(a)+1.4),V.z-z);
   if(d<dist){dist=d;best={type:'belt',a,seg:n-1};}
@@ -569,18 +577,11 @@ function sellNearby(){
  notify('Sold '+best.type+' for '+centsText(refund)+(wasWrecked?' (25% crab-damage scrap value; replacement slot now free).':' (50% of original cost).'));
 }
 function pointerRequest(){
- if(!renderer.domElement.requestPointerLock)return;
- try{
-  const result=renderer.domElement.requestPointerLock();
-  if(result?.catch)result.catch(()=>{
-   if(!modal&&!ending){
-    $('lookPrompt').hidden=false;
-    notify('Click once on the game to restore mouse look.');
-   }
-  });
- }catch(_){
-  if(!modal&&!ending)$('lookPrompt').hidden=false;
- }
+ if(modal||ending||devCursorFree||document.pointerLockElement===renderer.domElement||!renderer.domElement.requestPointerLock)return;
+ try{const result=renderer.domElement.requestPointerLock();if(result?.catch)result.catch(()=>{});}catch{}
+ // Browser may refuse pointer lock without a trusted gesture. Free mouse look
+ // remains enabled, and the next gameplay key retries capture automatically.
+ $('lookPrompt').hidden=true;
 }
 
 function upcomingCoinOffer(){
@@ -616,6 +617,7 @@ function closeCoinFlip(){
  activeCoinOffer=null;save();resume();
 }
 function updateSecretCoinOffer(){
+ if(!sessionStarted)return;
  const newly=refreshCoinOffers(s);
  if(newly.length)save();
  if(!modal&&running){
@@ -650,15 +652,16 @@ function rejectSecretCoin(){
 function show(id){
  for(const key of ['intro','shop','elevator','coinflip','end'])$(key).classList.toggle('open',key===id);
  modal=id;running=!id&&!ending;
- $('lookPrompt').hidden=!!id || document.pointerLockElement===renderer.domElement;
+ $('lookPrompt').hidden=true;
+ if(id==='intro'){$('resumeShift').hidden=!sessionStarted;$('savedPanel').hidden=true;$('settingsPanel').hidden=true;captureBinding=null;}
  if(id)document.exitPointerLock?.();
 }
 function resume(){
  // Close dialogue, clear the old held interaction keys and restore focus.
  // The shop Close button invokes this in the same trusted click activation,
  // so browsers can immediately grant pointer lock.
- show(null);held={};mouseDown=false;actionClock=0;doorInteractionHeld=false;
- ignoreMouseUntil=0;
+ sessionStarted=true;show(null);held={};mouseDown=false;actionClock=0;doorInteractionHeld=false;devCursorFree=false;
+ ignoreMouseUntil=performance.now()+80;music.start();
  renderer.domElement.tabIndex=0;
  renderer.domElement.focus({preventScroll:true});
  pointerRequest();
@@ -840,7 +843,7 @@ function renderShop(){
   const heading=document.createElement('div');heading.className='toolsHeading';
   const eyebrow=document.createElement('span');eyebrow.textContent='MUSTACHE MIKE / EQUIPMENT DEPOT';
   const title=document.createElement('h3');title.textContent='Build your own retail machine.';
-  const caption=document.createElement('small');caption.textContent='Upgrade, deploy, and automate your way through fifteen floors.';
+  const caption=document.createElement('small');caption.textContent='Upgrade, deploy, and automate the superstore.';
   heading.append(eyebrow,title,caption);list.append(heading);
  }
  for(const u of UPGRADES.filter(u=>(u.category||'tools')===shopCategory)){
@@ -902,17 +905,23 @@ function renderShop(){
  }
 }
 function openElevator(){
- const station=nearbyExpress();if(!station){notify('Use one of the six marked express stations along the front and rear crosswalks.');return;}
- if(s.cart.mounted||s.pallet.driving||crabRiding||climbingLadderId!==null){notify('Dismount before using express transport.');return;}
+ const station=nearbyExpress();if(!station){notify('Use one of the six marked Fast Travel stations along the front and rear crosswalks.');return;}
+ if(s.cart.mounted||s.pallet.driving||crabRiding||climbingLadderId!==null){notify('Dismount before using Fast Travel.');return;}
  show('elevator');
  renderElevatorDirectory({panel:$('elevator'),state:s,currentStation:station,totalItems:TOTAL_ITEMS,onChoose:destination=>{
-   if(isBlocked(destination.x,destination.arrivalZ,s.floor)||blockedEquipment(s,destination.x,destination.arrivalZ)){notify('Arrival point is obstructed. Choose another station.');return;}
+   if(isBlocked(destination.x,destination.arrivalZ,s.floor)||blockedEquipment(s,destination.x,destination.arrivalZ,.34,{ignoreRobots:true})){notify('Arrival point is obstructed. Choose another station.');return;}
    V.x=destination.x;V.z=destination.arrivalZ;V.y=V.vy=0;V.yaw=destination.angle===0?Math.PI:0;
    // Same-level travel preserves all carried inventory.
-   save();notify('Express transport arrived at '+destination.label);resume();
+   save();notify('Fast Travel · '+destination.label);resume();
  }});
 }
 function placeLadder(){
+ const existing=s.ladders.find(l=>l.id===climbingLadderId)||nearestLadder(1.1);
+ if(existing&&V.y>=ladderTop(s.levels.ladderPlus)-.45){
+  if(existing.stack){notify('Maximum stack: two ladders.');return;}
+  if(!stackLadder(s,existing.id)){notify('Buy another ladder from Mike first.');return;}
+  climbingLadderId=existing.id;buildWorld();save();notify('Two ladders connected · Climb higher with W. X sells both.');return;
+ }
  if(!s.ladderInventory.length){notify('Buy a portable ladder from Mike first.');return;}
  if(V.z<11||V.z>REAR_WALK||Math.abs(V.x-aisleX(nearestAisle()))>2.5){notify('Stand in a supermarket aisle to install a ladder.');return;}
  const l=deployLadder(s,s.floor,nearestAisle(),nearestBay());
@@ -981,7 +990,7 @@ function updatePrompt(){
  else if(nearby(DOCK.x,DOCK.z,5.0))msg='RECEIVING · E COLLECT · B BUILD · Z ROTATE FREE BELT DIRECTION · K CONNECT CLAW';
  else if(nearby(1.5,-7,4.0))msg='E · Speak with Mustache Mike · E or Close returns to mouse look';
  else if(nearby(PAY.x,PAY.customerZ,PAY.interactionRadius))msg='E · Collect '+centsText(s.pending)+' at the WALL-MOUNTED payroll window';
- else if(nearbyExpress())msg='E or R · Express aisle transport';
+ else if(nearbyExpress())msg='E or R · Fast Travel';
  else if(V.z>=11){
    const id=cellToStock();
    if(id>=0)msg='Hold E · Stock '+['LOW (1¢)','SECOND (1¢)','LADDER (2¢)','EXTENDED LADDER (3¢)'][id%TIERS]+(canReach(id%TIERS)?'':' · NEEDS A HIGHER ACCESS UPGRADE')+' · B builds conveyor';
@@ -1043,7 +1052,7 @@ function syncRobots(){
    const crate=obj.getObjectByName('crate');if(crate)crate.visible=r.carry>0;
    for(const side of [-1,1]){const arm=obj.getObjectByName('stockerArm'+side);if(arm){const reach=r.carry>0?-.65:r.phase==='shelf'?-.4:-.08;arm.rotation.x+=(reach-arm.rotation.x)*.13;arm.rotation.z=side*.10;}}
    const beacon=obj.getObjectByName('repairBeacon');
-   if(beacon)beacon.visible=!!r.broken;
+   if(beacon){beacon.visible=true;beacon.material.color.set(r.broken?'#f04a3d':'#56e583');beacon.position.y=2.07+height;}
    if(r.broken)obj.rotation.y=Math.sin(performance.now()/600)*.06;
   }else if(robotModels.has(r.id)){const obj=robotModels.get(r.id);obj.visible=false;robotModels.delete(r.id);}
  }
@@ -1105,7 +1114,7 @@ function animate(now){
    moveTamedCrab(s,s.floor,forward,side,dt,V.yaw);
    const p=s.crab.patrol[s.floor];V.x=p.x;V.z=p.z;V.y=2.35;V.vy=0;
   }else if(s.pallet.driving){
-   const moved=drivePallet(s,forward,side,dt,(x,z)=>!isBlocked(x,z,s.floor));
+   const moved=drivePallet(s,forward,side,dt,(x,z)=>!isBlocked(x,z,s.floor,.45)&&!blockedEquipment(s,x,z,.45,{ignoreRobots:true}),V.yaw);
    V.x=s.pallet.x;V.z=s.pallet.z;V.y=0;V.vy=0;
   }else if(s.cart.mounted){
    drivePlatform(s,forward,side,dt,(x,z)=>!isBlocked(x,z,s.floor,.87)&&!blockedEquipment(s,x,z,.87));
@@ -1115,7 +1124,7 @@ function animate(now){
    const l=s.ladders.find(l=>l.id===climbingLadderId&&l.floor===s.floor);
    if(!l){climbingLadderId=null;V.y=0;}
    else{
-    V.x=l.x;V.z=l.z;V.vy=0;V.y=ladderHeight(V.y,forward,elapsed,s.levels.ladderPlus);
+    V.x=l.x;V.z=l.z;V.vy=0;V.y=ladderHeight(V.y,forward,elapsed,s.levels.ladderPlus,!!l.stack);
    }
   }else if(forward||side){
    const speed=walkSpeed(s)*playerMoveMultiplier(s,!!held.ShiftLeft,V.y>0)*dt/Math.hypot(forward,side);
@@ -1134,7 +1143,7 @@ function animate(now){
   camera.position.set(toWideX(V.x),1.65+V.y,V.z);camera.rotation.set(V.pitch,V.yaw,0);
   hand.visible=V.carry>0;hand.scale.setScalar(.45+Math.min(1,V.carry/capacity(s))*.55);
  }
- if(!ending){
+ if(!ending&&sessionStarted){
   tickCrabRaids(elapsed,now);
   advanceBelts(s,Math.min(elapsed,2),enqueueBeltVisualTransfer);
   for(const r of s.robots){
@@ -1226,65 +1235,70 @@ function animate(now){
  renderer.render(scene,camera);
 }
 window.addEventListener('keydown',e=>{
- if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
- held[e.code]=true;
+ if((e.metaKey||e.ctrlKey)&&e.code==='KeyS'){e.preventDefault();if(sessionStarted&&!e.repeat)manualSave();return;}
+ if(captureBinding&&!$('settingsPanel').hidden){e.preventDefault();if(e.code==='Escape'){captureBinding=null;renderBindings();return;}const next=bindKey(bindings,captureBinding,e.code);if(next){bindings=next;try{localStorage.setItem(BINDINGS_KEY,JSON.stringify(bindings));}catch{}captureBinding=null;renderBindings();}return;}
+ const code=canonicalKey(bindings,e.code);
+ if(!modal&&running&&code!=='Escape'&&code!=='Tab'&&!devCursorFree&&document.pointerLockElement!==renderer.domElement&&!e.repeat)pointerRequest();
+ if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(code))e.preventDefault();
+ held[code]=true;
  if(e.repeat)return;
- if(e.code==='Escape'){
+ if(code==='Escape'){
   e.preventDefault();held={};mouseDown=false;actionClock=0;cancelRepairHold();
   if(cancelPlacement())return;
   if(modal==='coinflip'){notify('SECRET COIN OFFER · Choose YES or NO. You cannot postpone this decision.');}
-  else if(modal==='shop'||modal==='elevator'||modal==='intro')resume();
-  else if(!ending){show('intro');$('play').textContent='Resume shift';}
+  else if(modal==='shop'||modal==='elevator')resume();
+  else if(modal==='intro'){if(!$('savedPanel').hidden||!$('settingsPanel').hidden){$('savedPanel').hidden=true;$('settingsPanel').hidden=true;captureBinding=null;}else if(sessionStarted)resume();}
+  else if(!ending){show('intro');}
   return;
  }
- if(modal==='shop'&&e.code==='KeyE'){
+ if((modal==='shop'||modal==='elevator')&&code==='KeyE'){
   // E also closes Mike's menu, requesting mouse lock directly from this key.
   e.preventDefault();resume();return;
  }
  if(modal||ending)return;
  // Developer cursor toggle: release mouse look with Tab to click debug HUD
  // buttons, then click on the canvas to resume normal first-person look.
- if(DEV_MODE&&e.code==='Tab'){
+ if(DEV_MODE&&code==='Tab'){
   e.preventDefault();
-  if(document.pointerLockElement===renderer.domElement)document.exitPointerLock?.();
-  else pointerRequest();
+  if(document.pointerLockElement===renderer.domElement){devCursorFree=true;document.exitPointerLock?.();}
+  else{devCursorFree=false;pointerRequest();}
   return;
  }
  // Dev-only shortcuts work even with pointer lock: Shift+J / Shift+K / Shift+N.
- if(DEV_MODE&&e.shiftKey&&['KeyJ','KeyK','KeyN'].includes(e.code)){
-  e.preventDefault();changeDevCrab(e.code==='KeyJ'?'on':e.code==='KeyK'?'off':'auto');return;
+ if(DEV_MODE&&e.shiftKey&&['KeyJ','KeyK','KeyN'].includes(code)){
+  e.preventDefault();changeDevCrab(code==='KeyJ'?'on':code==='KeyK'?'off':'auto');return;
  }
- if(e.code==='KeyG'){e.preventDefault();if(!e.repeat)toggleCrabRide();return;}
+ if(code==='KeyG'){e.preventDefault();if(!e.repeat)toggleCrabRide();return;}
  if(crabRiding)return; // Equipment and stocking keys disabled on crab.
  // Space keydown is edge-triggered; a second press activates Double Jump.
- if(e.code==='Space'){
+ if(code==='Space'){
   if(!s.pallet.driving&&!s.cart.mounted&&climbingLadderId===null&&tryPlayerJump(s,V)&&V.jumpCount===2)
    notify('DOUBLE JUMP · Airborne jump activated!');
   return;
  }
  // Mustache Mike is interacted with using E, not a click or Q shortcut.
- if(e.code==='KeyR'&&!s.pallet.driving&&!s.cart.mounted)openElevator();
- if(e.code==='KeyL')placeLadder();
- if(e.code==='KeyC')toggleClimb();
- if(climbingLadderId!==null&&(e.code==='KeyW'||e.code==='KeyS')){
-  V.y=ladderHeight(V.y,e.code==='KeyW'?1:-1,.56/3.1,s.levels.ladderPlus);
+ if(code==='KeyR'&&!s.pallet.driving&&!s.cart.mounted)openElevator();
+ if(code==='KeyL')placeLadder();
+ if(code==='KeyC')toggleClimb();
+ if(climbingLadderId!==null&&(code==='KeyW'||code==='KeyS')){
+  V.y=ladderHeight(V.y,code==='KeyW'?1:-1,.56/3.1,s.levels.ladderPlus,!!s.ladders.find(l=>l.id===climbingLadderId)?.stack);
  }
- if(e.code==='KeyX')sellNearby();
- if(e.code==='BracketLeft'&&nearby(DOCK.x,DOCK.z,5.0)){selectedBeltAisle=(selectedBeltAisle+AISLES-1)%AISLES;notify('Receiving claw: target AISLE '+(selectedBeltAisle+1));}
- if(e.code==='BracketRight'&&nearby(DOCK.x,DOCK.z,5.0)){selectedBeltAisle=(selectedBeltAisle+1)%AISLES;notify('Receiving claw: target AISLE '+(selectedBeltAisle+1));}
- if(e.code==='KeyB')buildNextBelt();
- if(e.code==='KeyF')toggleVehicle();
- if(e.code==='KeyU')handlePalletCargo();
- if(e.code==='KeyK')installClaw();
- if(e.code==='KeyZ')turnBelt();
- if(e.code==='KeyJ'&&!e.shiftKey)toggleJunction();
- if(e.code==='KeyE'&&!s.pallet.driving&&!s.cart.mounted){
+ if(code==='KeyX')sellNearby();
+ if(code==='BracketLeft'&&nearby(DOCK.x,DOCK.z,5.0)){selectedBeltAisle=(selectedBeltAisle+AISLES-1)%AISLES;notify('Receiving claw: target AISLE '+(selectedBeltAisle+1));}
+ if(code==='BracketRight'&&nearby(DOCK.x,DOCK.z,5.0)){selectedBeltAisle=(selectedBeltAisle+1)%AISLES;notify('Receiving claw: target AISLE '+(selectedBeltAisle+1));}
+ if(code==='KeyB')buildNextBelt();
+ if(code==='KeyF')toggleVehicle();
+ if(code==='KeyU')handlePalletCargo();
+ if(code==='KeyK')installClaw();
+ if(code==='KeyZ')turnBelt();
+ if(code==='KeyJ'&&!e.shiftKey)toggleJunction();
+ if(code==='KeyE'&&!s.pallet.driving&&!s.cart.mounted){
   e.preventDefault();actionClock=0;
   if(nearestBrokenRobot())return; // Hold to repair; keydown is not an instant repair.
   act('keyboard');
  }
 });
-window.addEventListener('keyup',e=>{held[e.code]=false;if(e.code==='KeyE'){doorInteractionHeld=false;cancelRepairHold();}});
+window.addEventListener('keyup',e=>{const code=canonicalKey(bindings,e.code);held[code]=false;if(code==='KeyE'){doorInteractionHeld=false;cancelRepairHold();}});
 window.addEventListener('blur',()=>{held={};mouseDown=false;doorInteractionHeld=false;actionClock=0;cancelRepairHold();});
 window.addEventListener('mousemove',e=>{
  if(!running||modal)return;
@@ -1301,7 +1315,7 @@ window.addEventListener('mousemove',e=>{
   }
   return;
  }
- if(document.pointerLockElement===renderer.domElement||e.buttons===1){
+ if(!devCursorFree){
   // Ignore a browser's synthetic pointer recenter jump and bound subsequent deltas.
   if(performance.now()<ignoreMouseUntil)return;
   const dx=Math.max(-90,Math.min(90,e.movementX));
@@ -1315,7 +1329,7 @@ renderer.domElement.addEventListener('mousedown',()=>{
  if(placementRobotId!==null){completeRobotPlacement();return;}
  // Clicking Mike must NOT open the dialogue or consume a stocking action.
  if(nearby(1.5,-7,4.0)){if(document.pointerLockElement!==renderer.domElement)pointerRequest();return;}
- if(document.pointerLockElement!==renderer.domElement){pointerRequest();return;}
+ if(document.pointerLockElement!==renderer.domElement)pointerRequest();
  mouseDown=true;actionClock=0;act('mouse');
 });
 window.addEventListener('mouseup',()=>{mouseDown=false;doorInteractionHeld=false;});
@@ -1325,14 +1339,9 @@ document.addEventListener('pointerlockchange',()=>{
   $('lookPrompt').hidden=true;
   return;
  }
- if(!ending&&!modal&&document.pointerLockElement!==renderer.domElement){
-  $('lookPrompt').hidden=false;
-  // Browser security can suppress an immediate relock after Escape.
-  // The next click on the canvas is a genuine user gesture and restores it.
-  notify('Click the game once to restore mouse look.');
- }
+ $('lookPrompt').hidden=true;
 });
-renderer.domElement.addEventListener('click',()=>{if(running)pointerRequest();});
+renderer.domElement.addEventListener('click',()=>{if(running){devCursorFree=false;pointerRequest();}});
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 // A #dev URL is easy to forget; offer a visible, one-click way to enable
 // testing funds without changing the user's purchased skills or shelf progress.
