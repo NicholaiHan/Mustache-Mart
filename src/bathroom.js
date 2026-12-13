@@ -18,7 +18,7 @@ export function createBathroom({state}){
   const cylinder=(name,top,bottom,h,x,y,z,material,p=room)=>mesh(name,new THREE.CylinderGeometry(top,bottom,h,24),material,x,y,z,p);
   const oval=(name,x,y,z,sx,sy,sz,material)=>{const m=mesh(name,new THREE.SphereGeometry(1,24,16),material,x,y,z);m.scale.set(sx,sy,sz);return m;};
   for(const b of BATHROOM_WALLS){
-   if(b.name.startsWith('toilet')||b.name==='sink counter')continue;
+   if(b.name.startsWith('toilet')||b.name.startsWith('open stall door')||b.name==='sink counter')continue;
    const stall=b.name.startsWith('stall'),height=stall?2.18:B.height;
    box(b.name,b.hx*2,height,b.hz*2,b.x,height/2,b.z,stall?partition:wall);
    if(stall)box('stall edging',b.hx*2+.035,.055,b.hz*2+.035,b.x,height+.025,b.z,steel);
