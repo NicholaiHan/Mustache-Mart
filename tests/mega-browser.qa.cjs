@@ -65,5 +65,16 @@ const {createServer}=require('../server.cjs');
   assert(uri.startsWith('data:image/png;base64,'),'valid canvas capture');
   fs.writeFileSync('mega-floor-preview.png',Buffer.from(uri.split(',')[1],'base64'));
   console.log('PASS canvas preview capture');
+  fs.mkdirSync('visual-v3-previews',{recursive:true});
+  const capture=async(name,view)=>{const image=await page.evaluate(v=>window.__martTest.capturePreview(v),view);assert(image.startsWith('data:image/png;base64,'),'valid '+name+' preview');fs.writeFileSync('visual-v3-previews/'+name+'.png',Buffer.from(image.split(',')[1],'base64'));};
+  for(let a=0;a<5;a++)await capture(['soup','water','wine','cereal','soda'][a],{x:8+10*a-2,z:13+2.65*(1+3*a)-2.475,yaw:Math.PI/2,pitch:-.32});
+  await capture('organized-receiving',{x:-1.8,z:408.2,yaw:Math.PI,pitch:.12});
+  await capture('side-wall-details',{x:0,z:35,yaw:Math.PI/2,pitch:.15});
+  const crab=await page.evaluate(()=>{const t=window.__martTest;t.crabTest.spawn();return {details:t.crabDetailStats(),patrol:t.crabRideStatus().patrol};});
+  assert(crab.details,'crab model present');
+  await capture('realistic-crab',{x:crab.patrol.x,z:Math.max(-7,crab.patrol.z-10),yaw:Math.PI,pitch:.10});
+  await page.evaluate(()=>window.__martTest.crabTest.auto());
+  assert.deepEqual(errors,[]);
+  console.log('PASS V3 component captures');
  }finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(e=>{console.error(e);process.exitCode=1;});
