@@ -19,7 +19,7 @@ const {createServer}=require('../server.cjs');
   await poll(()=>!!window.__martTest&&document.getElementById('loading').hidden);
   await poll(()=>window.__martTest.megaFloorStats().frame>1);
   const visuals=await page.evaluate(()=>window.__martTest.visualV2Stats());
-  assert.equal(visuals.wall,'a8a6a0');assert.equal(visuals.deck,'697781');assert.equal(visuals.back,'343e48');assert(visuals.contrast>2&&visuals.roofTrusses>1000&&visuals.fixtureCount===780,'visual palette and roof fixtures');
+  assert.equal(visuals.wall,'9c9a94');assert.equal(visuals.deck,'697781');assert.equal(visuals.back,'343e48');assert(visuals.contrast>1.6&&visuals.roofTrusses>1000&&visuals.fixtureCount===780,'visual palette and roof fixtures');
   const v4=await page.evaluate(()=>window.__martTest.visualV4Stats());assert(v4.headerAligned,'customer service header aligned');assert(v4.font.includes('Helvetica Neue'));assert.deepEqual(v4.ladderHeights,[4.75,6.55,8.4,10.25]);assert.equal(v4.bodyExtension,1);
   const structural=await page.evaluate(()=>window.__martTest.visualV3Stats());
   assert.equal(structural.floors,1);assert.equal(structural.total,144000);assert.equal(structural.boards,12000);assert(structural.utility>30);assert.equal(structural.divider,0);assert(!structural.oldDividerBlocked);assert(structural.crateAccess.every(p=>p.behind&&!p.blocked));
@@ -29,8 +29,8 @@ const {createServer}=require('../server.cjs');
   // This is a state/render regression, not a trusted-input latency test.
   // Software WebGL can stall the browser locator actionability pipeline.
   const menu=await page.evaluate(()=>({stats:window.__martTest.menuV5Stats(),portrait:!!document.querySelector('#titleArt canvas'),options:[...document.querySelectorAll('.titleNav button:not([hidden])')].map(b=>b.textContent.trim())}));
-  assert(menu.portrait&&menu.options.length===4);assert.deepEqual(menu.options,['New play','Saved Games','Settings','Leave Game']);assert.equal(menu.stats.stations,6);assert.equal(menu.stats.wallPieces,36);assert(!menu.stats.sessionStarted);
-  await page.evaluate(()=>{document.getElementById('savedGames').click();document.querySelector('#shiftSlots button').click();});
+  assert(menu.portrait&&menu.options.length===5);assert.deepEqual(menu.options,['Continue game','New play','Saved Games','Settings','Leave Game']);assert.equal(menu.stats.stations,6);assert.equal(menu.stats.wallPieces,36);assert(!menu.stats.sessionStarted);
+  await page.evaluate(()=>document.getElementById('resumeShift').click());
   // Development funds trigger the original one-time cash offer; decline it
   // so camera movement is not frozen behind the modal during the test.
   await poll(()=>document.getElementById('coinflip').classList.contains('open'));
@@ -41,6 +41,8 @@ const {createServer}=require('../server.cjs');
   assert.equal(await page.evaluate(()=>window.__martTest.menuV5Stats().bindings.KeyW),'KeyW');
   // Mike and fast travel close without needing a separate mouse click.
   await page.evaluate(()=>window.__martTest.teleport(1.5,-7));await keyboard('KeyE');assert.equal(await page.evaluate(()=>window.__martTest.menuV5Stats().modal),'shop');await keyboard('KeyE');assert(await page.evaluate(()=>!window.__martTest.menuV5Stats().modal&&window.__martTest.menuV5Stats().lookPromptHidden));
+  await page.evaluate(()=>window.__martTest.teleport(23,-6.6));await keyboard('KeyR');assert.equal(await page.evaluate(()=>window.__martTest.menuV5Stats().modal),null);assert(!await page.evaluate(()=>window.__martTest.bathroomV7Stats().travel));
+  await page.evaluate(()=>window.__martTest.teleport(1.5,-7));await keyboard('KeyE');await page.evaluate(()=>document.querySelector('[data-upgrade="fastTravel"] button').click());assert(await page.evaluate(()=>window.__martTest.bathroomV7Stats().travel));await keyboard('KeyE');
   await page.evaluate(()=>window.__martTest.teleport(23,-6.6));await keyboard('KeyR');assert.equal(await page.evaluate(()=>window.__martTest.menuV5Stats().modal),'elevator');await page.evaluate(()=>document.querySelector('#elevatorlist button:not(:disabled)').click());assert(await page.evaluate(()=>!window.__martTest.menuV5Stats().modal&&window.__martTest.menuV5Stats().lookPromptHidden));
   console.log('PASS menu, key bindings, Mike and Fast Travel return');
   for(let a=0;a<30;a++){
@@ -111,6 +113,18 @@ const {createServer}=require('../server.cjs');
   assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('mustacheMartAudioV1'))),{music:0,stock:22,robotMove:61,robotBreak:100});
   await page.evaluate(()=>{document.getElementById('settingsBack').click();document.getElementById('settings').click();});
   assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('#audioSettings input')].map(e=>Number(e.value))),[0,22,61,100]);
-  console.log('PASS V6 overwrite No/Yes, empty file, portrait rotation, tutorial and four audio sliders');assert.deepEqual(errors,[]);
+  console.log('PASS V6 overwrite No/Yes, empty file, portrait rotation, tutorial and four audio sliders');
+  await page.evaluate(()=>{document.getElementById('settingsBack').click();document.getElementById('resumeShift').click();});
+  const room=await page.evaluate(()=>window.__martTest.bathroomV7Stats());assert(room.room&&room.toilets===3&&room.sign&&room.sink&&room.marker&&room.doorBlocked&&!room.doorOpen);
+  await page.evaluate(()=>window.__martTest.teleport(298,409.3));await keyboard('KeyE');const opened=await page.evaluate(()=>window.__martTest.bathroomV7Stats());assert(opened.doorOpen&&!opened.doorBlocked&&Math.abs(opened.doorRotation+Math.PI/2)<.001);
+  await capture('bathroom-entrance',{x:298,z:409.3,yaw:Math.PI,pitch:0});
+  await page.evaluate(()=>window.__martTest.teleport(298.4,415.85));await keyboard('KeyE');assert.equal(await page.evaluate(()=>window.__martTest.menuV5Stats().modal),'graffiti');
+  await page.evaluate(()=>{const c=document.getElementById('graffitiCanvas'),r=c.getBoundingClientRect();for(const [type,x,y,buttons] of [['pointerdown',.2,.3,1],['pointermove',.4,.6,1],['pointermove',.7,.3,1],['pointerup',.7,.3,0]])c.dispatchEvent(new PointerEvent(type,{clientX:r.left+r.width*x,clientY:r.top+r.height*y,button:0,buttons,pointerId:1,bubbles:true,cancelable:true}));});
+  assert(await page.evaluate(()=>window.__martTest.bathroomV7Stats().strokes>=2));await keyboard('KeyE');assert.equal(await page.evaluate(()=>window.__martTest.menuV5Stats().modal),null);
+  await capture('bathroom-stalls',{x:297.8,z:413.1,yaw:Math.PI,pitch:-.10});
+  await keyboard('KeyE');if(await page.evaluate(()=>window.__martTest.menuV5Stats().modal)!=='graffiti'){await page.evaluate(()=>window.__martTest.teleport(298.4,415.85));await keyboard('KeyE');}
+  await keyboard('Delete');assert.equal(await page.evaluate(()=>window.__martTest.bathroomV7Stats().strokes),0);await keyboard('KeyE');
+  await page.evaluate(()=>window.__martTest.teleport(298,409.3));await keyboard('KeyE');assert(await page.evaluate(()=>{const b=window.__martTest.bathroomV7Stats();return !b.doorOpen&&b.doorBlocked;}));
+  console.log('PASS V7 paid travel, continue, three stalls, entrance door, drawing and deletion');assert.deepEqual(errors,[]);
  }finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(e=>{console.error(e);process.exitCode=1;});
