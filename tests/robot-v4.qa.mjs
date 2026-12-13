@@ -51,3 +51,13 @@ for(let a=0;a<30;a++){
  assert.deepEqual(arrivals,robots.map(b=>b.id),'all six workers receive supply in ticket order');
  console.log('PASS V4 robot access and FIFO scenario '+(a+1)+'/30');
 }
+
+// Actual spawn-to-pickup-to-stock travel with the same solid collision callback as the game.
+for(const aisles of [[0,0,0,0,0,0,0,0],[0,1,2,3,4,5,6,7],[27,28,29]]){
+ const s=R.newState();s.levels.robotReliability=4;s.levels.robotSpeed=4;
+ for(const a of aisles){const bot=R.hireRobot(s,250,false);assert(R.moveRobotFromMike(s,bot.id,0,a));}
+ const ids=new Set(),picked=new Set();const canMove=(x,z,platformId,ladderId)=>!isBlocked(x,z,0,.34)&&!blockedEquipment(s,x,z,.34,{ignoreRobots:true,boardPlatformId:platformId,boardLadderId:ladderId});
+ for(let i=0;i<5000&&ids.size<s.robots.length;i++)for(const bot of s.robots){const id=R.botStep(s,bot,.1,canMove);if(bot.carry>0)picked.add(bot.id);if(id>=0)ids.add(bot.id);}
+ assert.equal(picked.size,aisles.length);assert.equal(ids.size,aisles.length);
+ console.log('PASS spawned robot route group '+aisles.join(','));
+}
