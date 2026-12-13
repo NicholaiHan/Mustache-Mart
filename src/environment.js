@@ -813,8 +813,8 @@ function drawProduct(id,slot){
  // Each product uses uniform scaling; no stretched cans or oval bottles.
  const row=shelfRow(bay),x=aisleX(aisle)+sg*(3.4+(row-1)*.82/MAP_WIDTH_MULTIPLIER),z=bayZ(shelfModuleBay(bay))+(slot-1.5)*1.75+(row-1)*.55;
  dummy.position.set(x,TIER_Y[tier]-.015,z);
- const brandAngle=aisle%5===3?0:Math.PI*2*(210/512);
- dummy.rotation.set(0,(side===0?Math.PI/2:-Math.PI/2)-brandAngle,0);dummy.scale.setScalar([2.02,2.35,2.05,2.1,2.65][aisle%5]);dummy.updateMatrix();
+ // Both shelf sides face their aisle; wrapped product art is centered on +Z.
+ dummy.rotation.set(0,(side===0?Math.PI/2:-Math.PI/2),0);dummy.scale.setScalar([2.02,2.35,2.05,2.1,2.65][aisle%5]);dummy.updateMatrix();
  const e=dummy.matrix.elements;for(const i of [0,4,8])e[i]/=MAP_WIDTH_MULTIPLIER;
  m.setMatrixAt(idx,dummy.matrix);m.count++;
  m.setColorAt(idx,color.set(['#ffffff','#e9eeea','#e0e7e2'][slot%3]));
