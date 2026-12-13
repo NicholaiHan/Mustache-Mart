@@ -25,7 +25,11 @@ for(let a=0;a<30;a++){
  s.ladders=[];assert(!R.robotCanReach(s,r,ids[3]));
  s.platforms=[{id:9,floor:0,aisle:a,x,z,liftHeight:3.5,mounted:false}];
  assert(R.robotCanReach(s,r,ids[2]));assert(!R.robotCanReach(s,r,ids[3]));s.platforms[0].liftHeight=9.5;
- assert(R.robotCanReach(s,r,ids[3]));s.platforms[0].mounted=true;assert(!R.robotCanReach(s,r,ids[3]));
+ assert(R.robotCanReach(s,r,ids[3]));
+ Object.assign(r,{x,z,phase:'shelf',carry:8,target:ids[3],liftY:0,bodyLift:0,acc:0});
+ for(let i=0;i<100&&s.fill[ids[3]]<2;i++){R.botStep(s,r,.1);assert(r.bodyLift<=ROBOT_BODY_EXTENSION);}
+ assert.equal(s.fill[ids[3]],2,'raised platform can stock top shelf');
+ s.platforms[0].mounted=true;assert(!R.robotCanReach(s,r,ids[3]));
  const old=JSON.parse(R.serialize(s));delete old.robotAccessRevision;old.levels.ladderPlus=1;
  assert.equal(R.loadState(JSON.stringify(old)).levels.ladderPlus,3);
  const modern=JSON.parse(R.serialize(s));modern.levels.ladderPlus=1;assert.equal(R.loadState(JSON.stringify(modern)).levels.ladderPlus,1);
