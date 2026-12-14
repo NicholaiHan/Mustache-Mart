@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {equipmentMaterial,industrialWheel} from './equipment.js';
 import {createNaturalCrab} from './natural-crab.js';
+import {makeBlenderStocker} from './mm-stocker.js';
 // Customer-service robot (Mike) and autonomous worker machines.
 export function createCharacters({s,add,round,toon,textLabel,getWorld}){
 function makeMike(x,z){
@@ -149,78 +150,7 @@ function wreckedBotAppearance(robot){
 
 function botAppearance(r){
  if(r.wrecked)return wreckedBotAppearance(r);
- const b=new THREE.Group();getWorld().add(b);
- const shell=new THREE.MeshPhysicalMaterial({color:'#e6e5df',metalness:.07,roughness:.27,clearcoat:.38,clearcoatRoughness:.30});
- const trim=equipmentMaterial('#828c8e',.28,.36);
- const black=equipmentMaterial('#292e31',.04,.38);
- const orange=equipmentMaterial('#cf8b46',.15,.43);
- const frame=round(.95,.36,.98,black,b);frame.position.y=.43;
- const frameLip=round(.91,.08,.94,trim,b);frameLip.position.y=.58;
- const body=round(.86,.75,.88,shell,b);body.position.y=.88;
- // Contoured casing side inserts within the same stocker body envelope.
- for(const side of [-1,1]){const panel=round(.026,.42,.57,shell,b);panel.position.set(side*.428,.91,.06);const sill=round(.027,.045,.47,trim,b);sill.position.set(side*.443,.76,.06);}
- // Shallow inset casing seam, following the existing body silhouette.
- const seam=round(.864,.025,.884,trim,b);seam.position.y=.66;
- const shoulder=round(.79,.15,.78,trim,b);shoulder.position.y=1.27;
- const head=round(.69,.51,.65,shell,b);head.position.y=1.57;
- const backPlate=round(.60,.38,.035,trim,b);backPlate.position.set(0,1.57,.331);
- for(let i=0;i<5;i++){const vent=round(.43,.022,.025,black,b);vent.position.set(0,1.45+i*.05,.352);}
- const neck=new THREE.Mesh(new THREE.CylinderGeometry(.23,.29,.10,24),black);neck.position.y=1.32;b.add(neck);
- const visorGasket=round(.625,.325,.052,trim,b);visorGasket.position.set(0,1.59,-.329);
- const visorGlass=new THREE.MeshPhysicalMaterial({color:'#171e22',metalness:.08,roughness:.19,clearcoat:.8,clearcoatRoughness:.13});
- const visor=round(.59,.29,.07,visorGlass,b);visor.position.set(0,1.59,-.34);
- for(const side of [-1,1]){
-  const eye=new THREE.Mesh(new THREE.SphereGeometry(.073,16,12),new THREE.MeshBasicMaterial({color:'#f7fcff'}));
-  eye.position.set(side*.16,1.64,-.388);b.add(eye);
-  const stache=new THREE.Mesh(new THREE.SphereGeometry(.155,20,12),new THREE.MeshBasicMaterial({color:'#f7fcff'}));
-  stache.scale.set(1,.33,.5);stache.position.set(side*.13,1.46,-.39);
-  stache.rotation.z=side*.22;b.add(stache);
-  industrialWheel(b,side*.48,.27,-.3,.22);
-  industrialWheel(b,side*.48,.27,.32,.22);
-  const armRig=new THREE.Group();armRig.name='stockerArm'+side;armRig.position.set(side*.49,1.20,-.06);b.add(armRig);
-  const arm=round(.16,.30,.17,trim,armRig);arm.position.set(side*.045,-.13,0);
-  const armCover=round(.17,.22,.19,shell,armRig);armCover.position.set(side*.045,-.12,0);
-  const joint=new THREE.Mesh(new THREE.CylinderGeometry(.092,.092,.065,24),black);joint.rotation.z=Math.PI/2;joint.position.x=side*.045;armRig.add(joint);
-  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.052,.052,.075,18),trim);hub.rotation.z=Math.PI/2;hub.position.x=side*.07;armRig.add(hub);
-  const elbow=new THREE.Mesh(new THREE.CylinderGeometry(.071,.071,.12,20),black);elbow.rotation.z=Math.PI/2;elbow.position.set(side*.045,-.27,0);armRig.add(elbow);
-  const forearm=round(.135,.135,.25,shell,armRig);forearm.position.set(side*.045,-.29,-.13);
-  const grip=round(.13,.11,.12,trim,armRig);grip.position.set(side*.045,-.29,-.29);
-  for(const offset of [-.05,.05]){const finger=round(.035,.11,.10,black,armRig);finger.position.set(side*.045+offset,-.29,-.36);}
-  const ventPanel=round(.016,.24,.33,black,b);ventPanel.position.set(side*.45,.89,.12);
-  for(let i=0;i<4;i++){const grille=round(.024,.025,.28,trim,b);grille.position.set(side*.46,.805+i*.055,.12);}
- }
- const light=round(.26,.08,.12,orange,b);light.position.set(0,1.84,-.07);
- // A prominent fault lamp stays on the chassis even when the lifting mast rises.
- const repairBeacon=new THREE.Mesh(
-  new THREE.SphereGeometry(.16,14,10),
-  new THREE.MeshBasicMaterial({color:'#56e583'})
- );
- repairBeacon.name='repairBeacon';repairBeacon.position.set(0,2.07,0);repairBeacon.visible=true;b.add(repairBeacon);
- const alarmBase=round(.32,.09,.32,trim,b);alarmBase.position.set(0,1.94,0);
- const hatch=round(.55,.07,.44,trim,b);hatch.position.set(0,1.31,.13);
- {
-  // Every robot has a compact body extension, never a tall self-supporting lift.
-  for(const side of [-1,1]){
-   const mast=round(.085,1.26,.1,trim,b);mast.position.set(side*.29,1.5,.34);
-   const actuator=round(.1,.66,.1,orange,b);actuator.position.set(side*.29,1.7,.4);
-  }
- 
- }
- const crate=round(.45,.33,.39,equipmentMaterial('#b89e79',0,.75),b);
- crate.position.set(0,1.55,-.16);crate.name='crate';
- const tape=round(.055,.337,.395,equipmentMaterial('#e1cc9d',0,.67),crate);tape.position.set(0,0,0);
- {
-  // Short telescopic body: wheels stay planted while upper chassis extends.
-  const liftBody=new THREE.Group();liftBody.name='liftBody';
-  for(const part of [...b.children])if(part.position.y>.58&&part.name!=='repairBeacon'){
-   b.remove(part);liftBody.add(part);
-  }
-  b.add(liftBody);
-  const liftingJack=round(.16,1,.16,trim,b);liftingJack.name='liftingJack';
-  liftingJack.position.set(0,.98,.12);
- }
- // Upper shelf access raises the complete chassis only while using an actual ladder.
- b.userData.keepProportion=true;b.position.set(r.x,0,r.z);return b;
+ return makeBlenderStocker(getWorld(),r);
 }
 
 return {makeMike,botAppearance,makeMegaCrab};
