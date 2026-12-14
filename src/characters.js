@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {equipmentMaterial,industrialWheel} from './equipment.js';
 import {createBlenderCrab} from './mm-crab.js';
-import {makeReferenceStocker,mountR1Head} from './mm-r1-stocker.js';
+import {makeReferenceStocker,mountR1Head,mountR1WreckBody} from './mm-r1-stocker.js';
 import {makeBlenderMike} from './mm-mike.js';
 // Customer-service robot (Mike) and autonomous worker machines.
 export function createCharacters({s,add,round,toon,textLabel,getWorld}){
@@ -20,12 +20,7 @@ function wreckedBotAppearance(robot){
  const steel=equipmentMaterial('#d6d5d0',.84,.25);
  const dark=equipmentMaterial('#28353b',.27,.55);
  const rust=equipmentMaterial('#b05f3c',.38,.51);
- const body=round(.93,.83,.91,shell,root);body.position.set(0,.78,0);body.rotation.z=-.12;
- const trim=round(1.0,.19,.96,dark,root);trim.position.set(0,.44,0);
- for(const side of [-1,1]){
-  const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.17,12),dark);
-  wheel.rotation.z=Math.PI/2;wheel.position.set(side*.48,.24,.3);root.add(wheel);
- }
+ mountR1WreckBody(root);
  // Smaller, finer exposed recoil spring: 11 visible brushed-steel turns,
  // slight organic lean, precise caps and retaining bolts instead of a huge tube.
  const springWire=equipmentMaterial('#c8d4d6',.88,.19);
@@ -60,7 +55,7 @@ function wreckedBotAppearance(robot){
  // Wide cracks show that the head cannot be repaired.
  for(const side of [-1,1]){
   const crack=round(.025,.22,.031,rust,head);
-  crack.position.set(side*.25,-.05,-.417);crack.rotation.z=side*.33;
+  crack.position.set(side*.21,-.05,-.351);crack.rotation.z=side*.33;
  }
  for(let i=0;i<11;i++){
   const a=i*Math.PI*2/11,dist=.84+(i%4)*.21;
