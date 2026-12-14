@@ -24,6 +24,7 @@ const PUBLIC_FILES = new Map([
   ['/src/save-rescue.mjs', ['src/save-rescue.mjs', 'text/javascript; charset=utf-8']],
   ['/src/rendering.js', ['src/rendering.js', 'text/javascript; charset=utf-8']],
   ['/src/mm-fixtures.js', ['src/mm-fixtures.js', 'text/javascript; charset=utf-8']],
+  ['/src/mm-product-assets.mjs', ['src/mm-product-assets.mjs', 'text/javascript; charset=utf-8']],
   ['/src/mm-fixture-assets.mjs', ['src/mm-fixture-assets.mjs', 'text/javascript; charset=utf-8']],
   ['/src/mm-architecture.js', ['src/mm-architecture.js', 'text/javascript; charset=utf-8']],
   ['/src/mm-architecture-assets.mjs', ['src/mm-architecture-assets.mjs', 'text/javascript; charset=utf-8']],
