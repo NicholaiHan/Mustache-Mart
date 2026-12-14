@@ -31,6 +31,7 @@ function subassembly(name){
   g.dispose();
  }
  const out=[...batches.values()].map(b=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(b.norm,3));g.computeBoundingBox();g.computeBoundingSphere();return {geometry:g,material:b.material};});
+ for(const q of out){q.geometry.userData.mmSessionShared=true;q.material.userData.mmSessionShared=true;}
  templates.set(name,out);return out;
 }
 function mount(parent,name){
