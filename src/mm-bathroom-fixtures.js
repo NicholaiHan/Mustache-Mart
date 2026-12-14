@@ -30,8 +30,8 @@ export function mountBathroomAsset(parent,name,x,y,z,angle=0,lightMaterial=null)
 }
 export function bathroomTileMap(w,h,tw=.32,th=.40){
  const c=document.createElement('canvas');c.width=256;c.height=320;const ctx=c.getContext('2d');
- ctx.fillStyle='#798782';ctx.fillRect(0,0,256,320);
- const g=ctx.createLinearGradient(0,0,256,320);g.addColorStop(0,'#d3d8d0');g.addColorStop(.65,'#c5ccc4');g.addColorStop(1,'#bec7bf');ctx.fillStyle=g;ctx.fillRect(3,3,250,314);
+ ctx.fillStyle='#9da9a8';ctx.fillRect(0,0,256,320);
+ const g=ctx.createLinearGradient(0,0,256,320);g.addColorStop(0,'#f0eee8');g.addColorStop(.65,'#e3e7df');g.addColorStop(1,'#dce3de');ctx.fillStyle=g;ctx.fillRect(3,3,250,314);
  ctx.fillStyle='rgba(255,255,255,.16)';ctx.fillRect(3,3,250,2);ctx.fillRect(3,3,2,314);
  ctx.fillStyle='rgba(55,74,67,.12)';ctx.fillRect(251,5,2,312);ctx.fillRect(5,315,248,2);
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(w/tw,h/th);t.anisotropy=4;return t;
