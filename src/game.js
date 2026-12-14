@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {createRendering} from './rendering.js';
 import {createStudioLighting} from './studio-lighting.js';
+import {POLISH_PROFILE} from './mm-polish-profile.mjs';
 import {convertLegacySave} from './mega-import.mjs';
 import {createEnvironment} from './environment.js';
 import {createCharacters} from './characters.js';
@@ -158,7 +159,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.4));
 renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.06;
+renderer.toneMappingExposure=POLISH_PROFILE.exposure;
 document.body.prepend(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color('#d9dfe0');scene.fog=new THREE.Fog('#d9dfe0',60,225);
 const camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.1,255);camera.rotation.order='YXZ';
