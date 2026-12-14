@@ -32,7 +32,8 @@ function clearWorld(world){
  scene.remove(world);
  const gg=new Set(),mm=new Set(),tt=new Set();
  world.traverse(o=>{if(o.geometry)gg.add(o.geometry);if(o.material)for(const m of(Array.isArray(o.material)?o.material:[o.material])){mm.add(m);if(m.map)tt.add(m.map);}});
- for(const g of gg)g.dispose();for(const m of mm)m.dispose();for(const t of tt)t.dispose();
+ // Session-owned shared resources remain valid for subsequent dynamic worlds.
+ for(const g of gg)if(!g.userData?.mmSessionShared)g.dispose();for(const m of mm)if(!m.userData?.mmSessionShared)m.dispose();for(const t of tt)if(!t.userData?.mmSessionShared)t.dispose();
 }
 
 return {add,cube,roundedGeo,round,textLabel,clearWorld};
