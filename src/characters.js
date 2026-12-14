@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {equipmentMaterial,industrialWheel} from './equipment.js';
 import {createBlenderCrab} from './mm-crab.js';
-import {makeReferenceStocker} from './mm-r1-stocker.js';
+import {makeReferenceStocker,mountR1Head} from './mm-r1-stocker.js';
 import {makeBlenderMike} from './mm-mike.js';
 // Customer-service robot (Mike) and autonomous worker machines.
 export function createCharacters({s,add,round,toon,textLabel,getWorld}){
@@ -16,7 +16,7 @@ function wreckedBotAppearance(robot){
  const root=new THREE.Group();getWorld().add(root);
  root.userData.keepProportion=true;
  root.name='crabDestroyedStocker';root.userData.wrecked=true;
- const shell=equipmentMaterial('#b9c5c2',.28,.44);
+ const shell=equipmentMaterial('#f0eee8',.06,.31);
  const steel=equipmentMaterial('#d6d5d0',.84,.25);
  const dark=equipmentMaterial('#28353b',.27,.55);
  const rust=equipmentMaterial('#b05f3c',.38,.51);
@@ -55,13 +55,8 @@ function wreckedBotAppearance(robot){
  const guide=round(.062,1.38,.062,springCollar,root);
  guide.name='damagedRobotSpringGuide';guide.position.set(.035,1.89,-.022);
  const head=new THREE.Group();head.name='detachedRobotHead';head.position.set(.82,.40,-.83);head.rotation.set(.15,.33,-.62);root.add(head);
- const casing=round(.76,.55,.68,shell,head);
- const visor=round(.65,.29,.08,dark,head);visor.position.set(0,.07,-.37);
- for(const side of [-1,1]){
-  const eye=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),new THREE.MeshBasicMaterial({color:'#a8eee6'}));
-  eye.position.set(side*.16,.11,-.42);head.add(eye);
-  const stache=round(.24,.06,.035,dark,head);stache.position.set(side*.13,-.13,-.414);stache.rotation.z=side*.3;
- }
+ mountR1Head(head,.86);
+ // Wreckage uses the same recognizable helmet, visor and cyan mustache.
  // Wide cracks show that the head cannot be repaired.
  for(const side of [-1,1]){
   const crack=round(.025,.22,.031,rust,head);
