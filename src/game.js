@@ -1657,11 +1657,12 @@ if(DEV_MODE){
   crabDetailStats(){
    if(!crabModel)return null;
    const components={},names=['naturalCrabShell','naturalCrabUnderside','naturalCrabWalkingLeg','livingCrabClaw','crabKingRidingSaddle',
-    'carapaceRidgeBump','livingEye','crabEyeStalk','pincerTooth','legDactylus','legPropodus','crabAngularCarapaceScute','crabCarapaceSegmentationSeam','crabLegElbowJointCollar','naturalCrabRoundedShellRidge','naturalCrabEdgeSpine','naturalCrabPincerSpike','naturalCrabMandibleTusk','naturalShellFreckle','naturalCrabDorsalSpine','naturalCrabShellScar'];
+    'crabOrganicPincerFinger','carapaceRidgeBump','livingEye','crabEyeStalk','pincerTooth','legDactylus','legPropodus','crabAngularCarapaceScute','crabCarapaceSegmentationSeam','crabLegElbowJointCollar','naturalCrabRoundedShellRidge','naturalCrabEdgeSpine','naturalCrabPincerSpike','naturalCrabMandibleTusk','naturalShellFreckle','naturalCrabDorsalSpine','naturalCrabShellScar'];
    crabModel.traverse(node=>{if(names.includes(node.name))components[node.name]=(components[node.name]||0)+1;});
    const shell=crabModel.getObjectByName('naturalCrabShell');
    const shellTriangles=(shell?.geometry?.index?.count??shell?.geometry?.getAttribute('position')?.count??0)/3;
-   return {shellTriangles,components,...crabModel.userData.detailStats,walkingLegs:crabModel.userData.legs?.length||0,
+   let metalMeshes=0,meshCount=0,allFinite=true;crabModel.traverse(o=>{if(o.isMesh){meshCount++;if(o.material?.metalness>0)metalMeshes++;if(!o.geometry?.attributes.position||!Array.from(o.position.toArray()).every(Number.isFinite))allFinite=false;}});
+   return {shellTriangles,components,metalMeshes,meshCount,allFinite,warningLights:crabModel.userData.warningLights?.length||0,...crabModel.userData.detailStats,walkingLegs:crabModel.userData.legs?.length||0,
     animatedClaws:crabModel.userData.jaws?.length||0,
     clawScales:(crabModel.userData.jaws||[]).map(j=>({x:j.scale.x,y:j.scale.y,z:j.scale.z,crusher:!!j.userData.crusherClaw}))};
   },
