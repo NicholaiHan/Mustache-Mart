@@ -1,14 +1,18 @@
 {
-  "version": "2026.12.14-blender.8-stage7",
-  "name": "Mustache Mart Blender V8 — stage 7 organic crab",
+  "version": "2026.12.14-blender.8-stage8",
+  "name": "Mustache Mart Blender V8 — final review candidate",
   "build_date": "2026-12-14",
   "includes": [
+    "Final Blender-calibrated neutral lighting, controlled exposure and consistent material palette",
+    "Bounded carton geometry and shipping-label caches, persistent stocker and organic crab source meshes, explicit shared resource ownership and ordinary resource disposal",
+    "Thirty resource-rebuild browser checks, thirty final stocking bot scenarios, and cumulative browser regression; release candidate requires all tests to pass",
+    "All eight visual stages combined; original 144,000 stock positions, collision, mechanics and save schema retained"
+  ],
+  "previousChanges": [
     "Blender-authored natural terracotta crab: 109 organic mesh components with a continuous carapace, eight walking legs, two asymmetric claws and four articulated claw fingers",
     "Natural chitin surface grain, eye stalks, black eyes, tapered limbs and cream underside; no metal, mechanical parts or warning LEDs",
     "Original crab raid, tamed movement, leather saddle, robot wreckage and recovery, stocking and save behavior preserved",
-    "Stage 6 30/30 and full browser regression passed at a88e7476a26ef3a737438bddc990b48b2a353976"
-  ],
-  "previousChanges": [
+    "Stage 6 30/30 and full browser regression passed at a88e7476a26ef3a737438bddc990b48b2a353976",
     "Blender-authored stationary concierge robot: ivory ceramic chassis, brass trim, mechanical joints, pixel eyes and curled white mustache",
     "Existing Mike upgrade shop, service position, portraits and interaction behavior preserved",
     "Stage 5 30/30 stocking bots and full browser regression passed at 891f15b18dd4e3536119591cd9178c111e57333c",
