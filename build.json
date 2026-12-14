@@ -1,14 +1,18 @@
 {
-  "version": "2026.12.14-blender.9-r1",
-  "name": "Mustache Mart — reference-style R1 stocking robots",
+  "version": "2026.12.14-blender.10-r1-world",
+  "name": "Mustache Mart — cohesive R1 world style candidate",
   "build_date": "2026-12-14",
   "includes": [
+    "Approved exact R1 stocker and new visor-conforming curled mustache; Mike and wrecked variants use the same actual helmet geometry",
+    "Blender-authored adaptive molded surfaces and consistent enamel, graphite, tangerine, glass and cyan finish family across architecture, shelving, equipment, bathroom and inventory",
+    "Smoother natural non-mechanical crab, revised product packaging, portraits, lighting and UI; existing mechanical names, pivots and gameplay bounds retained",
+    "Implementation candidate only: user-requested 30-test cycle and deployment explicitly deferred"
+  ],
+  "previousChanges": [
     "Exact Blender-exported R1 GLB with oversized white helmet, glossy curved visor, cyan happy eyes, orange trim and curved arms; SHA-256 verified",
     "Original lift, arm, carton, repair beacon and wheelbase game attachment points retained, reference-style carried carton and banana graphic",
     "Material-batched, session-owned shared meshes; per-robot independent green/red light",
-    "All prior V8 game mechanics, original saves and 144,000 stock positions retained"
-  ],
-  "previousChanges": [
+    "All prior V8 game mechanics, original saves and 144,000 stock positions retained",
     "Final Blender-calibrated neutral lighting, controlled exposure and consistent material palette",
     "Bounded carton geometry and shipping-label caches, persistent stocker and organic crab source meshes, explicit shared resource ownership and ordinary resource disposal",
     "Thirty resource-rebuild browser checks, thirty final stocking bot scenarios, and cumulative browser regression; release candidate requires all tests to pass",
