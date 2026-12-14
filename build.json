@@ -1,14 +1,18 @@
 {
-  "version": "2026.12.14-blender.8-stage4",
-  "name": "Mustache Mart Blender V8 — stage 4 bathroom",
+  "version": "2026.12.14-blender.8-stage5",
+  "name": "Mustache Mart Blender V8 — stage 5 stocker robots",
   "build_date": "2026-12-14",
   "includes": [
+    "Blender-authored 79-part stocker model with material-batched chassis, articulated arms, digital face and grounded industrial wheels",
+    "Existing body extension clamp, platform and ladder access, stock carrying visibility and green/red repair lamp preserved",
+    "Original wrecked robot model and repair, resale, navigation and save rules unchanged",
+    "Stage 4 30/30 robot tests and full browser regression verified at 189577a257d8f61f0abfea83a4ea30cbca482649"
+  ],
+  "previousChanges": [
     "Blender-derived hollow ceramic bowls, oval seats, water surfaces, cisterns, flush buttons and fitted vanity with recessed basin",
     "Stall hardware, wall-mounted mirror, soap and paper dispenser, recessed ceiling lights and tiled interior walls",
     "Original three stalls, black robot sign, opening entrance, second-stall graffiti and all collision/save behavior preserved",
-    "Stage 3 30/30 robots and full browser regression verified at ead4fc477884cd71997e49dd9a0a1ff4af5bfccc"
-  ],
-  "previousChanges": [
+    "Stage 3 30/30 robots and full browser regression verified at ead4fc477884cd71997e49dd9a0a1ff4af5bfccc",
     "Five Blender-authored product silhouettes and individual fictional brands, including metal can seams, ribbed bottle profiles and rectangular cereal carton",
     "Product labels use physical height UV mapping and retain existing aisle-facing orientation",
     "Reworked shipping carton flap, tape and printed receiving label with varied lot and product information",
