@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {mountR1Mustache} from './mm-r1-world.js';
 import {decodeR1,R1_GLTF_SHA256} from './mm-r1-asset.mjs';
 // The asset is decoded once before the game initializes. All geometry is the
 // actual evaluated Blender export, not a substitute primitive model.
@@ -23,13 +24,13 @@ const excluded=new Set(['stockerArm-1','stockerArm1','crate']);
 const templates=new Map();
 function subassembly(name){
  if(templates.has(name))return templates.get(name);
- const index=nodes.get(name);if(index===undefined)throw Error('Missing '+name);
+ const headOnly=name==='R1Helmet';const index=nodes.get(headOnly?'liftBody':name);if(index===undefined)throw Error('Missing '+name);
  const batches=new Map();
  function visit(i,matrix,isRoot=false){
   const n=g.nodes[i],key=n.extras?.game_node||n.name;
   if(!isRoot&&excluded.has(key))return;
   const transform=isRoot?matrix:matrix.clone().multiply(localMatrix(n)),normalMatrix=new THREE.Matrix3().getNormalMatrix(transform);
-  if(n.mesh!==undefined)for(const p of g.meshes[n.mesh].primitives){
+  if(n.mesh!==undefined&&(!headOnly||/^(Continuous helmet|Glowing cyan happy eye|Eye stroke cap|Integrated orange ear module)/.test(n.name)))for(const p of g.meshes[n.mesh].primitives){
    if((p.mode??4)!==4)throw Error('Expected triangles');
    const pos=accessor(p.attributes.POSITION),normal=accessor(p.attributes.NORMAL),indices=accessor(p.indices);
    let b=batches.get(p.material);if(!b){b={pos:[],normal:[],indices:[],material:materials[p.material]};batches.set(p.material,b);}
@@ -60,7 +61,7 @@ function single(parent,name,uniqueMaterial=false){
 export function makeReferenceStocker(world,robot){
  const root=new THREE.Group();root.name='blenderStocker';root.userData.keepProportion=true;root.userData.blenderStocker=true;root.userData.referenceStocker=true;root.userData.assetSHA256=R1_GLTF_SHA256;
  world.add(root);mount(root,'StockerBase','blenderStocker:StockerBase');
- const upper=mount(root,'liftBody');
+ const upper=mount(root,'liftBody');mountR1Mustache(upper);
  for(const side of [-1,1]){const arm=mount(upper,'stockerArm'+side);arm.rotation.x=robot.carry>0?0:.24;}
  const crate=mount(upper,'crate');crate.visible=robot.carry>0;
  single(root,'liftingJack');
@@ -68,3 +69,15 @@ export function makeReferenceStocker(world,robot){
  root.position.set(robot.x,Math.max(0,robot.liftY||0),robot.z);return root;
 }
 export function r1AssetStats(){return {sha:R1_GLTF_SHA256,nodes:g.nodes.length,sourceMeshes:g.meshes.length,materials:g.materials.length,triangles:[...templates.values()].flat().reduce((n,b)=>n+b.geometry.index.count/3,0)};}
+
+// The exact same approved helmet and arm geometry is reused in the manager
+// and wrecked variant, rather than building unrelated robot faces.
+export function mountR1Head(parent,scale=1,angle=0){
+ const pivot=new THREE.Group();pivot.name='R1 helmet';pivot.scale.setScalar(scale);pivot.rotation.y=angle;parent.add(pivot);
+ const source=new THREE.Group();source.position.y=-1.61;pivot.add(source);
+ for(const b of subassembly('R1Helmet')){const mesh=new THREE.Mesh(b.geometry,b.material);mesh.name=b.material.name;source.add(mesh);}
+ const mark=mountR1Mustache(source);return pivot;
+}
+export function mountR1ServiceArm(parent,side,scale=1){
+ const p=mount(parent,'stockerArm'+side);p.position.set(side*.68,2.05,.05);p.rotation.y=Math.PI;p.rotation.x=.24;p.scale.setScalar(scale);return p;
+}
