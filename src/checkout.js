@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {r1Finish,softFinish} from './mm-r1-world.js';
 // Floor 1: four grounded, operational-looking point-of-sale lanes.
 // A separate loop animates checkout belts; checkout inventory is deliberately
 // independent from the warehouse delivery system.
@@ -7,10 +8,10 @@ export const CHECKOUT_Z=1.8;
 export function createCheckout({getWorld,getFloor,round,textLabel}){
  let carriers=[],laneRoots=[];
  const steel=new THREE.MeshStandardMaterial({color:'#899c9b',metalness:.65,roughness:.28});
- const body=new THREE.MeshStandardMaterial({color:'#e3e4dd',metalness:.16,roughness:.46});
+ const body=r1Finish('enamel');
  const dark=new THREE.MeshStandardMaterial({color:'#303c40',roughness:.82});
- const black=new THREE.MeshStandardMaterial({color:'#202a2d',roughness:.4});
- const gold=new THREE.MeshStandardMaterial({color:'#c08b50',metalness:.34,roughness:.48});
+ const black=r1Finish('glass');
+ const gold=r1Finish('orange');
  const paper=new THREE.MeshStandardMaterial({color:'#d6c6a9',roughness:.85});
  const display=new THREE.MeshBasicMaterial({color:'#9bd8c6'});
  const mustache=new THREE.MeshStandardMaterial({color:'#f1f0e8',metalness:.12,roughness:.52});
