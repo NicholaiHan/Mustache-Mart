@@ -43,7 +43,7 @@ const brushedFrame=equipmentMaterial('#b7c2c3',.40,.35);
 const powderCoat=equipmentMaterial('#f0eee8',.03,.29);
 const anodized=equipmentMaterial('#29363f',.36,.43);
 const driveOrange=equipmentMaterial('#f49c32',.05,.33);
-const safetyYellow=equipmentMaterial('#dfae35',.22,.38);
+const safetyYellow=equipmentMaterial('#f49c32',.05,.33);
 const greenStatus=new THREE.MeshBasicMaterial({color:'#7bd9a8'});
 const fastenerMat=equipmentMaterial('#adb7b8',.67,.30);
 const beltTop=equipmentMaterial('#333637',.025,.78);
@@ -83,7 +83,7 @@ function makeBelt(f,a,segment,freePiece=null){
  P(.96,.054,skinLength,beltTop,0,.607,0,'conveyorContinuousRubber');
  P(.91,.035,skinLength,beltRubber,0,.358,0,'conveyorReturnBelt');
  for(const side of [-1,1]){
-  P(.115,.245,pitch,brushedFrame,side*.57,.465,0,'extrudedConveyorSideBeam');
+  P(.115,.245,pitch,powderCoat,side*.57,.465,0,'extrudedConveyorSideBeam');
   P(.021,.064,pitch-.06,anodized,side*.635,.453,0,'longitudinalExtrusionSlot');
   P(.024,.025,pitch-.06,fastenerMat,side*.647,.531,0,'machinedEdgeHighlight');
   if(!freePiece?.junctionMode){P(.065,.115,skinLength,safetyYellow,side*.548,.675,0,'conveyorSafetyGuide');
@@ -217,7 +217,7 @@ function makeReceivingSystem(){
  root.name='proportionalReceivingIntake';root.position.x=5.6;root.position.z=REAR_SHIFT;root.userData.keepProportion=true;
  const steel=equipmentMaterial('#b4b9b8',.40,.36);
  const dark=equipmentMaterial('#3a4a4d',.3,.5);
- const yellow=equipmentMaterial('#d6ab66',.22,.45);
+ const yellow=equipmentMaterial('#f49c32',.05,.33);
  const concrete=equipmentMaterial('#aab3ac',.02,.94);
  const floor=round(4.2,.085,2.8,concrete,root);floor.position.set(-.2,.04,96.2);
  const backStop=round(4.2,.12,.13,yellow,root);backStop.position.set(-.2,.17,97.55);
@@ -296,7 +296,7 @@ function makePalletJack(){
  profile.lineTo(.76,.12);profile.lineTo(-.72,.10);profile.closePath();
  const forkGeometry=new THREE.ExtrudeGeometry(profile,{
   depth:.35,steps:1,bevelEnabled:true,bevelThickness:.025,
-  bevelSize:.025,bevelSegments:2,curveSegments:3
+  bevelSize:.025,bevelSegments:4,curveSegments:5
  });
  // The extrusion depth becomes the fork's physical X thickness.
  for(const side of [-1,1]){
