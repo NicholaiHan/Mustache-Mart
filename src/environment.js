@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {PRODUCT_ASSETS} from './mm-product-assets.mjs';
 import {fixtureGeometry} from './mm-fixtures.js';
 import {FIXTURES} from './mm-fixture-assets.mjs';
 import {mountArchitecture} from './mm-architecture.js';
@@ -12,31 +13,19 @@ import {PAYROLL_LAYOUT as PAY} from './collision.mjs';
 export function createEnvironment({s,scene,add,cube,round,roundedGeo,textLabel,toon,dummy,color,goods,pastel,FLOOR_W,FLOOR_D,CEILING_Y,RACK_HEIGHT,TIER_Y,makeMike}){
 let meshes=[],productAccents=[],mikeModel=null;
 function itemGeometry(type){
- // Product silhouettes match the product, not a repeated oval Lathe blob.
- // Each geometry rests on Y=0 so the existing shelf placement is unchanged.
- if(type===0||type===4){
-  // Soup and soda cans have straight sides, flat metal ends and a real rim.
-  const height=type===0?.33:.51;
-  const rad=type===0?.185:.14;
-  const can=new THREE.LatheGeometry([[0,0],[rad*.80,0],[rad*.94,.012],[rad,.025],[rad,height-.035],[rad*.93,height-.012],[rad*.86,height],[0,height]].map(([r,y])=>new THREE.Vector2(r,y)),24);can.userData={productShape:'can'};
-  return can;
- }
+ const spec=PRODUCT_ASSETS[type];
  if(type===3){
-  // A cereal product is a crisp rectangular carton, not a curved bottle.
-  const carton=new THREE.BoxGeometry(.40,.59,.24);
+  const carton=new THREE.BoxGeometry(...spec.dimensions);
   const uv=carton.attributes.uv;for(let i=0;i<uv.count;i++){const face=Math.floor(i/4),u=uv.getX(i),v=uv.getY(i);uv.setXY(i,face===4||face===5?u*.74:.75+u*.25,v);}uv.needsUpdate=true;
-  carton.translate(0,.295,0);carton.userData={productShape:'cereal-box'};
-  return carton;
+  carton.translate(0,spec.dimensions[1]/2,0);carton.userData={productShape:'cereal-box',brand:spec.brand,blenderProfile:true};return carton;
  }
- const points=type===1?[
-  [0,0],[.145,0],[.155,.018],[.158,.035],[.151,.053],[.158,.071],[.158,.112],[.152,.128],[.158,.145],[.158,.236],[.151,.250],[.158,.265],[.158,.315],[.138,.375],
-  [.12,.40],[.09,.445],[.057,.49],[.057,.62],[.069,.64],[.069,.665],[0,.665]
- ]:[
-  [0,0],[.16,0],[.17,.018],[.17,.06],[.17,.46],[.158,.50],[.119,.56],[.064,.62],[.052,.66],[.052,.82],[.065,.835],[.065,.86],[0,.86]
- ];
- const bottle=new THREE.LatheGeometry(points.map(([radius,y])=>new THREE.Vector2(radius,y)),22);
- bottle.userData={productShape:type===1?'water-bottle-with-neck':'wine-bottle-with-neck'};
- return bottle;
+ const height=spec.profile.at(-1)[1];
+ const body=new THREE.LatheGeometry(spec.profile.map(([r,y])=>new THREE.Vector2(r,y)),type===0||type===4?24:22);
+ // Label height follows physical height rather than the number of profile rings.
+ const uv=body.attributes.uv,p=body.attributes.position;
+ for(let i=0;i<uv.count;i++)uv.setY(i,p.getY(i)/height);uv.needsUpdate=true;
+ body.userData={productShape:type===0||type===4?'can':type===1?'water-bottle-with-neck':'wine-bottle-with-neck',brand:spec.brand,blenderProfile:true,profilePoints:spec.profile.length};
+ return body;
 }
 // Detailed packaging finishes share the main product's instance positions.
 // Only 10 extra instanced draws for thousands of cans, bottles and cartons.
