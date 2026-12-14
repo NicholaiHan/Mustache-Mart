@@ -4,10 +4,10 @@ import {moldedGeometry} from './mm-r1-world.js';
 export function createRendering({getWorld,scene,toon}){
 function add(mesh,parent=getWorld()){parent.add(mesh);return mesh;}
 function cube(w,h,d,c,parent=getWorld()){return add(new THREE.Mesh(new THREE.BoxGeometry(w,h,d),typeof c==='string'||typeof c==='number'?toon(c):c),parent);}
-function roundedGeo(w,h,d,r=.09){
+function roundedGeo(w,h,d,r=null){
  // Full three-axis round-over from the Blender source mesh. Thin, flat
  // components retain their exact envelope and use the compact topology.
- const small=Math.min(w,h,d);return moldedGeometry(w,h,d,Math.min(r,small*.23),small<.12?'far':'near');
+ const small=Math.min(w,h,d),radius=r??Math.min(.24,small*.20);return moldedGeometry(w,h,d,Math.min(radius,small*.23),small<.12?'far':'near');
 }
 function round(w,h,d,mat,parent=getWorld()){return add(new THREE.Mesh(roundedGeo(w,h,d),typeof mat==='string'||typeof mat==='number'?toon(mat):mat),parent);}
 function textLabel(text,w=3,h=.75,bg='#f7f6ef',fg='#303a3b',font=44,face='entrance'){
