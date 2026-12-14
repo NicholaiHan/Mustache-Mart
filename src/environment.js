@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import {fixtureGeometry} from './mm-fixtures.js';
+import {FIXTURES} from './mm-fixture-assets.mjs';
 import {mountArchitecture} from './mm-architecture.js';
 import {polishedTileTexture,matteWallTexture,brushedMetalTexture,productTexture,cartonTexture} from './textures.js';
 import {addPackedCarton,addInventoryPallet,cartonMaterials} from './carton-model.js';
@@ -691,13 +693,13 @@ function rackUprightTexture(){
  const canvas=document.createElement('canvas');canvas.width=64;canvas.height=512;
  const ctx=canvas.getContext('2d');ctx.fillStyle='#65727c';ctx.fillRect(0,0,64,512);
  const grad=ctx.createLinearGradient(0,0,64,0);grad.addColorStop(0,'#303a43');grad.addColorStop(.22,'#77848e');grad.addColorStop(.78,'#64727e');grad.addColorStop(1,'#303a43');ctx.fillStyle=grad;ctx.fillRect(0,0,64,512);
- for(let y=11;y<512;y+=24){ctx.fillStyle='#242c32';ctx.fillRect(25,y,14,10);ctx.fillStyle='#909da7';ctx.fillRect(25,y+10,14,2);}
+ for(let y=11;y<512;y+=24){ctx.fillStyle='#9ca8ae';ctx.fillRect(24,y-1,16,12);ctx.fillStyle='#252e34';ctx.fillRect(25,y,14,10);ctx.fillStyle='#111a20';ctx.fillRect(26,y+1,12,3);ctx.fillStyle='#708087';ctx.fillRect(25,y+9,14,1);}ctx.fillStyle='rgba(15,25,29,.28)';ctx.fillRect(7,0,2,512);ctx.fillRect(55,0,2,512);
  const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;return tex;
 }
 function buildShelves(){
  stockChunks=new Map();detailChunks=[];
- const lightPaint=new THREE.MeshPhysicalMaterial({color:'#697781',metalness:.43,roughness:.30,clearcoat:.16,clearcoatRoughness:.42});
- const backingPaint=new THREE.MeshStandardMaterial({color:'#343e48',metalness:.20,roughness:.48});
+ const lightPaint=new THREE.MeshPhysicalMaterial({color:'#'+FIXTURES.FixtureShelfDeck[0][3],metalness:FIXTURES.FixtureShelfDeck[0][5],roughness:FIXTURES.FixtureShelfDeck[0][4],clearcoat:.16,clearcoatRoughness:.42});
+ const backingPaint=new THREE.MeshStandardMaterial({color:'#343e48',metalness:.20,roughness:.56});
  const darkPaint=new THREE.MeshStandardMaterial({color:'#303942',metalness:.30,roughness:.46});
  const uprightMap=rackUprightTexture();
  const uprightMat=new THREE.MeshStandardMaterial({map:uprightMap,metalness:.29,roughness:.42,bumpMap:uprightMap,bumpScale:.009});
@@ -711,10 +713,10 @@ function buildShelves(){
  // Shared geometry is normalized once by the proportional rendering pass.
  const shadowGeo=new THREE.PlaneGeometry(2.68,7.92);shadowGeo.rotateX(-Math.PI/2);
  const geos={
-  board:roundedGeo(2.64,.11,7.76,.024),back:new THREE.BoxGeometry(.10,RACK_HEIGHT,7.76),
-  post:roundedGeo(.15,RACK_HEIGHT,.18,.025),rail:roundedGeo(.09,.18,7.74,.022),
+  board:fixtureGeometry('FixtureShelfDeck'),back:new THREE.BoxGeometry(.10,RACK_HEIGHT,7.76),
+  post:roundedGeo(.15,RACK_HEIGHT,.18,.025),rail:fixtureGeometry('FixtureShelfRail'),
   price:new THREE.BoxGeometry(.022,.078,7.45),kick:roundedGeo(.16,.34,7.72,.035),
-  bracket:roundedGeo(.55,.12,.11,.025),cap:roundedGeo(.20,.10,.21,.025),shadow:shadowGeo
+  bracket:fixtureGeometry('FixtureShelfBracket'),cap:roundedGeo(.20,.10,.21,.025),shadow:shadowGeo
  };
  // Shared distant geometry has exactly the same silhouette envelope; small
  // bevels and hardware are not rasterized at distances where they are subpixel.
