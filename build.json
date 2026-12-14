@@ -1,15 +1,33 @@
 {
-  "version": "2026.12.14-blender.8-stage1",
-  "name": "Mustache Mart Blender V8 — stage 1 environment foundation",
+  "version": "2026.12.14-blender.8-stage5",
+  "name": "Mustache Mart Blender V8 — stage 5 stocker robots",
   "build_date": "2026-12-14",
   "includes": [
+    "Blender-authored 79-part stocker model with material-batched chassis, articulated arms, digital face and grounded industrial wheels",
+    "Existing body extension clamp, platform and ladder access, stock carrying visibility and green/red repair lamp preserved",
+    "Original wrecked robot model and repair, resale, navigation and save rules unchanged",
+    "Stage 4 30/30 robot tests and full browser regression verified at 189577a257d8f61f0abfea83a4ea30cbca482649"
+  ],
+  "previousChanges": [
+    "Blender-derived hollow ceramic bowls, oval seats, water surfaces, cisterns, flush buttons and fitted vanity with recessed basin",
+    "Stall hardware, wall-mounted mirror, soap and paper dispenser, recessed ceiling lights and tiled interior walls",
+    "Original three stalls, black robot sign, opening entrance, second-stall graffiti and all collision/save behavior preserved",
+    "Stage 3 30/30 robots and full browser regression verified at ead4fc477884cd71997e49dd9a0a1ff4af5bfccc",
+    "Five Blender-authored product silhouettes and individual fictional brands, including metal can seams, ribbed bottle profiles and rectangular cereal carton",
+    "Product labels use physical height UV mapping and retain existing aisle-facing orientation",
+    "Reworked shipping carton flap, tape and printed receiving label with varied lot and product information",
+    "Original 144,000 stock capacity, all four tiers, existing item scale, inventory transfer rules and save compatibility maintained",
+    "Stage 2 30/30 robot test and full browser regression verified at commit 6d44bf4cb1ea06992949fb08f519e60a48baf489",
+    "Blender-authored formed metal shelf decks, rolled edges and stamped wedge supports, preserving four tiers and original stocking coordinates",
+    "Detailed upright slot texture and slightly more matte coated metal",
+    "Blender-derived wooden slatted pallet construction, fork clearances, fasteners and varied timber; shared between receiving and pickup piles",
+    "Instanced shelving and existing distance-based LOD maintained; pallet geometry batched by material",
+    "All original inventory cells, paths, save schema and previous architecture retained",
     "Blender-authored architecture module recipes reconstructed with material-batched beveled meshes in Three.js",
     "Recessed window assemblies with fitted gaskets, mullions and satin sills; matching original masonry openings",
     "Entrance and bathroom frames, door hardware, mounted customer service header and six Fast Travel facades",
     "Darker porcelain tile palette and controlled reflections, 1-meter square pattern",
-    "Preserve V7 collision geometry, save schema and all 144,000 stock positions; pre-Blender backup branch retained"
-  ],
-  "previousChanges": [
+    "Preserve V7 collision geometry, save schema and all 144,000 stock positions; pre-Blender backup branch retained",
     "One-time $15 Fast Travel Pass from Mike unlocks all six stations; both E/R and destination callbacks check ownership",
     "Continue game first when a live or archived shift exists, retaining all V6 save menus",
     "Darker walls #9C9A94, side windows centered between structural columns, continuous aligned wall panels",

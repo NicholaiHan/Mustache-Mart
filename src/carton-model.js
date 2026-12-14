@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import {mountFixturePallet} from './mm-fixtures.js';
+import {shippingLabelTexture} from './textures.js';
 
 // Single packing-carton model shared by pickup inventory and backroom props.
 // Presentation-only; there is no item creation or transfer logic in this file.
@@ -22,13 +24,14 @@ export function addPackedCarton({round,parent,x,y,z,materials,variant=0,scale=1}
   const mesh=round(w,h,d,material,g);mesh.position.set(px,py,pz);return mesh;
  };
  R(1.02,.67,.94,variant%3===0?materials.light:materials.cardboard,0,0,0);
- R(.11,.682,.95,materials.tape,0,.005,0);
- R(.90,.027,.16,materials.tape,0,.346,.0);
- R(.30,.21,.018,materials.label,-.20,-.06,-.479);
- for(let i=0;i<6;i++){
-  R(.009+(i%2)*.012,.13,.021,materials.ink,-.31+i*.040,-.075,-.493);
- }
- for(let i=0;i<2;i++)R(.13,.03,.018,materials.ink,.15+i*.10,-.15,-.49);
+ // Blender shipping carton: two closed flaps, narrow seam tape, end tape and printed label.
+ R(.499,.006,.934,materials.light,-.253,.336,0);
+ R(.499,.006,.934,materials.cardboard,.253,.336,0);
+ R(.11,.006,.94,materials.tape,0,.342,0);
+ for(const side of [-1,1])R(.11,.38,.004,materials.tape,0,.145,side*.472);
+ const label=new THREE.Mesh(new THREE.PlaneGeometry(.30,.21),new THREE.MeshStandardMaterial({map:shippingLabelTexture(variant),roughness:.88,side:THREE.FrontSide}));
+ label.name='blenderShippingLabel';label.position.set(-.20,-.005,-.479);label.rotation.y=Math.PI;g.add(label);
+ g.userData.blenderCarton=true;
  return g;
 }
 export function addInventoryPallet({round,parent,materials,x=0,z=0,width=2.1,depth=1.82}){
@@ -37,10 +40,6 @@ export function addInventoryPallet({round,parent,materials,x=0,z=0,width=2.1,dep
  // Without this, widened aisles shrink each individual face but move boxes
  // apart, leaving malformed gaps and stretched inventory pallets.
  g.userData.keepProportion=true;g.userData.palletDimensions={width,depth};
- const deck=round(width,.16,depth,materials.wood,g);deck.position.y=.20;
- for(const xx of [-width*.38,0,width*.38]){
-  const foot=round(.20,.21,depth*.86,materials.slat,g);
-  foot.position.set(xx,.10,0);
- }
+ mountFixturePallet(g,width,depth);
  return g;
 }

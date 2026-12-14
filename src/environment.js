@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import {PRODUCT_ASSETS} from './mm-product-assets.mjs';
+import {fixtureGeometry} from './mm-fixtures.js';
+import {FIXTURES} from './mm-fixture-assets.mjs';
 import {mountArchitecture} from './mm-architecture.js';
 import {polishedTileTexture,matteWallTexture,brushedMetalTexture,productTexture,cartonTexture} from './textures.js';
 import {addPackedCarton,addInventoryPallet,cartonMaterials} from './carton-model.js';
@@ -10,31 +13,19 @@ import {PAYROLL_LAYOUT as PAY} from './collision.mjs';
 export function createEnvironment({s,scene,add,cube,round,roundedGeo,textLabel,toon,dummy,color,goods,pastel,FLOOR_W,FLOOR_D,CEILING_Y,RACK_HEIGHT,TIER_Y,makeMike}){
 let meshes=[],productAccents=[],mikeModel=null;
 function itemGeometry(type){
- // Product silhouettes match the product, not a repeated oval Lathe blob.
- // Each geometry rests on Y=0 so the existing shelf placement is unchanged.
- if(type===0||type===4){
-  // Soup and soda cans have straight sides, flat metal ends and a real rim.
-  const height=type===0?.33:.51;
-  const rad=type===0?.185:.14;
-  const can=new THREE.LatheGeometry([[0,0],[rad*.80,0],[rad*.94,.012],[rad,.025],[rad,height-.035],[rad*.93,height-.012],[rad*.86,height],[0,height]].map(([r,y])=>new THREE.Vector2(r,y)),24);can.userData={productShape:'can'};
-  return can;
- }
+ const spec=PRODUCT_ASSETS[type];
  if(type===3){
-  // A cereal product is a crisp rectangular carton, not a curved bottle.
-  const carton=new THREE.BoxGeometry(.40,.59,.24);
+  const carton=new THREE.BoxGeometry(...spec.dimensions);
   const uv=carton.attributes.uv;for(let i=0;i<uv.count;i++){const face=Math.floor(i/4),u=uv.getX(i),v=uv.getY(i);uv.setXY(i,face===4||face===5?u*.74:.75+u*.25,v);}uv.needsUpdate=true;
-  carton.translate(0,.295,0);carton.userData={productShape:'cereal-box'};
-  return carton;
+  carton.translate(0,spec.dimensions[1]/2,0);carton.userData={productShape:'cereal-box',brand:spec.brand,blenderProfile:true};return carton;
  }
- const points=type===1?[
-  [0,0],[.145,0],[.155,.018],[.158,.035],[.151,.053],[.158,.071],[.158,.112],[.152,.128],[.158,.145],[.158,.236],[.151,.250],[.158,.265],[.158,.315],[.138,.375],
-  [.12,.40],[.09,.445],[.057,.49],[.057,.62],[.069,.64],[.069,.665],[0,.665]
- ]:[
-  [0,0],[.16,0],[.17,.018],[.17,.06],[.17,.46],[.158,.50],[.119,.56],[.064,.62],[.052,.66],[.052,.82],[.065,.835],[.065,.86],[0,.86]
- ];
- const bottle=new THREE.LatheGeometry(points.map(([radius,y])=>new THREE.Vector2(radius,y)),22);
- bottle.userData={productShape:type===1?'water-bottle-with-neck':'wine-bottle-with-neck'};
- return bottle;
+ const height=spec.profile.at(-1)[1];
+ const body=new THREE.LatheGeometry(spec.profile.map(([r,y])=>new THREE.Vector2(r,y)),type===0||type===4?24:22);
+ // Label height follows physical height rather than the number of profile rings.
+ const uv=body.attributes.uv,p=body.attributes.position;
+ for(let i=0;i<uv.count;i++)uv.setY(i,p.getY(i)/height);uv.needsUpdate=true;
+ body.userData={productShape:type===0||type===4?'can':type===1?'water-bottle-with-neck':'wine-bottle-with-neck',brand:spec.brand,blenderProfile:true,profilePoints:spec.profile.length};
+ return body;
 }
 // Detailed packaging finishes share the main product's instance positions.
 // Only 10 extra instanced draws for thousands of cans, bottles and cartons.
@@ -691,13 +682,13 @@ function rackUprightTexture(){
  const canvas=document.createElement('canvas');canvas.width=64;canvas.height=512;
  const ctx=canvas.getContext('2d');ctx.fillStyle='#65727c';ctx.fillRect(0,0,64,512);
  const grad=ctx.createLinearGradient(0,0,64,0);grad.addColorStop(0,'#303a43');grad.addColorStop(.22,'#77848e');grad.addColorStop(.78,'#64727e');grad.addColorStop(1,'#303a43');ctx.fillStyle=grad;ctx.fillRect(0,0,64,512);
- for(let y=11;y<512;y+=24){ctx.fillStyle='#242c32';ctx.fillRect(25,y,14,10);ctx.fillStyle='#909da7';ctx.fillRect(25,y+10,14,2);}
+ for(let y=11;y<512;y+=24){ctx.fillStyle='#9ca8ae';ctx.fillRect(24,y-1,16,12);ctx.fillStyle='#252e34';ctx.fillRect(25,y,14,10);ctx.fillStyle='#111a20';ctx.fillRect(26,y+1,12,3);ctx.fillStyle='#708087';ctx.fillRect(25,y+9,14,1);}ctx.fillStyle='rgba(15,25,29,.28)';ctx.fillRect(7,0,2,512);ctx.fillRect(55,0,2,512);
  const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;return tex;
 }
 function buildShelves(){
  stockChunks=new Map();detailChunks=[];
- const lightPaint=new THREE.MeshPhysicalMaterial({color:'#697781',metalness:.43,roughness:.30,clearcoat:.16,clearcoatRoughness:.42});
- const backingPaint=new THREE.MeshStandardMaterial({color:'#343e48',metalness:.20,roughness:.48});
+ const lightPaint=new THREE.MeshPhysicalMaterial({color:'#'+FIXTURES.FixtureShelfDeck[0][3],metalness:FIXTURES.FixtureShelfDeck[0][5],roughness:FIXTURES.FixtureShelfDeck[0][4],clearcoat:.16,clearcoatRoughness:.42});
+ const backingPaint=new THREE.MeshStandardMaterial({color:'#343e48',metalness:.20,roughness:.56});
  const darkPaint=new THREE.MeshStandardMaterial({color:'#303942',metalness:.30,roughness:.46});
  const uprightMap=rackUprightTexture();
  const uprightMat=new THREE.MeshStandardMaterial({map:uprightMap,metalness:.29,roughness:.42,bumpMap:uprightMap,bumpScale:.009});
@@ -711,10 +702,10 @@ function buildShelves(){
  // Shared geometry is normalized once by the proportional rendering pass.
  const shadowGeo=new THREE.PlaneGeometry(2.68,7.92);shadowGeo.rotateX(-Math.PI/2);
  const geos={
-  board:roundedGeo(2.64,.11,7.76,.024),back:new THREE.BoxGeometry(.10,RACK_HEIGHT,7.76),
-  post:roundedGeo(.15,RACK_HEIGHT,.18,.025),rail:roundedGeo(.09,.18,7.74,.022),
+  board:fixtureGeometry('FixtureShelfDeck'),back:new THREE.BoxGeometry(.10,RACK_HEIGHT,7.76),
+  post:roundedGeo(.15,RACK_HEIGHT,.18,.025),rail:fixtureGeometry('FixtureShelfRail'),
   price:new THREE.BoxGeometry(.022,.078,7.45),kick:roundedGeo(.16,.34,7.72,.035),
-  bracket:roundedGeo(.55,.12,.11,.025),cap:roundedGeo(.20,.10,.21,.025),shadow:shadowGeo
+  bracket:fixtureGeometry('FixtureShelfBracket'),cap:roundedGeo(.20,.10,.21,.025),shadow:shadowGeo
  };
  // Shared distant geometry has exactly the same silhouette envelope; small
  // bevels and hardware are not rasterized at distances where they are subpixel.
