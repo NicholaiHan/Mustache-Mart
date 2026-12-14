@@ -4,9 +4,9 @@ import {CRAB_ASSETS} from './mm-crab-assets.mjs';
 const materials=new Map(),geometries=new Map();
 const size=128,data=new Uint8Array(size*size*4);let seed=0x8e97c3;
 for(let y=0;y<size;y++)for(let x=0;x<size;x++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const v=Math.max(0,Math.min(255,183+(seed>>>26)+6*Math.sin(x*.20+y*.17)+4*Math.sin(y*.62+Math.sin(x*.21)))),k=(y*size+x)*4;data[k]=data[k+1]=data[k+2]=v;data[k+3]=255;}
-const cuticle=new THREE.DataTexture(data,size,size);cuticle.wrapS=cuticle.wrapT=THREE.RepeatWrapping;cuticle.magFilter=cuticle.minFilter=THREE.LinearFilter;cuticle.needsUpdate=true;
+const cuticle=new THREE.DataTexture(data,size,size);cuticle.wrapS=cuticle.wrapT=THREE.RepeatWrapping;cuticle.magFilter=cuticle.minFilter=THREE.LinearFilter;cuticle.needsUpdate=true;cuticle.userData.mmSessionShared=true;
 function material(hex,rough){
- const key=hex+':'+rough;if(!materials.has(key)){const m=new THREE.MeshStandardMaterial({color:'#'+hex,roughness:rough,metalness:0});if(hex!=='221913'&&hex!=='FFF2D8'){m.bumpMap=cuticle;m.bumpScale=.026;}materials.set(key,m);}return materials.get(key);
+ const key=hex+':'+rough;if(!materials.has(key)){const m=new THREE.MeshStandardMaterial({color:'#'+hex,roughness:rough,metalness:0});if(hex!=='221913'&&hex!=='FFF2D8'){m.bumpMap=cuticle;m.bumpScale=.026;}m.userData.mmSessionShared=true;materials.set(key,m);}return materials.get(key);
 }
 function makeGeometry(v,indices,uv){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();return g;}
 function shellGeometry(outline,rings,n){
@@ -37,13 +37,13 @@ function geometry(recipe){
  else if(kind==='tube')g=tubeGeometry(...args);
  else if(kind==='carapace')g=shellGeometry(...args);
  else throw Error('Unknown organic geometry '+kind);
- geometries.set(key,g);return g;
+ g.userData.mmSessionShared=true;geometries.set(key,g);return g;
 }
 function mount(parent,key){
  const asset=CRAB_ASSETS[key];
  for(const [name,recipe,p,hex,rough] of asset.parts){
   let m=material(hex,rough);
-  if(recipe[0]==='carapace'){m=m.clone();m.color.set('#ffffff');m.vertexColors=true;}
+  if(recipe[0]==='carapace'){m=m.clone();delete m.userData.mmSessionShared;m.color.set('#ffffff');m.vertexColors=true;}
   const mesh=new THREE.Mesh(geometry(recipe),m);mesh.name=name;mesh.position.set(...p);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);
  }
 }
