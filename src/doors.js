@@ -1,11 +1,12 @@
 import * as THREE from 'three';
+import {softFinish} from './mm-r1-world.js';
 import {mountArchitecture} from './mm-architecture.js';
 import {brushedMetalTexture} from './textures.js';
 // Interactive fire exit and grand opening doors. Both are built on Floor 1 only.
 // Fire exit intentionally reveals a blocked brick service wall; not an actual egress route.
 export function createDoors({getWorld,getFloor,round,cube,textLabel}){
  let firePivot=null,fireOpen=false,entryLeft=null,entryRight=null,entryOpen=false,entryTriggered=false;
- const mat=(color,metalness=.12,roughness=.62)=>new THREE.MeshStandardMaterial({color,metalness,roughness});
+ const mat=(color,metalness=.12,roughness=.62)=>softFinish(color,metalness,roughness);
  function build(){
    firePivot=entryLeft=entryRight=null;fireOpen=entryOpen=entryTriggered=false;
    if(getFloor()!==0)return;
