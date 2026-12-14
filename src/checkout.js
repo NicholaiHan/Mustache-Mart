@@ -13,7 +13,7 @@ export function createCheckout({getWorld,getFloor,round,textLabel}){
  const black=r1Finish('glass');
  const gold=r1Finish('orange');
  const paper=new THREE.MeshStandardMaterial({color:'#d6c6a9',roughness:.85});
- const display=new THREE.MeshBasicMaterial({color:'#9bd8c6'});
+ const display=new THREE.MeshBasicMaterial({color:'#98faff'});
  const mustache=new THREE.MeshStandardMaterial({color:'#f1f0e8',metalness:.12,roughness:.52});
  function fixture(parent,w,h,d,mat,x,y,z){
   const obj=round(w,h,d,mat,parent);obj.position.set(x,y,z);return obj;
