@@ -1,17 +1,22 @@
 {
-  "version": "2026.12.13-visual.7",
-  "name": "Mustache Mart V7 — paid travel and robot bathroom",
-  "build_date": "2026-12-13",
+  "version": "2026.12.14-blender.8-stage1",
+  "name": "Mustache Mart Blender V8 — stage 1 environment foundation",
+  "build_date": "2026-12-14",
   "includes": [
+    "Blender-authored architecture module recipes reconstructed with material-batched beveled meshes in Three.js",
+    "Recessed window assemblies with fitted gaskets, mullions and satin sills; matching original masonry openings",
+    "Entrance and bathroom frames, door hardware, mounted customer service header and six Fast Travel facades",
+    "Darker porcelain tile palette and controlled reflections, 1-meter square pattern",
+    "Preserve V7 collision geometry, save schema and all 144,000 stock positions; pre-Blender backup branch retained"
+  ],
+  "previousChanges": [
     "One-time $15 Fast Travel Pass from Mike unlocks all six stations; both E/R and destination callbacks check ownership",
     "Continue game first when a live or archived shift exists, retaining all V6 save menus",
     "Darker walls #9C9A94, side windows centered between structural columns, continuous aligned wall panels",
     "Square 1.6m porcelain tile pattern with visible grout; service/payroll header centered over both counters and mounted to wall",
     "Robot bathroom opposite receiving: black robot sign, hinged entry, three stalls with toilets, external sink, matching collision boxes",
     "Mouse-operated marker on second stall, E or Escape exits, Delete clears, drawing appears on 3D divider and persists per save",
-    "Existing 144,000 stock positions, equipment coordinates and save version preserved"
-  ],
-  "previousChanges": [
+    "Existing 144,000 stock positions, equipment coordinates and save version preserved",
     "Escape menu Save Game with new or existing browser-local file, explicit Yes/No overwrite, stale slot protection and Game Saved indicator",
     "Four independent persistent 0–100% volume controls for music, stock placement, robot movement and robot breakdown",
     "Original varied lounge music with changing harmony, syncopation, electric-piano tones, bass and soft brush percussion",

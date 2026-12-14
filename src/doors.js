@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {mountArchitecture} from './mm-architecture.js';
 import {brushedMetalTexture} from './textures.js';
 // Interactive fire exit and grand opening doors. Both are built on Floor 1 only.
 // Fire exit intentionally reveals a blocked brick service wall; not an actual egress route.
@@ -119,16 +120,14 @@ export function createDoors({getWorld,getFloor,round,cube,textLabel}){
    label.rotation.y=Math.PI/2;label.position.set(.195,3.48,1.49);firePivot.add(label);
    const warning=textLabel('PUSH BAR TO OPEN',1.66,.23,'#e4e5df','#3c514c',29,'interior');
    warning.rotation.y=Math.PI/2;warning.position.set(.19,2.39,1.49);firePivot.add(warning);
+   mountArchitecture(firePivot,'FireDoorHardware');
    const emergency=round(.095,.16,.14,new THREE.MeshBasicMaterial({color:'#f5d382'}),firePivot);
    emergency.position.set(.19,3.77,2.67);
    // Double-panel front entrance with inset panes, metal rails, and sliding mechanism.
    const entranceFirst=world.children.length;
    const brushMap=brushedMetalTexture();const frameMat=mat('#667580',.76,.30);frameMat.map=brushMap;frameMat.bumpMap=brushMap;frameMat.bumpScale=.002;
    const glazing=new THREE.MeshStandardMaterial({color:'#d1e6ef',emissive:'#9ab8c8',emissiveIntensity:.10,metalness:.04,roughness:.08,transparent:true,opacity:.61,depthWrite:false});
-   const leftPost=round(.22,5.58,.42,frameMat);leftPost.position.set(42.6,2.79,-12.33);
-   const rightPost=round(.22,5.58,.42,frameMat);rightPost.position.set(50.4,2.79,-12.33);
-   const track=round(7.91,.21,.52,frameMat);track.position.set(46.5,5.57,-12.31);
-   const threshold=round(7.9,.12,.61,mat('#abb1ae',.65,.32));threshold.position.set(46.5,.06,-12.31);
+   mountArchitecture(world,'EntranceFrame',46.5,0,-12.33);
    entryLeft=new THREE.Group();entryRight=new THREE.Group();world.add(entryLeft,entryRight);
    for(const [g,side] of [[entryLeft,-1],[entryRight,1]]){
      g.position.set(46.5+side*1.90,0,-11.91);

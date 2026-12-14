@@ -21,6 +21,7 @@ const {createServer}=require('../server.cjs');
   const visuals=await page.evaluate(()=>window.__martTest.visualV2Stats());
   assert.equal(visuals.wall,'9c9a94');assert.equal(visuals.deck,'697781');assert.equal(visuals.back,'343e48');assert(visuals.contrast>1.6&&visuals.roofTrusses>1000&&visuals.fixtureCount===780,'visual palette and roof fixtures');
   const v4=await page.evaluate(()=>window.__martTest.visualV4Stats());assert(v4.headerAligned,'customer service header aligned');assert(v4.font.includes('Helvetica Neue'));assert.deepEqual(v4.ladderHeights,[4.75,6.55,8.4,10.25]);assert.equal(v4.bodyExtension,1);
+  const architecture=await page.evaluate(()=>window.__martTest.blenderArchitectureStats());assert(architecture.WindowModule>=25);assert.equal(architecture.TravelFrame,6);for(const name of ['EntranceFrame','ServiceHeader','BathroomFrame','BathroomLeaf','FireDoorHardware'])assert.equal(architecture[name],1);console.log('PASS Blender architecture modules mounted in real browser');
   const structural=await page.evaluate(()=>window.__martTest.visualV3Stats());
   assert.equal(structural.floors,1);assert.equal(structural.total,144000);assert.equal(structural.boards,12000);assert(structural.utility>30);assert.equal(structural.divider,0);assert(!structural.oldDividerBlocked);assert(structural.crateAccess.every(p=>p.behind&&!p.blocked));
   const routing=await page.evaluate(()=>window.__martTest.conveyorRoutingStats());

@@ -19,14 +19,14 @@ function texture(c,repeatX=1,repeatY=1){
 }
 export function polishedTileTexture(){
  const [c,ctx]=canvas();
- ctx.fillStyle='#89918f';ctx.fillRect(0,0,512,512);
+ ctx.fillStyle='#777c76';ctx.fillRect(0,0,512,512);
  for(let y=0;y<4;y++)for(let x=0;x<4;x++){
   const k=(x*5+y*3)%4;
-  ctx.fillStyle=['#c6cccb','#d3d7d5','#c3c9c7','#d9dcda'][k];
-  ctx.fillRect(x*128+4,y*128+4,120,120);
+  ctx.fillStyle=['#a7afab','#b2b9b4','#aab1ad','#b7bdb7'][k];
+  ctx.fillRect(x*128+2,y*128+2,124,124);
   const glaze=ctx.createLinearGradient(x*128,y*128,(x+1)*128,(y+1)*128);
   glaze.addColorStop(0,'rgba(255,255,255,.11)');glaze.addColorStop(.55,'rgba(255,255,255,0)');glaze.addColorStop(1,'rgba(50,48,43,.055)');
-  ctx.fillStyle=glaze;ctx.fillRect(x*128+4,y*128+4,120,120);
+  ctx.fillStyle=glaze;ctx.fillRect(x*128+2,y*128+2,124,124);
   ctx.fillStyle='rgba(255,255,255,.15)';
   ctx.fillRect(x*128+8,y*128+9,113,2);
  }

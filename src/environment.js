@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {mountArchitecture} from './mm-architecture.js';
 import {polishedTileTexture,matteWallTexture,brushedMetalTexture,productTexture,cartonTexture} from './textures.js';
 import {addPackedCarton,addInventoryPallet,cartonMaterials} from './carton-model.js';
 import {AISLES,BAYS,TIERS,SLOTS,CELLS_PER_FLOOR,DOCK,WAREHOUSE_CRATE_SOURCES,WAREHOUSE_STORAGE_LAYOUT,MAP_WIDTH_MULTIPLIER,aisleX,bayZ,decode,floorLabel} from './rules.mjs';
@@ -274,8 +275,8 @@ function buildShell(){
  scene.background.set('#dcdedb');scene.fog.color.set('#dcdedb');
  const left=MEGA.left,right=MEGA.right,front=MEGA.front,back=MEGA.back;
  const cx=(left+right)/2,cz=(front+back)/2,w=right-left,d=back-front,H=MEGA.ceilingHeight;
- const floorTex=polishedTileTexture();floorTex.repeat.set(w*MAP_WIDTH_MULTIPLIER/6.4,d/6.4);
- const floorMat=new THREE.MeshPhysicalMaterial({color:'#e0e0dd',map:floorTex,roughness:.29,metalness:0,clearcoat:.24,clearcoatRoughness:.35,bumpMap:floorTex,bumpScale:.0018});
+ const floorTex=polishedTileTexture();floorTex.repeat.set(w*MAP_WIDTH_MULTIPLIER/4,d/4);
+ const floorMat=new THREE.MeshPhysicalMaterial({color:'#e0e0dd',map:floorTex,roughness:.46,metalness:0,clearcoat:.13,clearcoatRoughness:.52,bumpMap:floorTex,bumpScale:.0018});
  const ground=add(new THREE.Mesh(new THREE.PlaneGeometry(w,d),floorMat));ground.name='commercialPorcelainFloor';ground.rotation.x=-Math.PI/2;ground.position.set(cx,0,cz);ground.receiveShadow=true;
  const wallMap=matteWallTexture();wallMap.repeat.set(1,1);
  const paint=new THREE.MeshStandardMaterial({color:'#9c9a94',map:wallMap,roughness:.70,bumpMap:wallMap,bumpScale:.009});
@@ -306,10 +307,8 @@ function buildShell(){
    solid(cursor,o.a);panel(o.a,o.b,0,Math.min(1.12,o.y0),lower,'wallWainscot');panel(o.a,o.b,1.12,o.y0,paint);panel(o.a,o.b,o.y1,H,paint);
    if(o.window){
     const mid=(o.a+o.b)/2,len=o.b-o.a,h=o.y1-o.y0,yy=(o.y0+o.y1)/2;
-    const make=(ww,hh,dd,off,y,mat,name)=>part(name,axis==='x'?ww:dd,hh,axis==='x'?dd:ww,axis==='x'?mid+off:fixed,y,axis==='x'?fixed:mid+off,mat);
-    make(len-.13,h-.13,.12,0,yy,glass,'recessedDaylightGlazing');
-    for(const side of [-1,1]){make(.12,h,.35,side*(len/2-.06),yy,steel,'windowJamb');make(len,.12,.35,0,yy+side*(h/2-.06),steel,'windowLintel');}
-    make(.08,h-.15,.32,0,yy,steel,'windowMullion');
+    const facing=axis==='x'?0:fixed===left?Math.PI/2:-Math.PI/2;
+    mountArchitecture(shell,'WindowModule',axis==='x'?mid:fixed,yy,axis==='x'?fixed:mid,facing,h/2.8);
    }
    cursor=o.b;
   }
@@ -638,6 +637,7 @@ function buildService(){
   R(6.75,4.2,.24,concreteWall,0,2.1,-.55).name='fastTravelBackWall';
   for(const side of [-1,1]){R(.24,4.2,3.5,concreteWall,side*3.28,2.1,1.25).name='fastTravelSideWall';R(.78,4.2,.24,concreteWall,side*2.90,2.1,2.88).name='fastTravelFrontPier';}
   R(6.75,.50,.24,concreteWall,0,4.45,2.88).name='fastTravelFrontHeader';
+  mountArchitecture(root,'TravelFrame',0,0,2.88);
   const title=textLabel('FAST TRAVEL  /  '+station.label,5.9,.45,'#394d4e','#f3f5ed',32,'interior');title.position.set(0,4.45,3.02);root.add(title);
   const marker=textLabel('E  ·  SELECT DESTINATION',3.8,.48,'#304542','#f3f5ed',32,'interior');marker.position.set(0,2.25,-.39);root.add(marker);
  }
@@ -677,9 +677,8 @@ function buildService(){
  const scannerLight=round(.1,.052,.15,new THREE.MeshBasicMaterial({color:'#7fe6bb'}));scannerLight.position.set(DOCK.x+2.5,1.2,95.02+REAR_SHIFT);
 
  const serviceHeader=new THREE.Group();serviceHeader.name='alignedCustomerServiceHeader';serviceHeader.position.set((1.5+PAY.x)/2,5.1,MEGA.front+.36);serviceHeader.userData.keepProportion=true;add(serviceHeader);
- const signBack=round(17.6,1.02,.22,'#394b4b',serviceHeader);signBack.name='customerServiceHeaderBack';signBack.position.z=0;
- for(const x of [-7.7,7.7]){const bracket=round(.44,.48,.34,'#596661',serviceHeader);bracket.name='customerServiceHeaderMount';bracket.position.set(x,0,-.14);}
- const entranceSign=textLabel('CUSTOMER SERVICE | PAYROLL',17.15,.78,'#e5e5db','#475752',39,'interior');entranceSign.name='alignedCustomerServiceSign';entranceSign.position.z=.117;serviceHeader.add(entranceSign);
+ mountArchitecture(serviceHeader,'ServiceHeader');
+ const entranceSign=textLabel('CUSTOMER SERVICE | PAYROLL',17.15,.78,'#e5e5db','#475752',39,'interior');entranceSign.name='alignedCustomerServiceSign';entranceSign.position.z=.143;serviceHeader.add(entranceSign);
  // Follow-through markers guide the player toward distant stock.
  const rearArrow=textLabel('STOCKROOM / RECEIVING  ↑  405 m',8.0,.68,'#46594e','#ffffff',36);
  rearArrow.position.set(1.6,4.6,8.8);add(rearArrow);
