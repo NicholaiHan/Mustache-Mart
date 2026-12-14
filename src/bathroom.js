@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {moldedGeometry,softFinish} from './mm-r1-world.js';
 import {mountArchitecture} from './mm-architecture.js';
 import {mountBathroomAsset,bathroomTileMap} from './mm-bathroom-fixtures.js';
 import {BATHROOM as B,BATHROOM_WALLS,cleanGraffiti} from './mega-layout.mjs';
@@ -11,12 +12,12 @@ export function paintGraffiti(canvas,strokes){
 }
 export function createBathroom({state}){
  let door=null,texture=null,art=null;
- const mat=(color,roughness=.65,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
- const wall=mat('#858983'),partition=mat('#aeb8b1'),porcelain=mat('#f0eee5',.27),steel=mat('#7d8d90',.32,.55),dark=mat('#344044'),doorMat=mat('#607d75'),rubber=mat('#353c39');
+ const mat=(color,roughness=.65,metalness=0)=>softFinish(color,metalness,roughness);
+ const wall=mat('#e1e4de'),partition=mat('#f0eee8',.36),porcelain=mat('#f0eee5',.27),steel=mat('#b7c2c3',.32,.45),dark=mat('#344449'),doorMat=mat('#e6a657',.39),rubber=mat('#353c39');
  function build(parent){
   const room=new THREE.Group();room.name='robotBathroom';room.userData.proportionFixed=true;parent.add(room);
   const mesh=(name,geo,material,x,y,z,p=room)=>{const m=new THREE.Mesh(geo,material);m.name=name;m.position.set(x,y,z);m.receiveShadow=true;p.add(m);return m;};
-  const box=(name,w,h,d,x,y,z,material,p=room)=>mesh(name,new THREE.BoxGeometry(w,h,d),material,x,y,z,p);
+  const box=(name,w,h,d,x,y,z,material,p=room)=>mesh(name,moldedGeometry(w,h,d,Math.min(.08,Math.min(w,h,d)*.20),'far'),material,x,y,z,p);
   const cylinder=(name,top,bottom,h,x,y,z,material,p=room)=>mesh(name,new THREE.CylinderGeometry(top,bottom,h,24),material,x,y,z,p);
   const tileFace=(name,width,height,x,y,z,angle)=>{const tex=bathroomTileMap(width*(angle===0||angle===Math.PI?1.6:1),height);const m=mesh(name,new THREE.PlaneGeometry(width,height),new THREE.MeshStandardMaterial({map:tex,roughness:.59}),x,y,z);m.rotation.y=angle;return m;};
   for(const b of BATHROOM_WALLS){
