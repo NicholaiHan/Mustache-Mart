@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {mountArchitecture} from './mm-architecture.js';
 import {BATHROOM as B,BATHROOM_WALLS,cleanGraffiti} from './mega-layout.mjs';
 // Actual room and functional collision geometry use the same logical coordinates.
 // The parent remains unnormalized so door frames and partitions never separate.
@@ -33,10 +34,10 @@ export function createBathroom({state}){
   for(const z of [412.4,416.3]){box('bathroom light',2.5,.09,.35,cx,B.height-.13,z,lightMat);const l=new THREE.PointLight('#f5f6e8',26,12,2);l.position.set(cx,B.height-.45,z);room.add(l);}
   // Full height door aperture is clear and its header meets the wall jambs.
   box('bathroom door lintel',B.doorHalf*2,B.height-2.65,.20,B.doorX,(B.height+2.65)/2,B.front,wall);
-  for(const side of [-1,1])box('bathroom door jamb',.055,2.65,.25,B.doorX+side*(B.doorHalf+.025),1.325,B.front,steel);
+  mountArchitecture(room,'BathroomFrame',B.doorX,0,B.front,Math.PI);
   door=new THREE.Group();door.name='bathroomDoorPivot';door.position.set(B.doorX-B.doorHalf,0,B.front);room.add(door);
   box('bathroom entry door',B.doorHalf*2,2.56,.14,B.doorHalf,1.30,0,doorMat,door);
-  for(const side of [-1,1]){box('door handle',.18,.065,.20,B.doorHalf*2-.18,1.05,side*.115,steel,door);box('door handle plate',.095,.27,.03,B.doorHalf*2-.18,1.05,side*.085,steel,door);}
+  mountArchitecture(door,'BathroomLeaf');
   // One black robot silhouette, not human gender icons.
   const sign=document.createElement('canvas');sign.width=1024;sign.height=256;const c=sign.getContext('2d');c.fillStyle='#e7e5dc';c.fillRect(0,0,1024,256);c.strokeStyle='#35403d';c.lineWidth=8;c.strokeRect(5,5,1014,246);
   c.fillStyle='#171b1a';c.beginPath();c.roundRect(48,47,160,121,22);c.fill();c.fillRect(118,22,18,25);c.beginPath();c.arc(127,19,13,0,Math.PI*2);c.fill();c.fillRect(69,178,118,42);c.fillRect(32,76,13,60);c.fillRect(211,76,13,60);
