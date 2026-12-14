@@ -1,15 +1,20 @@
 {
-  "version": "2026.12.14-blender.8-stage2",
-  "name": "Mustache Mart Blender V8 — stage 2 fixtures",
+  "version": "2026.12.14-blender.8-stage3",
+  "name": "Mustache Mart Blender V8 — stage 3 product packaging",
   "build_date": "2026-12-14",
   "includes": [
+    "Five Blender-authored product silhouettes and individual fictional brands, including metal can seams, ribbed bottle profiles and rectangular cereal carton",
+    "Product labels use physical height UV mapping and retain existing aisle-facing orientation",
+    "Reworked shipping carton flap, tape and printed receiving label with varied lot and product information",
+    "Original 144,000 stock capacity, all four tiers, existing item scale, inventory transfer rules and save compatibility maintained",
+    "Stage 2 30/30 robot test and full browser regression verified at commit 6d44bf4cb1ea06992949fb08f519e60a48baf489"
+  ],
+  "previousChanges": [
     "Blender-authored formed metal shelf decks, rolled edges and stamped wedge supports, preserving four tiers and original stocking coordinates",
     "Detailed upright slot texture and slightly more matte coated metal",
     "Blender-derived wooden slatted pallet construction, fork clearances, fasteners and varied timber; shared between receiving and pickup piles",
     "Instanced shelving and existing distance-based LOD maintained; pallet geometry batched by material",
-    "All original inventory cells, paths, save schema and previous architecture retained"
-  ],
-  "previousChanges": [
+    "All original inventory cells, paths, save schema and previous architecture retained",
     "Blender-authored architecture module recipes reconstructed with material-batched beveled meshes in Three.js",
     "Recessed window assemblies with fitted gaskets, mullions and satin sills; matching original masonry openings",
     "Entrance and bathroom frames, door hardware, mounted customer service header and six Fast Travel facades",
