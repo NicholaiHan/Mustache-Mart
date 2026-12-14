@@ -118,6 +118,7 @@ const {createServer}=require('../server.cjs');
   assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('#audioSettings input')].map(e=>Number(e.value))),[0,22,61,100]);
   console.log('PASS V6 overwrite No/Yes, empty file, portrait rotation, tutorial and four audio sliders');
   await page.evaluate(()=>{document.getElementById('settingsBack').click();document.getElementById('resumeShift').click();});
+  const bathroomFixtures=await page.evaluate(()=>window.__martTest.blenderBathroomStats());assert.equal(bathroomFixtures.bowls,3);assert.equal(bathroomFixtures.seats,3);assert.equal(bathroomFixtures.water,3);assert.equal(bathroomFixtures.stallHardware,3);assert.equal(bathroomFixtures.tiles,5);assert.equal(bathroomFixtures.lights,2);assert(bathroomFixtures.vanity&&bathroomFixtures.drain&&bathroomFixtures.soap&&bathroomFixtures.paper);console.log('PASS Stage 4 Blender ceramic fixtures and tile cladding');
   const room=await page.evaluate(()=>window.__martTest.bathroomV7Stats());assert(room.room&&room.toilets===3&&room.sign&&room.sink&&room.marker&&room.doorBlocked&&!room.doorOpen);
   await page.evaluate(()=>window.__martTest.teleport(298,409.3));await keyboard('KeyE');const opened=await page.evaluate(()=>window.__martTest.bathroomV7Stats());assert(opened.doorOpen&&!opened.doorBlocked&&Math.abs(opened.doorRotation+Math.PI/2)<.001);
   await capture('bathroom-entrance',{x:298,z:409.3,yaw:Math.PI,pitch:0});
