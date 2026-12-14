@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {equipmentMaterial,industrialWheel} from './equipment.js';
 import {createBlenderCrab} from './mm-crab.js';
-import {makeBlenderStocker} from './mm-stocker.js';
+import {makeReferenceStocker} from './mm-r1-stocker.js';
 import {makeBlenderMike} from './mm-mike.js';
 // Customer-service robot (Mike) and autonomous worker machines.
 export function createCharacters({s,add,round,toon,textLabel,getWorld}){
@@ -82,7 +82,7 @@ function wreckedBotAppearance(robot){
 
 function botAppearance(r){
  if(r.wrecked)return wreckedBotAppearance(r);
- return makeBlenderStocker(getWorld(),r);
+ return makeReferenceStocker(getWorld(),r);
 }
 
 return {makeMike,botAppearance,makeMegaCrab};
