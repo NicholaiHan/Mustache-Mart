@@ -1,11 +1,11 @@
 // Blender material/lighting calibration profile; final polish candidate, not yet approved.
 export const POLISH_PROFILE={
   "probeBackground": "#d4dce1",
-  "probeWall": "#e2e5e6",
-  "panelColor": "#f5f6f0",
+  "probeWall": "#f0eee8",
+  "panelColor": "#fff6e9",
   "panelIntensity": 3.15,
-  "fillColor": "#d9e6e8",
-  "probeBlur": 0.075,
+  "fillColor": "#d9eef2",
+  "probeBlur": 0.085,
   "exposure": 1.04,
   "shadowMapSize": 1024,
   "shadowRadius": 28,
