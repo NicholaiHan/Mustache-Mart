@@ -1064,9 +1064,9 @@ function syncRobots(){
    const body=obj.getObjectByName('liftBody');if(body)body.position.y=height;
    const jack=obj.getObjectByName('liftingJack');if(jack){jack.scale.y=1+height;jack.position.y=.98+height*.5;}
    const crate=obj.getObjectByName('crate');if(crate)crate.visible=r.carry>0;
-   for(const side of [-1,1]){const arm=obj.getObjectByName('stockerArm'+side);if(arm){const reach=r.carry>0?-.65:r.phase==='shelf'?-.4:-.08;arm.rotation.x+=(reach-arm.rotation.x)*.13;arm.rotation.z=side*.10;}}
+   for(const side of [-1,1]){const arm=obj.getObjectByName('stockerArm'+side);if(arm){const reach=obj.userData.referenceStocker?(r.carry>0?0:r.phase==='shelf'?-.14:.24):(r.carry>0?-.65:r.phase==='shelf'?-.4:-.08);arm.rotation.x+=(reach-arm.rotation.x)*.13;arm.rotation.z=obj.userData.referenceStocker?0:side*.10;}}
    const beacon=obj.getObjectByName('repairBeacon');
-   if(beacon){beacon.visible=true;beacon.material.color.set(r.broken?'#f04a3d':'#56e583');beacon.position.y=2.07+height;}
+   if(beacon){beacon.visible=true;beacon.material.color.set(r.broken?'#f04a3d':'#56e583');if(beacon.material.emissive)beacon.material.emissive.copy(beacon.material.color);beacon.position.y=(obj.userData.referenceStocker?2.04:2.07)+height;}
    if(r.broken)obj.rotation.y=Math.sin(performance.now()/600)*.06;
   }else if(robotModels.has(r.id)){const obj=robotModels.get(r.id);obj.visible=false;robotModels.delete(r.id);}
  }
@@ -1698,7 +1698,7 @@ if(DEV_MODE){
    // A temporary QA-only robot exercises the real sync routine without saving.
    const r={id:-9001,placed:true,floor:s.floor,x:aisleX(0),z:bayZ(0),carry:0,phase:'supply',liftY:0,bodyLift:0,broken:false,wrecked:false};
    s.robots.push(r);
-   const snap=()=>{const o=robotModels.get(r.id),lamp=o?.getObjectByName('repairBeacon');let meshes=0;o?.traverse(p=>{if(p.isMesh)meshes++;});return {newModel:!!o?.userData.blenderStocker,meshes,upper:o?.getObjectByName('liftBody')?.position.y,jack:o?.getObjectByName('liftingJack')?.scale.y,left:!!o?.getObjectByName('stockerArm-1'),right:!!o?.getObjectByName('stockerArm1'),armAngle:o?.getObjectByName('stockerArm-1')?.rotation.x,beacon:lamp?.material.color.getHexString(),beaconY:lamp?.position.y,carry:o?.getObjectByName('crate')?.visible,platformHeight:o?.position.y};};
+   const snap=()=>{const o=robotModels.get(r.id),lamp=o?.getObjectByName('repairBeacon');let meshes=0;o?.traverse(p=>{if(p.isMesh)meshes++;});return {newModel:!!o?.userData.blenderStocker,referenceModel:!!o?.userData.referenceStocker,assetSHA256:o?.userData.assetSHA256,meshes,upper:o?.getObjectByName('liftBody')?.position.y,jack:o?.getObjectByName('liftingJack')?.scale.y,left:!!o?.getObjectByName('stockerArm-1'),right:!!o?.getObjectByName('stockerArm1'),armAngle:o?.getObjectByName('stockerArm-1')?.rotation.x,beacon:lamp?.material.color.getHexString(),beaconY:lamp?.position.y,carry:o?.getObjectByName('crate')?.visible,platformHeight:o?.position.y};};
    try{syncRobots();const idle=snap();Object.assign(r,{carry:8,phase:'shelf',bodyLift:2,liftY:4.75});syncRobots();const raised=snap();r.broken=true;syncRobots();const broken=snap();return {idle,raised,broken};}
    finally{const o=robotModels.get(r.id);if(o)world.remove(o);robotModels.delete(r.id);s.robots.splice(s.robots.indexOf(r),1);}
   },
