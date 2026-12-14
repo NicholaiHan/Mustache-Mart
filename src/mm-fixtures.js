@@ -24,7 +24,7 @@ function merge(parts,sx=1,sz=1){
  }
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(norm,3));g.computeBoundingBox();g.computeBoundingSphere();return g;
 }
-export const fixtureGeometry=name=>merge(FIXTURES[name]);
+export const fixtureGeometry=name=>name==='FixtureShelfDeck'?moldedGeometry(2.64,.11,7.76,.025,'near'):name==='FixtureShelfRail'?moldedGeometry(.09,.18,7.74,.021,'near'):merge(FIXTURES[name]);
 export function mountFixturePallet(parent,width,depth){
  const groups=new Map();
  for(const p of FIXTURES.FixturePallet){
