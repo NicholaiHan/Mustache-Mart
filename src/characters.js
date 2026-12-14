@@ -2,76 +2,10 @@ import * as THREE from 'three';
 import {equipmentMaterial,industrialWheel} from './equipment.js';
 import {createNaturalCrab} from './natural-crab.js';
 import {makeBlenderStocker} from './mm-stocker.js';
+import {makeBlenderMike} from './mm-mike.js';
 // Customer-service robot (Mike) and autonomous worker machines.
 export function createCharacters({s,add,round,toon,textLabel,getWorld}){
-function makeMike(x,z){
- // MUSTACHE MIKE: a stationary, premium concierge robot, intentionally unlike
- // wheeled stocker bots. Ceramic chassis, expressively lit face and articulated arms.
- const guy=new THREE.Group();add(guy);
- const pearl=equipmentMaterial('#e5e9e5',.24,.27);
- const enamel=equipmentMaterial('#f3efe4',.11,.34);
- const trim=equipmentMaterial('#687779',.58,.29);
- const graphite=equipmentMaterial('#17282d',.24,.26);
- const white=equipmentMaterial('#f8faf7',.04,.32);
- const brass=equipmentMaterial('#bd925e',.55,.3);
- const mint=new THREE.MeshStandardMaterial({color:'#a7e7de',emissive:'#69d4c3',emissiveIntensity:1.6,roughness:.25});
- const eyeWhite=new THREE.MeshBasicMaterial({color:'#ffffff'});
- const base=round(1.18,.27,1.0,graphite,guy);base.position.set(0,.15,0);
- const foot=round(1.04,.31,.84,trim,guy);foot.position.set(0,.43,0);
- const center=round(.55,.83,.54,graphite,guy);center.position.set(0,.91,0);
- for(const zoff of [-.24,.24]){
-   const piston=new THREE.Mesh(new THREE.CylinderGeometry(.095,.11,.82,14),trim);
-   piston.position.set(0,1.02,zoff);guy.add(piston);
- }
- const torso=round(1.16,1.37,.78,pearl,guy);torso.position.set(0,1.77,0);
- const waist=round(.95,.15,.71,brass,guy);waist.position.set(0,1.15,0);
- const chest=round(.93,.7,.09,enamel,guy);chest.position.set(0,1.83,.4);
- const inset=round(.67,.25,.055,graphite,guy);inset.position.set(0,1.95,.474);
- const signal=round(.32,.08,.059,mint,guy);signal.position.set(0,1.99,.514);
- for(const sign of [-1,1]){
-   const shoulder=new THREE.Mesh(new THREE.SphereGeometry(.24,20,16),trim);
-   shoulder.position.set(sign*.67,2.1,0);guy.add(shoulder);
-   const arm=round(.27,.84,.35,pearl,guy);arm.position.set(sign*.78,1.65,.02);
-   const cuff=round(.3,.12,.38,brass,guy);cuff.position.set(sign*.78,1.28,.02);
-   const hand=round(.29,.28,.37,graphite,guy);hand.position.set(sign*.78,1.1,.02);
- }
- const neck=round(.4,.36,.42,graphite,guy);neck.position.set(0,2.57,0);
- const ring=round(.57,.12,.5,brass,guy);ring.position.set(0,2.68,0);
- const head=new THREE.Group();head.name='mikeServoHead';guy.add(head);head.position.set(0,2.93,0);
- const skull=round(1.06,.91,.83,pearl,head);skull.position.set(0,0,0);
- const brow=round(.91,.14,.89,enamel,head);brow.position.set(0,.39,.01);
- const face=round(.88,.57,.064,graphite,head);face.position.set(0,-.035,.437);
- // Two flat, high-contrast digital pixel matrices embedded in the faceplate.
- // No raised eyeballs or spherical sockets: the LEDs are a single flush layer.
- const eyeOn=new THREE.MeshBasicMaterial({color:'#ebffff'});
- const eyeOff=new THREE.MeshBasicMaterial({color:'#365458'});
- const ledFrame=round(.76,.30,.015,trim,head);ledFrame.position.set(0,.065,.483);
- const ledScreen=round(.72,.25,.01,graphite,head);ledScreen.position.set(0,.065,.495);
- for(const sign of [-1,1]){
-  const bx=sign*.185;
-  for(let row=0;row<3;row++)for(let col=0;col<4;col++){
-   const lit=(row===1)||(row===0&&(col===1||col===2));
-   const cell=round(.037,.039,.002,lit?eyeOn:eyeOff,head);
-   cell.position.set(bx+(col-1.5)*.049,.066+(row-1)*.054,.508);
-  }
-  // Flat white twin-tip mustache on the front glass, not an extruded bulb.
-  const wing=round(.24,.043,.012,white,head);
-  wing.position.set(sign*.147,-.195,.515);
-  wing.rotation.z=-sign*.27;
-  const point=round(.09,.035,.012,white,head);point.position.set(sign*.32,-.172,.515);
-  point.rotation.z=sign*.22;
- }
- const mouthLED=round(.18,.018,.01,mint,head);mouthLED.position.set(0,-.285,.505);
- const sideLens=round(.1,.18,.32,brass,head);sideLens.position.set(.54,-.12,0);
- const hairline=round(.77,.085,.08,brass,head);hairline.position.set(0,.4,.32);
- const badge=round(.63,.2,.055,brass,guy);badge.position.set(0,1.5,.474);
- const name=textLabel('M I K E',.55,.17,'#e8d1ac','#354146',37,'interior');
- name.position.set(0,1.51,.515);guy.add(name);
- const pedestalLight=round(.61,.07,.09,mint,guy);pedestalLight.position.set(0,.43,.45);
- guy.userData.serviceRobot=true;guy.userData.keepProportion=true;guy.position.set(x,0,z);
- return guy;
-}
-
+function makeMike(x,z){return makeBlenderMike({add,textLabel,x,z});}
 
 // Boss hazard: a giant industrial robot crab, about 10m across with active
 // jointed legs and oversized hydraulic pincers. Only one model on the

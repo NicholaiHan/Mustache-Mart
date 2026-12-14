@@ -1,14 +1,17 @@
 {
-  "version": "2026.12.14-blender.8-stage5",
-  "name": "Mustache Mart Blender V8 — stage 5 stocker robots",
+  "version": "2026.12.14-blender.8-stage6",
+  "name": "Mustache Mart Blender V8 — stage 6 Mustache Mike",
   "build_date": "2026-12-14",
   "includes": [
+    "Blender-authored stationary concierge robot: ivory ceramic chassis, brass trim, mechanical joints, pixel eyes and curled white mustache",
+    "Existing Mike upgrade shop, service position, portraits and interaction behavior preserved",
+    "Stage 5 30/30 stocking bots and full browser regression passed at 891f15b18dd4e3536119591cd9178c111e57333c"
+  ],
+  "previousChanges": [
     "Blender-authored 79-part stocker model with material-batched chassis, articulated arms, digital face and grounded industrial wheels",
     "Existing body extension clamp, platform and ladder access, stock carrying visibility and green/red repair lamp preserved",
     "Original wrecked robot model and repair, resale, navigation and save rules unchanged",
-    "Stage 4 30/30 robot tests and full browser regression verified at 189577a257d8f61f0abfea83a4ea30cbca482649"
-  ],
-  "previousChanges": [
+    "Stage 4 30/30 robot tests and full browser regression verified at 189577a257d8f61f0abfea83a4ea30cbca482649",
     "Blender-derived hollow ceramic bowls, oval seats, water surfaces, cisterns, flush buttons and fitted vanity with recessed basin",
     "Stall hardware, wall-mounted mirror, soap and paper dispenser, recessed ceiling lights and tiled interior walls",
     "Original three stalls, black robot sign, opening entrance, second-stall graffiti and all collision/save behavior preserved",
