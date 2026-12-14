@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {createRendering} from './rendering.js';
 import {createStudioLighting} from './studio-lighting.js';
+import {POLISH_PROFILE} from './mm-polish-profile.mjs';
 import {convertLegacySave} from './mega-import.mjs';
 import {createEnvironment} from './environment.js';
 import {createCharacters} from './characters.js';
@@ -17,6 +18,7 @@ import {MEGA,REAR_SHIFT,REAR_WALK,LAST_BAY,crabEligible,EXPRESS_STATIONS,BATHROO
 import {ladderHeight,ladderTop,stackedLadderTop,ROBOT_BODY_EXTENSION,canStockFromHeight} from './ladder.mjs';
 import {moveWithCollisions,isBlocked,blockedEquipment,PAYROLL_LAYOUT as PAY} from './collision.mjs';
 import {cartonTexture} from './textures.js';
+import {addPackedCarton,cartonMaterials,cartonCacheStats} from './carton-model.js';
 import {MIRROR_SAVE_KEY,bestStartupSave,stampSave,guardedSave} from './save-rescue.mjs';
 import {
  FLOORS,AISLES,BAYS,TIERS,SLOTS,CENTS,DOCK,WAREHOUSE_CRATE_SOURCES,nearestWarehouseCrate,CELLS_PER_FLOOR,TOTAL_ITEMS,SAVE_KEY,MAP_WIDTH_MULTIPLIER,MAP_WIDTH_CENTER,toWideX,fromWideX,
@@ -158,7 +160,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.4));
 renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.06;
+renderer.toneMappingExposure=POLISH_PROFILE.exposure;
 document.body.prepend(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color('#d9dfe0');scene.fog=new THREE.Fog('#d9dfe0',60,225);
 const camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.1,255);camera.rotation.order='YXZ';
@@ -528,7 +530,7 @@ function startRobotPlacement(id){
  robotGhost=botAppearance({x:V.x,z:V.z,carry:0,id:-1});
  robotGhost.scale.setScalar(.9);
  robotGhost.traverse(o=>{
-  if(o.isMesh){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=.55;o.material.depthWrite=false;}
+  if(o.isMesh){o.material=o.material.clone();delete o.material.userData.mmSessionShared;o.material.transparent=true;o.material.opacity=.55;o.material.depthWrite=false;}
  });
  notify('ROBOT PLACEMENT · Walk to an aisle and LEFT CLICK to install · Escape cancels');
 }
@@ -1657,11 +1659,12 @@ if(DEV_MODE){
   crabDetailStats(){
    if(!crabModel)return null;
    const components={},names=['naturalCrabShell','naturalCrabUnderside','naturalCrabWalkingLeg','livingCrabClaw','crabKingRidingSaddle',
-    'carapaceRidgeBump','livingEye','crabEyeStalk','pincerTooth','legDactylus','legPropodus','crabAngularCarapaceScute','crabCarapaceSegmentationSeam','crabLegElbowJointCollar','naturalCrabRoundedShellRidge','naturalCrabEdgeSpine','naturalCrabPincerSpike','naturalCrabMandibleTusk','naturalShellFreckle','naturalCrabDorsalSpine','naturalCrabShellScar'];
+    'crabOrganicPincerFinger','carapaceRidgeBump','livingEye','crabEyeStalk','pincerTooth','legDactylus','legPropodus','crabAngularCarapaceScute','crabCarapaceSegmentationSeam','crabLegElbowJointCollar','naturalCrabRoundedShellRidge','naturalCrabEdgeSpine','naturalCrabPincerSpike','naturalCrabMandibleTusk','naturalShellFreckle','naturalCrabDorsalSpine','naturalCrabShellScar'];
    crabModel.traverse(node=>{if(names.includes(node.name))components[node.name]=(components[node.name]||0)+1;});
    const shell=crabModel.getObjectByName('naturalCrabShell');
    const shellTriangles=(shell?.geometry?.index?.count??shell?.geometry?.getAttribute('position')?.count??0)/3;
-   return {shellTriangles,components,...crabModel.userData.detailStats,walkingLegs:crabModel.userData.legs?.length||0,
+   let metalMeshes=0,meshCount=0,allFinite=true;crabModel.traverse(o=>{if(o.isMesh){meshCount++;if(o.material?.metalness>0)metalMeshes++;if(!o.geometry?.attributes.position||!Array.from(o.position.toArray()).every(Number.isFinite))allFinite=false;}});
+   return {shellTriangles,components,metalMeshes,meshCount,allFinite,warningLights:crabModel.userData.warningLights?.length||0,...crabModel.userData.detailStats,walkingLegs:crabModel.userData.legs?.length||0,
     animatedClaws:crabModel.userData.jaws?.length||0,
     clawScales:(crabModel.userData.jaws||[]).map(j=>({x:j.scale.x,y:j.scale.y,z:j.scale.z,crusher:!!j.userData.crusherClaw}))};
   },
@@ -1670,6 +1673,26 @@ if(DEV_MODE){
   menuV5Stats(){let stations=0,wallPieces=0;world.traverse(o=>{if(o.name==='expressStation')stations++;if(/^fastTravel(BackWall|SideWall|FrontPier|FrontHeader)$/.test(o.name))wallPieces++;});return {stations,wallPieces,sessionStarted,modal,shiftId,lookPromptHidden:$('lookPrompt').hidden,locked:document.pointerLockElement===renderer.domElement,yaw:V.yaw,pitch:V.pitch,saveCount:listSlots(localStorage).length,bindings:{...bindings}};},
   bathroomV7Stats(){const room=world.getObjectByName('robotBathroom'),door=world.getObjectByName('bathroomDoorPivot');let toilets=0;room?.traverse(o=>{if(/^bathroomToilet[123]$/.test(o.name))toilets++;});return {room:!!room,toilets,doorOpen:s.bathroomOpen,doorRotation:door?.rotation.y,sign:!!room?.getObjectByName('bathroom robot sign'),sink:!!room?.getObjectByName('sink basin'),marker:!!room?.getObjectByName('interactableGraffitiMarker'),strokes:s.graffiti.length,travel:fastTravelUnlocked(s),doorBlocked:blockedEquipment(s,BATHROOM.doorX,BATHROOM.front,.34,{ignoreRobots:true})};},
   buyTravelV7(){return purchase(s,'fastTravel');},
+  polishResourceProbe(){
+   const materials=cartonMaterials(),variant=2;let first=null,sharedDisposals=0,ordinaryDisposals=0,reuses=0,robotReuses=0;
+   const watched=new Set(),watch=o=>{if(!watched.has(o)){watched.add(o);o.addEventListener('dispose',onShared);}},onShared=()=>sharedDisposals++;
+   let stockerGeo=null;
+   try{
+    for(let i=0;i<30;i++){
+     const group=new THREE.Group();scene.add(group);
+     const a=addPackedCarton({round,parent:group,x:0,y:0,z:0,materials,variant});
+     const body=a.children[0],label=a.getObjectByName('blenderShippingLabel');
+     if(!first){first={body:body.geometry,label:label.material,texture:label.material.map};for(const o of Object.values(first))watch(o);}
+     else if(body.geometry===first.body&&label.material===first.label&&label.material.map===first.texture)reuses++;
+     const robot=botAppearance({x:0,z:0,carry:0,id:-9100});world.remove(robot);group.add(robot);
+     let part=null;robot.getObjectByName('blenderStocker:StockerBase').traverse(o=>{if(!part&&o.isMesh)part=o.geometry;});
+     if(!stockerGeo){stockerGeo=part;watch(part);}else if(part===stockerGeo)robotReuses++;
+     const temporary=new THREE.BoxGeometry(1,1,1);temporary.addEventListener('dispose',()=>ordinaryDisposals++);group.add(new THREE.Mesh(temporary,new THREE.MeshBasicMaterial()));
+     clearWorld(group);
+    }
+    return {reuses,robotReuses,sharedDisposals,ordinaryDisposals,cache:cartonCacheStats(),exposure:renderer.toneMappingExposure};
+   }finally{for(const o of watched)o.removeEventListener('dispose',onShared);}
+  },
   blenderMikeStats(){const m=world.getObjectByName('blenderMustacheMike'),head=m?.getObjectByName('mikeServoHead');let on=0,off=0,meshes=0;m?.traverse(o=>{if(o.isMesh)meshes++;if(o.name==='Lit eye dot')on++;if(o.name==='Inactive eye dot')off++;});return {model:!!m?.userData.blenderMike,service:!!m?.userData.serviceRobot,head:!!head,headHeight:head?.position.y,on,off,meshes,mustache:!!head?.getObjectByName('Signature white curled moustache'),badge:!!m?.getObjectByName('mikeNameplate')};},
   blenderStockerProbe(){
    // A temporary QA-only robot exercises the real sync routine without saving.

@@ -1,17 +1,15 @@
 import * as THREE from 'three';
 import {equipmentMaterial,industrialWheel} from './equipment.js';
-import {createNaturalCrab} from './natural-crab.js';
+import {createBlenderCrab} from './mm-crab.js';
 import {makeBlenderStocker} from './mm-stocker.js';
 import {makeBlenderMike} from './mm-mike.js';
 // Customer-service robot (Mike) and autonomous worker machines.
 export function createCharacters({s,add,round,toon,textLabel,getWorld}){
 function makeMike(x,z){return makeBlenderMike({add,textLabel,x,z});}
 
-// Boss hazard: a giant industrial robot crab, about 10m across with active
-// jointed legs and oversized hydraulic pincers. Only one model on the
-// currently viewed floor is rendered; the rules track all floors independently.
-// Natural animal model lives in its own module, away from robot geometry.
-function makeMegaCrab(){return createNaturalCrab({getWorld,tamed:!!s.levels.crabKing});}
+// Giant organic crab, with stylized chitin and articulated natural claws.
+// Render-only; the existing rules and saved patrol state remain authoritative.
+function makeMegaCrab(){return createBlenderCrab({getWorld,tamed:!!s.levels.crabKing});}
 // Comedic, irreparable wreck: detached, cracked head on the floor, a tall
 // exposed coiled spring instead of a neck, and scattered screws and bolts.
 function wreckedBotAppearance(robot){

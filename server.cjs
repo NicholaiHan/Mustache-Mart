@@ -32,6 +32,7 @@ const PUBLIC_FILES = new Map([
   ['/src/mm-robot-assets.mjs', ['src/mm-robot-assets.mjs', 'text/javascript; charset=utf-8']],
   ['/src/mm-mike-assets.mjs', ['src/mm-mike-assets.mjs', 'text/javascript; charset=utf-8']],
   ['/src/mm-mike.js', ['src/mm-mike.js', 'text/javascript; charset=utf-8']],
+  ['/src/mm-polish-profile.mjs', ['src/mm-polish-profile.mjs', 'text/javascript; charset=utf-8']],
   ['/src/mm-stocker.js', ['src/mm-stocker.js', 'text/javascript; charset=utf-8']],
   ['/src/characters.js', ['src/characters.js', 'text/javascript; charset=utf-8']],
   ['/src/equipment.js', ['src/equipment.js', 'text/javascript; charset=utf-8']],
@@ -46,6 +47,8 @@ const PUBLIC_FILES = new Map([
   ['/src/visual-proportions.js', ['src/visual-proportions.js', 'text/javascript; charset=utf-8']],
   ['/src/elevator-ui.js', ['src/elevator-ui.js', 'text/javascript; charset=utf-8']],
   ['/src/carton-model.js', ['src/carton-model.js', 'text/javascript; charset=utf-8']],
+  ['/src/mm-crab-assets.mjs', ['src/mm-crab-assets.mjs', 'text/javascript; charset=utf-8']],
+  ['/src/mm-crab.js', ['src/mm-crab.js', 'text/javascript; charset=utf-8']],
   ['/src/natural-crab.js', ['src/natural-crab.js', 'text/javascript; charset=utf-8']],
   ['/vendor/three.module.js', ['vendor/three.module.js', 'text/javascript; charset=utf-8']]
 ]);

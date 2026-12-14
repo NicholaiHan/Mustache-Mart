@@ -1,7 +1,7 @@
 name: Mega floor browser QA
 on:
   push:
-    branches: [mega-floor-core, visual-overhaul-v2, visual-structural-v3, robot-access-visual-v4, v5-menu-logistics, v6-save-audio-hud, v7-bathroom-architecture, blender-v8-environment, blender-v8-fixtures, blender-v8-bathroom, blender-v8-robots, blender-v8-mike]
+    branches: [mega-floor-core, visual-overhaul-v2, visual-structural-v3, robot-access-visual-v4, v5-menu-logistics, v6-save-audio-hud, v7-bathroom-architecture, blender-v8-environment, blender-v8-fixtures, blender-v8-bathroom, blender-v8-robots, blender-v8-mike, blender-v8-crab, blender-v8-final]
   workflow_dispatch:
 permissions:
   contents: read
@@ -29,6 +29,8 @@ jobs:
       - run: node tests/blender-stage4.qa.mjs
       - run: node tests/blender-stage5.qa.mjs
       - run: node tests/blender-stage6.qa.mjs
+      - run: node tests/blender-stage7.qa.mjs
+      - run: node tests/blender-stage8.qa.mjs
       - run: node tests/mega-browser.qa.cjs
       - uses: actions/upload-artifact@v4
         if: always()
