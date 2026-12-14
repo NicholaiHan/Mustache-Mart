@@ -92,7 +92,7 @@ const {createServer}=require('../server.cjs');
   await capture('side-wall-details',{x:0,z:35,yaw:Math.PI/2,pitch:.15});
   await capture('customer-service-header',{x:8,z:-4,yaw:0,pitch:.38});
   const crab=await page.evaluate(()=>{const t=window.__martTest;t.crabTest.spawn();return {details:t.crabDetailStats(),patrol:t.crabRideStatus().patrol};});
-  assert(crab.details,'crab model present');
+  assert(crab.details?.blenderCrab&&crab.details.organic,'Blender organic crab model present');assert.equal(crab.details.walkingLegs,8);assert.equal(crab.details.animatedClaws,2);assert.equal(crab.details.components.crabOrganicPincerFinger,4);assert.equal(crab.details.components.livingEye,2);assert.equal(crab.details.components.pincerTooth,12);assert.equal(crab.details.metalMeshes,0);assert.equal(crab.details.warningLights,0);assert.equal(crab.details.meshCount,109);assert(crab.details.allFinite&&crab.details.shellTriangles>=3000);assert.equal(crab.details.clawScales.filter(c=>c.crusher).length,1);console.log('PASS Stage 7 Blender organic crab anatomy, nonmetallic materials and animation pivots');
   await capture('realistic-crab',{x:crab.patrol.x,z:Math.max(-7,crab.patrol.z-10),yaw:Math.PI,pitch:.10});
   await page.evaluate(()=>window.__martTest.crabTest.auto());
   assert.deepEqual(errors,[]);
