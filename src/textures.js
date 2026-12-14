@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {PRODUCT_ASSETS} from './mm-product-assets.mjs';
 // Deterministic procedural game textures: no external assets, networks or downloads.
 // Every texture is reused by instanced materials and released on world rebuild.
 function canvas(w=512,h=512){const c=document.createElement('canvas');c.width=w;c.height=h;return [c,c.getContext('2d')];}
@@ -47,43 +48,53 @@ export function matteWallTexture(){
  noise(ctx,512,512,3500,71);
  return texture(c,9,1.2);
 }
-const defs=[
- {name:'TOMATO SOUP',sub:'SLOW SIMMERED',bg:'#ad4638',side:'#752c23',accent:'#e9ad62',kind:'soup',amount:'400 g'},
- {name:'SPRING WATER',sub:'NATURAL MINERAL WATER',bg:'#b3d9e1',side:'#397e99',accent:'#ebf9ff',kind:'water',amount:'500 mL'},
- {name:'RED WINE',sub:'VINTAGE TABLE RED',bg:'#39493a',side:'#27342a',accent:'#a46a66',kind:'wine',amount:'750 mL'},
- {name:'HONEY OATS',sub:'CRUNCHY WHOLE GRAIN',bg:'#d49b3a',side:'#8d531f',accent:'#f3d394',kind:'cereal',amount:'450 g'},
- {name:'CITRUS SODA',sub:'SPARKLING LEMON LIME',bg:'#578949',side:'#295f43',accent:'#e3e684',kind:'soda',amount:'330 mL'}
-];
+const defs=PRODUCT_ASSETS.map(p=>({...p,bg:'#'+p.hex,side:'#'+p.side,accent:'#'+p.accent,kind:p.key}));
 export function productTexture(type){
  const d=defs[type%defs.length],[c,ctx]=canvas(512,512);
- const surface=ctx.createLinearGradient(0,0,512,0);surface.addColorStop(0,d.side);surface.addColorStop(.28,d.bg);surface.addColorStop(.78,d.bg);surface.addColorStop(1,d.side);
+ const surface=ctx.createLinearGradient(0,0,512,0);surface.addColorStop(0,d.side);surface.addColorStop(.23,d.bg);surface.addColorStop(.77,d.bg);surface.addColorStop(1,d.side);
  ctx.fillStyle=surface;ctx.fillRect(0,0,512,512);
- const top=type===1?151:type===2?140:36, bottom=type===1?340:type===2?396:477;
- ctx.fillStyle=type===1?'#f3fbfc':'#f5e9d2';ctx.fillRect(0,top,512,bottom-top);
- ctx.fillStyle=d.side;ctx.fillRect(0,top,512,9);ctx.fillRect(0,bottom-7,512,7);
- // Authored fictional packaging artwork: no downloaded logos or real brands.
- ctx.save();ctx.translate(210,(top+bottom)/2);
- const med=Math.min(62,(bottom-top)*.20);
- ctx.fillStyle=d.accent;ctx.beginPath();ctx.arc(0,0,med,0,Math.PI*2);ctx.fill();
- if(d.kind==='water'){ctx.fillStyle='#4c8ea9';ctx.beginPath();ctx.moveTo(-med*.8,med*.55);ctx.lineTo(-med*.2,-med*.7);ctx.lineTo(med*.2,-med*.16);ctx.lineTo(med*.55,-med*.62);ctx.lineTo(med*.9,med*.55);ctx.closePath();ctx.fill();}
- else if(d.kind==='soup'||d.kind==='soda'){
-  ctx.fillStyle=d.kind==='soup'?'#b82f29':'#b7c34b';ctx.beginPath();ctx.arc(0,0,med*.73,0,Math.PI*2);ctx.fill();
-  ctx.strokeStyle='#fff3c3';ctx.lineWidth=3;for(let i=0;i<6;i++){ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(i*Math.PI/3)*med*.66,Math.sin(i*Math.PI/3)*med*.66);if(d.kind==='soda')ctx.stroke();}
-  ctx.fillStyle='#52764b';ctx.fillRect(-med*.13,-med*.84,med*.26,med*.19);
- }else if(d.kind==='cereal'){ctx.fillStyle='#b3823e';for(let i=0;i<9;i++){ctx.beginPath();ctx.ellipse(Math.cos(i*2.4)*med*.53,Math.sin(i*2.4)*med*.56,med*.16,med*.27,i*.5,0,Math.PI*2);ctx.fill();}}
- else{ctx.fillStyle='#6f3d52';for(let i=0;i<7;i++){ctx.beginPath();ctx.arc(Math.cos(i*2.2)*med*.40,Math.sin(i*2.2)*med*.40,med*.24,0,Math.PI*2);ctx.fill();}}
+ const top=type===1?180:type===2?200:type===3?18:52,bottom=type===1?391:type===2?422:type===3?494:460;
+ const h=bottom-top,center=type===3?190:210;
+ ctx.fillStyle=d.side;ctx.fillRect(0,top,512,h);
+ ctx.fillStyle=type===1?'#f2fbfb':'#f4ebd8';ctx.fillRect(0,top+7,512,h-14);
+ // The entire readable front occupies the aisle-facing sector of each wrap.
+ const x=center,y=top+h*.57,med=Math.min(type===3?71:54,h*.20);
+ ctx.fillStyle=d.side;ctx.fillRect(x-146,top+8,292,h*.205);
+ ctx.fillStyle='#fff5e2';ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.font=(type===2?'700 ':'800 ')+Math.floor(Math.min(27,h*.115))+'px Georgia, serif';ctx.fillText(d.brand,x,top+h*.115,282);
+ ctx.fillStyle=d.side;ctx.font='900 '+Math.floor(Math.min(36,h*.15))+'px "Arial Narrow", Arial, sans-serif';ctx.fillText(d.name,x,top+h*.32,288);
+ ctx.save();ctx.translate(x,y);ctx.fillStyle=d.accent;ctx.beginPath();ctx.arc(0,0,med,0,Math.PI*2);ctx.fill();
+ if(d.kind==='water'){
+  ctx.fillStyle='#48849b';ctx.beginPath();ctx.moveTo(-med*.88,med*.55);ctx.lineTo(-med*.25,-med*.7);ctx.lineTo(med*.13,-med*.05);ctx.lineTo(med*.52,-med*.57);ctx.lineTo(med*.88,med*.55);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#edf9f9';ctx.beginPath();ctx.moveTo(-med*.47,-med*.25);ctx.lineTo(-med*.25,-med*.7);ctx.lineTo(0,-med*.25);ctx.closePath();ctx.fill();
+ }else if(d.kind==='soup'){
+  ctx.fillStyle='#b44135';for(const [dx,dy,r] of [[-.34,.05,.40],[.28,.14,.43],[.05,-.25,.42]]){ctx.beginPath();ctx.arc(dx*med,dy*med,r*med,0,Math.PI*2);ctx.fill();}
+  ctx.strokeStyle='#4f7549';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,-med*.28);ctx.lineTo(-med*.19,-med*.78);ctx.stroke();
+ }else if(d.kind==='soda'){
+  ctx.fillStyle='#f2d55b';ctx.beginPath();ctx.arc(0,0,med*.82,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff7d2';ctx.lineWidth=3;
+  for(let i=0;i<8;i++){ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(i*Math.PI/4)*med*.73,Math.sin(i*Math.PI/4)*med*.73);ctx.stroke();}
+ }else if(d.kind==='cereal'){
+  ctx.fillStyle='#b18143';for(let i=0;i<13;i++){ctx.beginPath();ctx.ellipse(Math.cos(i*2.4)*med*.57,Math.sin(i*2.4)*med*.57,med*.12,med*.23,i*.7,0,Math.PI*2);ctx.fill();}
+ }else{
+  ctx.fillStyle='#704351';for(let i=0;i<7;i++){ctx.beginPath();ctx.arc(Math.cos(i*2.2)*med*.41,Math.sin(i*2.2)*med*.41,med*.23,0,Math.PI*2);ctx.fill();}
+ }
  ctx.restore();
- ctx.fillStyle=d.side;ctx.textAlign='center';ctx.font='800 21px sans-serif';ctx.fillText('MUSTACHE MART',210,top+34,290);
- ctx.font='900 36px sans-serif';ctx.fillText(d.name,210,top+72,330);
- ctx.font='600 15px sans-serif';ctx.fillText(d.sub,210,bottom-36,320);
- ctx.font='600 15px sans-serif';ctx.fillText(d.amount,210,bottom-16);
- // A separate information and barcode panel makes the package read as printed retail stock.
- ctx.fillStyle='#fffef5';ctx.fillRect(383,top+20,120,bottom-top-40);
- ctx.textAlign='left';ctx.fillStyle='#263239';ctx.font='bold 12px sans-serif';ctx.fillText('PRODUCT INFO',389,top+34,108);
- for(let j=0;j<6;j++){ctx.fillRect(390,top+44+j*11,100-(j%3)*17,2);}
- for(let j=0;j<22;j++)ctx.fillRect(390+j*4,bottom-58,1+(j*7)%3,26);
- noise(ctx,512,512,1100,37+type);
- const map=texture(c);if(type!==3)map.offset.x=210/512;return map;
+ ctx.fillStyle=d.side;ctx.textAlign='center';ctx.font='600 '+Math.floor(Math.min(16,h*.07))+'px Arial, sans-serif';ctx.fillText(d.sub,x,top+h*.83,292);ctx.font='700 15px Arial';ctx.fillText(d.amount,x,top+h*.92,120);
+ ctx.fillStyle='#f9f5e8';ctx.fillRect(382,top+16,120,h-32);ctx.fillStyle='#263239';ctx.textAlign='left';ctx.font='bold 11px sans-serif';ctx.fillText('PRODUCT INFO',389,top+29,105);
+ for(let k=0;k<6;k++)ctx.fillRect(390,top+41+k*10,100-(k%3)*18,2);
+ for(let k=0;k<25;k++)ctx.fillRect(390+k*4,bottom-51,1+(k*7)%3,22);
+ noise(ctx,512,512,1000,37+type);
+ const map=texture(c);if(type!==3)map.offset.x=center/512;
+ map.userData={brand:d.brand,blenderPackaging:true,frontU:center/512};return map;
+}
+export function shippingLabelTexture(variant=0){
+ const [c,ctx]=canvas(512,256);const d=defs[variant%defs.length];
+ ctx.fillStyle='#f2f0e3';ctx.fillRect(0,0,512,256);ctx.fillStyle='#39473d';ctx.textAlign='left';
+ ctx.font='800 32px Arial';ctx.fillText('MUSTACHE MART',24,38);ctx.font='700 22px Arial';ctx.fillText(d.name,24,69,464);
+ ctx.font='500 17px Arial';ctx.fillText('RECEIVING  /  LOT '+String(1000+variant).padStart(4,'0'),24,96);ctx.fillText('KEEP DRY  •  THIS SIDE UP',24,120);
+ for(let k=0;k<68;k++){const x=24+k*6;ctx.fillRect(x,137,1+(k*11)%4,70);}
+ ctx.font='500 18px monospace';ctx.fillText('MM '+String(variant).padStart(5,'0')+'  '+String(24000+variant*7),24,235);
+ return texture(c);
 }
 export function cartonTexture(){
  const [c,ctx]=canvas(512,512);
