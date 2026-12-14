@@ -18,7 +18,7 @@ function itemGeometry(type){
  if(type===3){
   const carton=moldedGeometry(...spec.dimensions,.014,'far');
   const uv=carton.attributes.uv;for(let i=0;i<uv.count;i++){const face=Math.floor(i/25),u=uv.getX(i),v=uv.getY(i);uv.setXY(i,face===4||face===5?u*.74:.75+u*.25,v);}uv.needsUpdate=true;
-  carton.translate(0,spec.dimensions[1]/2,0);carton.userData={productShape:'cereal-box',brand:spec.brand,blenderProfile:true};return carton;
+  carton.translate(0,spec.dimensions[1]/2,0);carton.userData={...carton.userData,productShape:'cereal-box',brand:spec.brand,blenderProfile:true};return carton;
  }
  const height=spec.profile.at(-1)[1];
  const body=new THREE.LatheGeometry(spec.profile.map(([r,y])=>new THREE.Vector2(r,y)),type===0||type===4?32:28);
@@ -358,8 +358,8 @@ function buildShell(){
  }
  // Removed freestanding rear shutter; exterior wall stays intact.
  const utility=new THREE.Group();utility.name='perimeterWallUtilities';utility.userData.proportionFixed=true;shell.add(utility);
- const utilitySteel=new THREE.MeshStandardMaterial({color:'#87939b',metalness:.35,roughness:.37});
- const utilityDark=new THREE.MeshStandardMaterial({color:'#414d54',metalness:.16,roughness:.56});
+ const utilitySteel=r1Finish('enamel');
+ const utilityDark=r1Finish('graphite');
  const safetyRed=new THREE.MeshPhysicalMaterial({color:'#a23d36',roughness:.34,clearcoat:.22});
  function wallPart(name,w,h,d,x,y,z,mat){const mesh=new THREE.Mesh(moldedGeometry(w,h,d,Math.min(.09,Math.min(w,h,d)*.22),'far'),mat);mesh.name=name;mesh.position.set(x,y,z);utility.add(mesh);return mesh;}
  for(const side of [-1,1]){const wallX=side<0?left+.25:right-.25;const into=-side;
@@ -391,9 +391,9 @@ function buildCreativeReceiving(){
  const gantry=new THREE.Group();gantry.name='fireExitSidePortalGantry';
  gantry.position.x=-3.20;root.add(gantry);
  let portalParent=gantry;
- const steel=new THREE.MeshStandardMaterial({color:'#5b7776',metalness:.57,roughness:.34});
- const dark=new THREE.MeshStandardMaterial({color:'#193b3b',metalness:.26,roughness:.49});
- const brass=new THREE.MeshStandardMaterial({color:'#e5b947',metalness:.35,roughness:.28,emissive:'#69470b',emissiveIntensity:.16});
+ const steel=r1Finish('steel');
+ const dark=r1Finish('graphite');
+ const brass=r1Finish('orange',{emissive:'#a34e14',emissiveIntensity:.12});
  const glow=new THREE.MeshBasicMaterial({color:'#f8eb9c'});
  const mint=new THREE.MeshBasicMaterial({color:'#a8ffdd'});
  const R=(w,h,d,material,x,y,z)=>{
