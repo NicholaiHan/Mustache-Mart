@@ -25,6 +25,7 @@ jobs:
       - run: node tests/bathroom-v7.qa.mjs
       - run: node tests/blender-stage1.qa.mjs
       - run: node tests/blender-stage2.qa.mjs
+      - run: node tests/blender-stage3.qa.mjs
       - run: node tests/mega-browser.qa.cjs
       - uses: actions/upload-artifact@v4
         if: always()
