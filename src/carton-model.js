@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {mountFixturePallet} from './mm-fixtures.js';
 
 // Single packing-carton model shared by pickup inventory and backroom props.
 // Presentation-only; there is no item creation or transfer logic in this file.
@@ -37,10 +38,6 @@ export function addInventoryPallet({round,parent,materials,x=0,z=0,width=2.1,dep
  // Without this, widened aisles shrink each individual face but move boxes
  // apart, leaving malformed gaps and stretched inventory pallets.
  g.userData.keepProportion=true;g.userData.palletDimensions={width,depth};
- const deck=round(width,.16,depth,materials.wood,g);deck.position.y=.20;
- for(const xx of [-width*.38,0,width*.38]){
-  const foot=round(.20,.21,depth*.86,materials.slat,g);
-  foot.position.set(xx,.10,0);
- }
+ mountFixturePallet(g,width,depth);
  return g;
 }
