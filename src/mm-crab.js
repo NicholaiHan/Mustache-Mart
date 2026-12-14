@@ -6,18 +6,18 @@ const size=128,data=new Uint8Array(size*size*4);let seed=0x8e97c3;
 for(let y=0;y<size;y++)for(let x=0;x<size;x++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const v=Math.max(0,Math.min(255,183+(seed>>>26)+6*Math.sin(x*.20+y*.17)+4*Math.sin(y*.62+Math.sin(x*.21)))),k=(y*size+x)*4;data[k]=data[k+1]=data[k+2]=v;data[k+3]=255;}
 const cuticle=new THREE.DataTexture(data,size,size);cuticle.wrapS=cuticle.wrapT=THREE.RepeatWrapping;cuticle.magFilter=cuticle.minFilter=THREE.LinearFilter;cuticle.needsUpdate=true;cuticle.userData.mmSessionShared=true;
 function material(hex,rough){
- const key=hex+':'+rough;if(!materials.has(key)){const m=new THREE.MeshStandardMaterial({color:'#'+hex,roughness:rough,metalness:0});if(hex!=='221913'&&hex!=='FFF2D8'){m.bumpMap=cuticle;m.bumpScale=.026;}m.userData.mmSessionShared=true;materials.set(key,m);}return materials.get(key);
+ const key=hex+':'+rough;if(!materials.has(key)){const m=new THREE.MeshPhysicalMaterial({color:'#'+hex,roughness:Math.max(.29,rough*.78),metalness:0,clearcoat:rough<.8?.16:0,clearcoatRoughness:.36});if(hex!=='221913'&&hex!=='FFF2D8'){m.bumpMap=cuticle;m.bumpScale=.008;}m.userData.mmSessionShared=true;materials.set(key,m);}return materials.get(key);
 }
 function makeGeometry(v,indices,uv){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();return g;}
 function shellGeometry(outline,rings,n){
  const per=[];for(let j=0;j<n;j++){const u=j/n*outline.length,i=Math.floor(u),t=u-i;const p=[-1,0,1,2].map(k=>outline[(i+k+outline.length)%outline.length]);per.push([0,1].map(k=>.5*(2*p[1][k]+(-p[0][k]+p[2][k])*t+(2*p[0][k]-5*p[1][k]+4*p[2][k]-p[3][k])*t*t+(-p[0][k]+3*p[1][k]-3*p[2][k]+p[3][k])*t*t*t)));}
  const v=[0,4.25,0],indices=[],uv=[.5,.5];
- for(const [scale,y] of rings)for(const [x,z] of per){const xx=x*scale,zz=z*scale,yy=y+(.045*Math.cos(xx*2.1)*Math.cos(zz*1.8)+.022*Math.sin(xx*4.1+zz*2.2))*Math.min(1,scale*3)-.032*Math.abs(zz);v.push(xx,yy,zz);uv.push(xx/6+.5,zz/5+.5);}
+ for(const [scale,y] of rings)for(const [x,z] of per){const xx=x*scale,zz=z*scale,yy=y+(.018*Math.cos(xx*2.1)*Math.cos(zz*1.8)+.008*Math.sin(xx*4.1+zz*2.2))*Math.min(1,scale*3)-.032*Math.abs(zz);v.push(xx,yy,zz);uv.push(xx/6+.5,zz/5+.5);}
  for(let j=0;j<n;j++)indices.push(0,1+(j+1)%n,1+j);
  for(let i=0;i<rings.length-1;i++)for(let j=0;j<n;j++){const a=1+i*n+j,b=1+i*n+(j+1)%n;indices.push(a,b,b+n,a,b+n,a+n);}
  const bottom=v.length/3;v.push(0,3.12,0);uv.push(.5,.5);for(let j=0;j<n;j++)indices.push(bottom,1+(rings.length-1)*n+j,1+(rings.length-1)*n+(j+1)%n);
  const g=makeGeometry(v,indices,uv),colors=[];
- for(let i=0;i<v.length;i+=3){const [x,y,z]=v.slice(i,i+3),t=Math.max(0,Math.min(1,(y-3.18)/1.07)),edge=Math.min(1,Math.abs(x)/2.92),k=.96+.035*Math.sin(x*2.3+z*2.9)+.02*Math.sin(z*6-x*4);colors.push((.34+.19*t-.04*edge)*k,(.09+.085*t)*k,(.045+.035*t)*k);}
+ for(let i=0;i<v.length;i+=3){const [x,y,z]=v.slice(i,i+3),t=Math.max(0,Math.min(1,(y-3.18)/1.07)),edge=Math.min(1,Math.abs(x)/2.92),k=.98+.016*Math.sin(x*2.3+z*2.9)+.008*Math.sin(z*6-x*4);colors.push((.44+.24*t-.05*edge)*k,(.115+.12*t)*k,(.052+.055*t)*k);}
  g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));return g;
 }
 function tubeGeometry(points,radii,flatten){
