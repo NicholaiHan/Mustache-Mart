@@ -24,13 +24,13 @@ const excluded=new Set(['stockerArm-1','stockerArm1','crate']);
 const templates=new Map();
 function subassembly(name){
  if(templates.has(name))return templates.get(name);
- const headOnly=name==='R1Helmet';const index=nodes.get(headOnly?'liftBody':name);if(index===undefined)throw Error('Missing '+name);
+ const headOnly=name==='R1Helmet',torsoOnly=name==='R1Torso';const index=nodes.get(headOnly||torsoOnly?'liftBody':name);if(index===undefined)throw Error('Missing '+name);
  const batches=new Map();
  function visit(i,matrix,isRoot=false){
   const n=g.nodes[i],key=n.extras?.game_node||n.name;
   if(!isRoot&&excluded.has(key))return;
   const transform=isRoot?matrix:matrix.clone().multiply(localMatrix(n)),normalMatrix=new THREE.Matrix3().getNormalMatrix(transform);
-  if(n.mesh!==undefined&&(!headOnly||/^(Continuous helmet|Glowing cyan happy eye|Eye stroke cap|Integrated orange ear module)/.test(n.name)))for(const p of g.meshes[n.mesh].primitives){
+  if(n.mesh!==undefined&&(!headOnly||/^(Continuous helmet|Glowing cyan happy eye|Eye stroke cap|Integrated orange ear module)/.test(n.name))&&(!torsoOnly||/^Smooth tapered upper torso/.test(n.name)))for(const p of g.meshes[n.mesh].primitives){
    if((p.mode??4)!==4)throw Error('Expected triangles');
    const pos=accessor(p.attributes.POSITION),normal=accessor(p.attributes.NORMAL),indices=accessor(p.indices);
    let b=batches.get(p.material);if(!b){b={pos:[],normal:[],indices:[],material:materials[p.material]};batches.set(p.material,b);}
@@ -79,5 +79,11 @@ export function mountR1Head(parent,scale=1,angle=0){
  const mark=mountR1Mustache(source);return pivot;
 }
 export function mountR1ServiceArm(parent,side,scale=1){
- const p=mount(parent,'stockerArm'+side);p.position.set(side*.68,2.05,.05);p.rotation.y=Math.PI;p.rotation.x=.24;p.scale.setScalar(scale);return p;
+ const p=mount(parent,'stockerArm'+(-side));p.name='mikeArm'+side;p.position.set(side*.68,2.05,.05);p.rotation.y=Math.PI;p.rotation.x=.24;p.scale.setScalar(scale);return p;
+}
+
+export function mountR1WreckBody(parent){
+ mount(parent,'StockerBase','wreckedR1Base');
+ const upper=new THREE.Group();upper.name='wreckedR1Torso';upper.rotation.z=-.12;parent.add(upper);
+ for(const b of subassembly('R1Torso'))upper.add(new THREE.Mesh(b.geometry,b.material));return upper;
 }
