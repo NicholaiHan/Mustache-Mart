@@ -1670,6 +1670,7 @@ if(DEV_MODE){
   menuV5Stats(){let stations=0,wallPieces=0;world.traverse(o=>{if(o.name==='expressStation')stations++;if(/^fastTravel(BackWall|SideWall|FrontPier|FrontHeader)$/.test(o.name))wallPieces++;});return {stations,wallPieces,sessionStarted,modal,shiftId,lookPromptHidden:$('lookPrompt').hidden,locked:document.pointerLockElement===renderer.domElement,yaw:V.yaw,pitch:V.pitch,saveCount:listSlots(localStorage).length,bindings:{...bindings}};},
   bathroomV7Stats(){const room=world.getObjectByName('robotBathroom'),door=world.getObjectByName('bathroomDoorPivot');let toilets=0;room?.traverse(o=>{if(/^bathroomToilet[123]$/.test(o.name))toilets++;});return {room:!!room,toilets,doorOpen:s.bathroomOpen,doorRotation:door?.rotation.y,sign:!!room?.getObjectByName('bathroom robot sign'),sink:!!room?.getObjectByName('sink basin'),marker:!!room?.getObjectByName('interactableGraffitiMarker'),strokes:s.graffiti.length,travel:fastTravelUnlocked(s),doorBlocked:blockedEquipment(s,BATHROOM.doorX,BATHROOM.front,.34,{ignoreRobots:true})};},
   buyTravelV7(){return purchase(s,'fastTravel');},
+  blenderArchitectureStats(){const modules={};world.traverse(o=>{if(o.name.startsWith('blenderArchitecture:')){const k=o.name.split(':')[1];modules[k]=(modules[k]||0)+1;}});return modules;},
   visualV4Stats(){
    const header=world.getObjectByName('alignedCustomerServiceHeader'),aisle=world.getObjectByName('alignedAisleSign');
    const p=new THREE.Vector3(),q=new THREE.Vector3();header?.getWorldPosition(p);aisle?.getWorldPosition(q);
