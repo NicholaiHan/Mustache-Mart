@@ -456,6 +456,15 @@ button:active:not(:disabled){transform:translateY(1px)}
 .confirmActions{display:flex;gap:12px;justify-content:flex-end}.confirmActions button{min-width:84px}#overwriteYes{background:#9c3f30;color:#fff}
 @media(max-width:600px){#stats .hudStat{padding:3px 8px}#stats .statReading>span{font-size:13px}}
 #graffiti .graffitiPanel{width:min(850px,93vw);max-height:94vh;overflow:auto;background:#eae7da;border:1px solid #596b63;color:#273b34;padding:20px;text-align:left}#graffitiCanvas{display:block;width:100%;height:auto;max-height:65vh;object-fit:contain;touch-action:none;cursor:crosshair;border:2px solid #64706a;background:#e7e3d5}#graffitiCanvas:focus{outline:2px solid #82988b;outline-offset:2px}.graffitiActions{display:flex;justify-content:space-between;gap:12px;margin-top:12px}#graffitiDelete{background:#a23f34;color:#fff}.titleNav #resumeShift:not([hidden]){background:#d5ad70;border-color:#d5ad70;color:#1b302c}.titleNav #resumeShift[hidden]+#play{background:#d5ad70;border-color:#d5ad70;color:#1b302c}
+
+/* R1 family: clean enamel panels, tangerine controls, softer rounded corners. */
+:root{--ink:#344449;--yellow:#f49c32;--paper:#f0eee8;--aqua:#98faff}
+button,.pill{border-radius:14px;box-shadow:0 3px 7px #15202730}
+.panel,#firstShiftTip,#toast{border-radius:20px;box-shadow:0 12px 38px #15202742}
+.titleNav #resumeShift:not([hidden]),.titleNav #resumeShift[hidden]+#play{background:#f49c32;border-color:#f49c32;color:#152027}
+#audioSettings input{accent-color:#f49c32}
+#stats .statReading>span{color:#f0eee8}#stats .statReading small{color:#c5d8db}
+#progress{border-radius:18px}
 </style>
 </head>
 <body>
