@@ -4,7 +4,7 @@ import {moldedGeometry,softFinish} from './mm-r1-world.js';
 import {REAR_SHIFT} from './mega-layout.mjs';
 import {ladderTop,stackedLadderTop} from './ladder.mjs';
 import {BAYS,aisleX,bayZ,isTransferBridge,bridgeTravelTicks,MAP_WIDTH_MULTIPLIER,BELT_MOVE_SECONDS,BELT_CAPACITY} from './rules.mjs';
-import {addPackedCarton,addInventoryPallet,cartonMaterials} from './carton-model.js';
+import {addPackedCarton,addInventoryPallet,cartonMaterials,addCargoCarton} from './carton-model.js';
 // Equipment design and conveyor/cart/ladder geometry.
 export function equipmentMaterial(hex, metalness=.12, roughness=.48){
  return softFinish(hex,metalness,roughness);
@@ -73,8 +73,7 @@ function makeBelt(f,a,segment,freePiece=null){
  }
  // No decorative fake packages: the existing state owns these three slots.
  for(let slot=0;slot<3;slot++){
-  const crate=P(.59,.37,.48,beltCardboard,0,.88,.78-slot*.78,'conveyorInventoryCarton');crate.visible=false;
-  beltPart(.056,.382,.49,beltStripe,crate,0,0,.03,'cartonPackingTape');
+  const crate=addCargoCarton(group,.59,.37,.48,0,.88,.78-slot*.78);crate.visible=false;
   if(freePiece&&(direction%2===1||freePiece.junctionMode)){if(direction%2===1)crate.scale.z=1/MAP_WIDTH_MULTIPLIER;else crate.scale.x=1/MAP_WIDTH_MULTIPLIER;}
   getBeltCrates().push({crate,segment,aisle:a,slot,freeId:freePiece?.id||null});
  }
@@ -103,8 +102,7 @@ function makeTransferBridges(){
   const dest=byId.get(b.routeTo);if(!dest||dest.floor!==b.floor||b.floor!==s.floor||!isTransferBridge(b,dest))continue;
   lift(b);lift(dest);span(b.x,b.z,dest.x,b.z);span(dest.x,b.z,dest.x,dest.z);
   const cargo=new THREE.Group();cargo.name='realElevatedTransferCargo';cargo.scale.x=1/MAP_WIDTH_MULTIPLIER;cargo.visible=false;group.add(cargo);
-  const box=round(.59,.37,.48,beltCardboard,cargo);box.position.y=0;
-  const tape=round(.056,.382,.49,beltStripe,cargo);tape.position.y=0;
+  addCargoCarton(cargo,.59,.37,.48,0,0,0,'elevatedCartonMesh');
   activeBridgeCargo.push({from:b,to:dest,cargo});
  }
  return group;
@@ -176,7 +174,7 @@ function makeClaws(){
   const steel=equipmentMaterial('#f0eee8',.03,.29),yellow=equipmentMaterial('#f49c32',.05,.33),dark=equipmentMaterial('#344449',.12,.43);
   mountR2(root,'ClawFrame');
   const gripping=mountR2(root,'ClawGripper',{displayName:'gripper'});
-  const box=round(.48,.33,.46,equipmentMaterial('#bfa681',0,.87),gripping);box.position.set(0,1.17,0);box.name='clawCargo';
+  const box=addCargoCarton(gripping,.48,.33,.46,0,1.17,0,'clawCargo');
   if(claw.warehouseFeed){const feed=round(.55,3.0,.55,steel,root);feed.name='legacyWarehouseFeedChute';feed.position.set(-.83,4.5,.31);const lamp=round(.24,.1,.08,new THREE.MeshBasicMaterial({color:'#a3e5b3'}),root);lamp.position.set(-.83,3.05,-.01);}
   groups.push({id:claw.id,root,gripping,box});
  }
