@@ -133,29 +133,10 @@ function makeReceivingSystem(){
  // The K-installed item claws supply the actual B-built conveyors.
  const root=new THREE.Group();getWorld().add(root);
  root.name='proportionalReceivingIntake';root.position.x=5.6;root.position.z=REAR_SHIFT;root.userData.keepProportion=true;
- const steel=equipmentMaterial('#b4b9b8',.40,.36);
- const dark=equipmentMaterial('#3a4a4d',.3,.5);
- const yellow=equipmentMaterial('#f49c32',.05,.33);
- const concrete=equipmentMaterial('#aab3ac',.02,.94);
- const floor=round(4.2,.085,2.8,concrete,root);floor.position.set(-.2,.04,96.2);
- const backStop=round(4.2,.12,.13,yellow,root);backStop.position.set(-.2,.17,97.55);
- const intake=round(2.7,.2,1.35,dark,root);intake.position.set(0,.63,95.2);
- for(const side of [-1,1]){
-  const rail=round(.09,.25,1.5,steel,root);rail.position.set(side*1.37,.76,95.2);
-  for(const z of [94.63,95.76]){
-   const leg=round(.13,.55,.16,steel,root);leg.position.set(side*1.1,.32,z);
-   const foot=round(.25,.04,.25,dark,root);foot.position.set(side*1.1,.045,z);
-  }
- }
- for(let k=0;k<6;k++){
-  const roller=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,2.47,12),steel);
-  roller.rotation.z=Math.PI/2;roller.position.set(0,.76,94.62+k*.23);root.add(roller);
- }
- const bumper=round(2.7,.09,.12,yellow,root);bumper.position.set(0,.66,94.51);
- const sign=round(2.2,.34,.08,dark,root);sign.position.set(0,2.35,96.32);
- const digits=round(.5,.09,.03,new THREE.MeshBasicMaterial({color:'#8ce3bd'}),root);
- digits.position.set(0,2.35,96.27);
- const post=round(.12,2,.13,steel,root);post.position.set(0,1.35,96.43);
+ // Actual evaluated source geometry, with the original intake and receiving
+ // ground positions maintained. No simulated inventory is added by these meshes.
+ mountR2(root,'ReceivingIntake',{z:95.2});
+ mountR2(root,'ReceivingStation',{z:95.2});
  // No cartons are placed on this intake until an actual item claw picks them
  // from receiving stock and sends them onto a paid, connected belt.
  return root;
@@ -163,31 +144,10 @@ function makeReceivingSystem(){
 function makeCart(){
  if(!s.levels.cart)return null;
  const root=new THREE.Group();getWorld().add(root);root.userData.keepProportion=true;
- const shell=equipmentMaterial('#f0eee8',.03,.29);
- const steel=equipmentMaterial('#9ca4a4',.40,.35);
- const dark=equipmentMaterial('#283536',.16,.69);
- const orange=equipmentMaterial('#f49c32',.05,.33);
- const frame=round(1.44,.46,2.06,shell,root);frame.position.y=.49;
- const bumper=round(1.5,.16,.15,dark,root);bumper.position.set(0,.35,-1);
- for(const side of [-1,1]){
-  for(const z of [-.68,.68])industrialWheel(root,side*.72,.27,z,.26);
-  const guide=round(.095,10.4,.11,steel,root);guide.position.set(side*.49,5.5,.58);
-  const hydraulic=round(.12,4.7,.13,dark,root);hydraulic.position.set(side*.32,2.8,.6);
-  const brake=round(.28,.09,.13,orange,root);brake.position.set(side*.68,.68,-.82);
- }
- const platform=new THREE.Group();platform.name='riderPlatform';root.add(platform);
- const deck=round(1.22,.17,1.3,steel,platform);deck.position.set(0,1.18,-.13);
- const mat=round(1.05,.033,1.06,dark,platform);mat.position.set(0,1.28,-.16);
- for(const side of [-1,1]){
-  const post=round(.06,1.18,.08,orange,platform);post.position.set(side*.54,1.85,-.53);
-  const post2=round(.06,1.18,.08,orange,platform);post2.position.set(side*.54,1.85,.42);
-  const sideRail=round(.065,.075,1.08,steel,platform);sideRail.position.set(side*.54,2.38,-.04);
- }
- const backRail=round(1.14,.09,.08,steel,platform);backRail.position.set(0,2.38,.43);
- const frontGate=round(1.1,.08,.08,orange,platform);frontGate.position.set(0,2.14,-.56);
- const panel=round(.31,.24,.09,dark,platform);panel.position.set(.36,1.81,-.58);
- const indicator=round(.18,.11,.02,new THREE.MeshBasicMaterial({color:'#a0edc7'}),platform);indicator.position.set(.36,1.87,-.526);
- const caution=round(.75,.07,.065,orange,root);caution.position.set(0,.77,-1.016);
+ root.name='r2MotorizedLiftCart';
+ mountR2(root,'LiftCartBase');
+ // The existing game animation moves this group, not the chassis or mast.
+ mountR2(root,'LiftCartBasket',{displayName:'riderPlatform'});
  return root;
 }
 function makePalletJack(){
@@ -257,19 +217,15 @@ function makeLadder(){
  for(const ladder of s.ladders.filter(l=>l.floor===s.floor)){
   const ladderMesh=new THREE.Group();group.add(ladderMesh);
   const h=stackedLadderTop(s.levels.ladderPlus,ladder.stack)+1.15;
-  const metal=equipmentMaterial('#b7c2c3',.40,.35),warning=equipmentMaterial('#f49c32',.05,.33),rubber=equipmentMaterial('#323536',.02,.82);
   for(const x of [-.43,.43]){
-   const post=round(.11,h,.13,metal,ladderMesh);post.position.set(x,h/2+.1,0);
-   const foot=round(.2,.2,.27,rubber,ladderMesh);foot.position.set(x,.14,0);
+   mountR2(ladderMesh,'LadderRail',{x,y:h/2+.1,sy:h});
+   mountR2(ladderMesh,'LadderFoot',{x,y:.14});
   }
-  for(let n=0;n<Math.floor((h-.38)/.55);n++){
-   const rung=round(.81,.105,.19,n%3===0?warning:metal,ladderMesh);
-   rung.position.set(0,.48+n*.55,-.04);
-  }
-  for(const x of [-.43,.43])for(let level=1;level<=(s.levels.ladderPlus||0);level++){const sleeve=round(.17,.24,.19,warning,ladderMesh);sleeve.position.set(x,4.75+(level-1)*1.8,0);}
-  if(ladder.stack){const jointY=Math.min(ladderTop(s.levels.ladderPlus),h-1.25);for(const x of [-.43,.43]){const join=round(.22,.40,.24,warning,ladderMesh);join.name='stackedLadderConnector';join.position.set(x,jointY,0);}}
-  const stabilizer=round(1.2,.15,.88,warning,ladderMesh);stabilizer.position.set(0,.17,.36);
-  const cap=round(1,.13,.31,rubber,ladderMesh);cap.position.set(0,h+.08,0);
+  for(let n=0;n<Math.floor((h-.38)/.55);n++)mountR2(ladderMesh,n%3===0?'LadderRungOrange':'LadderRung',{y:.48+n*.55,z:-.04});
+  for(const x of [-.43,.43])for(let level=1;level<=(s.levels.ladderPlus||0);level++)mountR2(ladderMesh,'LadderSleeve',{x,y:4.75+(level-1)*1.8});
+  if(ladder.stack){const jointY=Math.min(ladderTop(s.levels.ladderPlus),h-1.25);for(const x of [-.43,.43])mountR2(ladderMesh,'LadderConnector',{x,y:jointY,displayName:'stackedLadderConnector'});}
+  mountR2(ladderMesh,'LadderStabilizer',{y:.17,z:.36});
+  mountR2(ladderMesh,'LadderCap',{y:h+.08});
   ladderMesh.position.set(ladder.x,0,ladder.z);
   ladderMesh.name='ladder-'+ladder.id;ladderMesh.userData.keepProportion=true;
  }
