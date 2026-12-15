@@ -65,6 +65,10 @@ export function createBathroom({state}){
   mountR2(room,'BathR2HandDryer',{x:301.49,y:1.28,z:412.25,angle:-Math.PI/2});
   mountR2(room,'BathR2WallHook',{x:301.49,y:1.78,z:413.35,angle:-Math.PI/2});
   mountR2(room,'BathR2FloorDrain',{x:297.8,y:.018,z:412.6});
+  // Compact, noninteractive props are tucked beside the walls, away from door and marker.
+  mountR2(room,'DecorTrashBin',{x:301.26,z:411.05,angle:-Math.PI/2});
+  mountR2(room,'DecorPlunger',{x:294.36,z:418.05});
+  mountR2(room,'DecorBrushHolder',{x:294.62,z:418.05});
   // Second stall's right divider carries the player's exact drawing.
   art=document.createElement('canvas');art.width=1024;art.height=640;texture=new THREE.CanvasTexture(art);texture.colorSpace=THREE.SRGBColorSpace;
   const panel=mesh('secondStallGraffitiSurface',new THREE.PlaneGeometry(2.25,1.40),new THREE.MeshStandardMaterial({map:texture,roughness:.83}),298.971,1.35,B.markerZ);panel.rotation.y=-Math.PI/2;

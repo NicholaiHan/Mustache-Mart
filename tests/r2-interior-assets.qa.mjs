@@ -49,5 +49,5 @@ for(const x of [-1,0,1])for(const y of [.65,2.8,3.5]){
 const doorSource=await import('node:fs/promises').then(fs=>fs.readFile(new URL('../src/doors.js',import.meta.url),'utf8'));
 assert(doorSource.includes("mountR2(g,'InteriorEntranceLeaf'"));
 assert(doorSource.includes("entryLeft.position.x+=")&&doorSource.includes("entryRight.position.x+="));
-assert.equal(Object.keys((await decodeR2()).assets).length,75);
+assert.equal(Object.keys((await decodeR2()).assets).length,82);
 console.log('PASS wall instancing, original fixture and desk dimensions, transparent door aperture and integration hooks');

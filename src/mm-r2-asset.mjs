@@ -12,6 +12,10 @@ import labels from './mm-r2-product-labels-data.mjs';
 import architectureData from './mm-r2-architecture-data.mjs';
 import interiorData from './mm-r2-interior-data.mjs';
 import bathroomData from './mm-r2-bathroom-data.mjs';
+import decorData from './mm-r2-decor-data.mjs';
+export const R2_DECOR_BYTES=86924;
+export const R2_DECOR_SHA256='d5833444e0ddbf5e5793fd9e6cefd512e02ffcc3fda1fa794de14c5cc346eb83';
+export const R2_DECOR_PACKED=decorData;
 export const R2_BATH_BYTES=103245;
 export const R2_BATH_SHA256='62b728b560203e1a41c4b1b159697736432714a2917ec67021c0772c52edc865';
 export const R2_BATH_PACKED=bathroomData;
@@ -78,5 +82,5 @@ async function inflatePacket(packed,expectedBytes,expectedHash){
 async function decodePacket(packed,expectedBytes,expectedHash){return parseR2(await inflatePacket(packed,expectedBytes,expectedHash),expectedBytes);}
 export async function decodeR2ProductLabels(){const raw=await inflatePacket(R2_LABEL_PACKED,R2_LABEL_BYTES,R2_LABEL_SHA256);return JSON.parse(new TextDecoder().decode(raw));}
 export async function decodeR2(){
- const [base,patch,conveyors,lift,products,architecture,interior,bathroom]=await Promise.all([decodePacket(R2_PACKED,R2_BYTES,R2_SHA256),decodePacket(R2_JACK_PACKED,R2_JACK_BYTES,R2_JACK_SHA256),decodePacket(R2_CONVEYOR_PACKED,R2_CONVEYOR_BYTES,R2_CONVEYOR_SHA256),decodePacket(R2_LIFT_PACKED,R2_LIFT_BYTES,R2_LIFT_SHA256),decodePacket(R2_PRODUCT_PACKED,R2_PRODUCT_BYTES,R2_PRODUCT_SHA256),decodePacket(R2_ARCH_PACKED,R2_ARCH_BYTES,R2_ARCH_SHA256),decodePacket(R2_INTERIOR_PACKED,R2_INTERIOR_BYTES,R2_INTERIOR_SHA256),decodePacket(R2_BATH_PACKED,R2_BATH_BYTES,R2_BATH_SHA256)]);base.assets.PalletJack=patch.assets.PalletJack;for(const packet of [conveyors,lift,products,architecture,interior,bathroom]){for(const [key,value] of Object.entries(packet.materials)){if(base.materials[key]&&JSON.stringify(base.materials[key])!==JSON.stringify(value))throw Error('R2 material mismatch '+key);base.materials[key]=value;}Object.assign(base.assets,packet.assets);}return base;
+ const [base,patch,conveyors,lift,products,architecture,interior,bathroom,decor]=await Promise.all([decodePacket(R2_PACKED,R2_BYTES,R2_SHA256),decodePacket(R2_JACK_PACKED,R2_JACK_BYTES,R2_JACK_SHA256),decodePacket(R2_CONVEYOR_PACKED,R2_CONVEYOR_BYTES,R2_CONVEYOR_SHA256),decodePacket(R2_LIFT_PACKED,R2_LIFT_BYTES,R2_LIFT_SHA256),decodePacket(R2_PRODUCT_PACKED,R2_PRODUCT_BYTES,R2_PRODUCT_SHA256),decodePacket(R2_ARCH_PACKED,R2_ARCH_BYTES,R2_ARCH_SHA256),decodePacket(R2_INTERIOR_PACKED,R2_INTERIOR_BYTES,R2_INTERIOR_SHA256),decodePacket(R2_BATH_PACKED,R2_BATH_BYTES,R2_BATH_SHA256),decodePacket(R2_DECOR_PACKED,R2_DECOR_BYTES,R2_DECOR_SHA256)]);base.assets.PalletJack=patch.assets.PalletJack;for(const packet of [conveyors,lift,products,architecture,interior,bathroom,decor]){for(const [key,value] of Object.entries(packet.materials)){if(base.materials[key]&&JSON.stringify(base.materials[key])!==JSON.stringify(value))throw Error('R2 material mismatch '+key);base.materials[key]=value;}Object.assign(base.assets,packet.assets);}return base;
 }

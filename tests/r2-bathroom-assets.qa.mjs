@@ -47,5 +47,5 @@ const light=mountBathroomAsset(group,'BathroomLightKit',0,3.55,0);assert.equal(l
 const toilet=mountBathroomAsset(group,'BathroomToiletKit',295.3,0,417.49);assert(toilet.children.some(o=>o.userData.r2Authored==='ToiletBowl'));
 const vanity=mountBathroomAsset(group,'BathroomSinkKit',294.65,0,412.25);assert.equal(vanity.children[0].userData.r2Authored,'BathroomVanity');
 assert(nearBathroomMarker(298.4,415.85));const s={graffiti:[]};assert(appendGraffiti(s,[.2,.3,.4,.5]));assert.deepEqual(cleanGraffiti(s.graffiti),[[.2,.3,.4,.5]]);
-assert.equal(Object.keys((await decodeR2()).assets).length,75);
+assert.equal(Object.keys((await decodeR2()).assets).length,82);
 console.log('PASS bathroom mesh checks, unobstructed frame, hinged entry, stall positions, retained fixtures and graffiti');

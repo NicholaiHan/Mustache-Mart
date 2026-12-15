@@ -319,18 +319,21 @@ function buildShell(){
  batch('perimeterSupportColumns',new THREE.CylinderGeometry(.29,.29,H-.35,20),concrete,columnPoints);
  const basePoints=columnPoints.map(p=>[p[0],.25,p[2]]);
  batch('columnBaseProtection',roundedGeo(.58,.50,.58,.045),trim,basePoints);
- // Repeated steel bump strips and an aisle-aligned pair of readable signs.
+ // Repeated molded sign housings preserve the existing readable labels and suspension.
+ const decorSignPoints=[];
  for(let a=0;a<AISLES;a++){
   const x=aisleX(a),label='AISLE '+String(a+1).padStart(2,'0')+'  /  '+goods[a%goods.length];
   for(const z of [8.0,REAR_WALK+1.0]){
-   const sign=textLabel(label,5.5,.78,'#344944','#fffdf3',42,z<20?'entrance':'interior');
+   const sign=textLabel(label,5.5,.78,'#263448','#fffdf3',42,z<20?'entrance':'interior');
    sign.name='alignedAisleSign';sign.position.set(x,5.1,z);shell.add(sign);
-   const signFrame=part('aisleSignFrame',5.7,.91,.12,x,5.1,z+(z<20?.10:-.10),trim);
+   decorSignPoints.push([x,5.1,z+(z<20?.10:-.10),0]);
    for(const side of [-1,1])part('aisleSignSuspension',.04,H-5.6,.04,x+side*2.25,(H+5.6)/2,z,steel);
   }
  }
- const name=textLabel('MUSTACHE MART  /  SUPERSTORE',14,1.15,'#38524a','#ffffff',50,'interior');
+ mountR2Instances(shell,'DecorAisleSignFrame',decorSignPoints,{displayName:'aisleSignFrame'});
+ const name=textLabel('MUSTACHE MART  /  SUPERSTORE',14,1.15,'#263448','#ffffff',50,'interior');
  name.position.set(46.5,14.2,front+.31);add(name);
+ for(const side of [-1,1])mountR2(shell,'DecorBrandBadge',{x:46.5+side*7.85,y:14.2,z:front+.33});
  const dir=textLabel('RECEIVING WAREHOUSE  /  BACK OF STORE',12,.70,'#e3e2d7','#34443f',33,'interior');dir.position.set(46.5,12.9,front+.32);add(dir);
  for(let z=24;z<LAST_BAY-3;z+=45){
   const marker=textLabel('RECEIVING  ↑',2.8,.56,'#dedcc9','#485b52',33,'interior');marker.rotation.x=-Math.PI/2;marker.rotation.y=0;marker.position.set(1.5,.042,z);add(marker);
@@ -339,6 +342,7 @@ function buildShell(){
  const utility=new THREE.Group();utility.name='perimeterWallUtilities';utility.userData.proportionFixed=true;shell.add(utility);
  const utilitySteel=r1Finish('enamel');
  const utilityDark=r1Finish('graphite');
+ const decorRailPoints=[];
  const safetyRed=new THREE.MeshPhysicalMaterial({color:'#a23d36',roughness:.34,clearcoat:.22});
  function wallPart(name,w,h,d,x,y,z,mat){const mesh=new THREE.Mesh(moldedGeometry(w,h,d,Math.min(.09,Math.min(w,h,d)*.22),'far'),mat);mesh.name=name;mesh.position.set(x,y,z);utility.add(mesh);return mesh;}
  for(const side of [-1,1]){const wallX=side<0?left+.25:right-.25;const into=-side;
@@ -347,9 +351,10 @@ function buildShell(){
    else if(mode===1){wallPart('wallVentilationFrame',.16,.82,1.70,wallX+into*.07,6.6,z,utilityDark);for(let i=0;i<8;i++)wallPart('wallVentLouver',.12,.045,1.56,wallX+into*.12,6.30+i*.085,z,utilitySteel);}
    else if(mode===2){wallPart('wallFireEquipmentCabinet',.20,1.15,.72,wallX+into*.09,1.9,z,safetyRed);wallPart('wallFireEquipmentInset',.025,.80,.47,wallX+into*.20,1.9,z,utilityDark);const sign=textLabel('FIRE EQUIPMENT',.82,.27,'#a23d36','#ffffff',28,'interior');sign.rotation.y=into*Math.PI/2;sign.position.set(wallX+into*.218,2.65,z);utility.add(sign);}
    else{wallPart('wallUtilityAccess',.14,.65,.85,wallX+into*.06,3.6,z,utilitySteel);const sign=textLabel('SERVICE / AUTHORIZED',1.36,.35,'#e3b54e','#29353c',24,'interior');sign.rotation.y=into*Math.PI/2;sign.position.set(wallX+into*.148,4.12,z);utility.add(sign);}
-   wallPart('wallProtectionRail',.12,.18,5.6,wallX+into*.055,.64,z,utilityDark);
+   decorRailPoints.push([wallX+into*.055,.64,z,Math.PI/2]);
   }
  }
+ mountR2Instances(utility,'DecorProtectionRail',decorRailPoints,{displayName:'wallProtectionRail'});
  buildEmployeeOfMonthPortrait();
 }
 function addKiosk(x,z,name,accent,facing='interior'){
@@ -567,6 +572,7 @@ function buildService(){
   const mesh=round(w,h,d,mat,customerService);mesh.position.set(x,y,z);return mesh;
  };
  mountR2(customerService,'InteriorServiceDesk',{z:-8.65,displayName:'r2ConciergeDesk'});
+ mountR2(customerService,'DecorPlanter',{x:-1.67,y:1.32,z:-8.65});
  const mikeBadge=textLabel('MUSTACHE MIKE   /   CONCIERGE',3.85,.48,'#3e5b56','#f2f1e8',31,'interior');
  mikeBadge.position.set(0,.79,-7.673);customerService.add(mikeBadge);
  for(const x of [-2.1,2.1]){
