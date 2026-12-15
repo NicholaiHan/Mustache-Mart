@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {r2Geometry} from './mm-r2-models.js';
 import {moldedGeometry,r1Finish,softFinish} from './mm-r1-world.js';
 import {PRODUCT_ASSETS} from './mm-product-assets.mjs';
 import {fixtureGeometry} from './mm-fixtures.js';
@@ -685,7 +686,7 @@ function buildShelves(){
  const backingPaint=r1Finish('graphite');
  const darkPaint=r1Finish('graphite');
  const uprightMap=rackUprightTexture();
- const uprightMat=new THREE.MeshStandardMaterial({map:uprightMap,metalness:.29,roughness:.42,bumpMap:uprightMap,bumpScale:.009});
+ const uprightMat=r1Finish('enamel');
  const aluminum=r1Finish('orange');
  const labelCanvas=document.createElement('canvas');labelCanvas.width=512;labelCanvas.height=64;const lc=labelCanvas.getContext('2d');lc.fillStyle='#e6e8e7';lc.fillRect(0,0,512,64);for(let i=0;i<4;i++){const x=i*128;lc.fillStyle='#242f38';lc.font='bold 12px sans-serif';lc.fillText(['NX4-72','R8Q-19','VX-03','ZK7-41'][i],x+8,17);lc.font='bold 24px sans-serif';lc.fillText(['QZ-5','L8X','N7V','T4R'][i],x+8,46);for(let k=0;k<12;k++){lc.fillRect(x+74+k*3,22,k%3===0?2:1,28);}}const labelMap=new THREE.CanvasTexture(labelCanvas);labelMap.colorSpace=THREE.SRGBColorSpace;
  const priceMat=new THREE.MeshStandardMaterial({color:'#d9dfe3',map:labelMap,metalness:.02,roughness:.66});
@@ -697,9 +698,9 @@ function buildShelves(){
  const shadowGeo=new THREE.PlaneGeometry(2.68,7.92);shadowGeo.rotateX(-Math.PI/2);
  const geos={
   board:fixtureGeometry('FixtureShelfDeck'),back:moldedGeometry(.10,RACK_HEIGHT,7.76,.021,'far'),
-  post:moldedGeometry(.15,RACK_HEIGHT,.18,.034,'near'),rail:fixtureGeometry('FixtureShelfRail'),
+  post:r2Geometry('ShelfPost',1,RACK_HEIGHT,1),rail:fixtureGeometry('FixtureShelfRail'),
   price:new THREE.BoxGeometry(.022,.078,7.45),kick:roundedGeo(.16,.34,7.72,.035),
-  bracket:fixtureGeometry('FixtureShelfBracket'),cap:roundedGeo(.20,.10,.21,.025),shadow:shadowGeo
+  bracket:fixtureGeometry('FixtureShelfBracket'),cap:r2Geometry('ShelfCap'),shadow:shadowGeo
  };
  // Shared distant geometry has exactly the same silhouette envelope; small
  // bevels and hardware are not rasterized at distances where they are subpixel.
