@@ -1,0 +1,28 @@
+name: R2 release browser aisle scenarios
+on:
+  push:
+    branches: [r2-concept-assets]
+    paths:
+      - tests/r2-release-browser.qa.cjs
+      - .github/workflows/r2-release-browser.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  aisles:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix .qa playwright@1.51.1
+      - run: .qa/node_modules/.bin/playwright install --with-deps chromium
+      - run: node tests/r2-release-browser.qa.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r2-release-previews
+          path: r2-release-previews/
+          if-no-files-found: ignore
