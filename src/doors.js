@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {mountR2} from './mm-r2-models.js';
 import {softFinish} from './mm-r1-world.js';
 import {mountArchitecture} from './mm-architecture.js';
 import {brushedMetalTexture} from './textures.js';
@@ -133,8 +134,7 @@ export function createDoors({getWorld,getFloor,round,cube,textLabel}){
    for(const [g,side] of [[entryLeft,-1],[entryRight,1]]){
      g.position.set(46.5+side*1.90,0,-11.91);
      const pane=round(3.70,4.65,.055,glazing,g);pane.position.y=2.45;
-     for(const xx of [-1.84,1.84]){const rail=round(.11,4.65,.16,mat('#8d999a',.62,.27),g);rail.position.set(xx,2.45,.035);}
-     for(const yy of [.17,4.78]){const rail=round(3.80,.13,.16,mat('#829093',.62,.31),g);rail.position.set(0,yy,.035);}
+     mountR2(g,'InteriorEntranceLeaf',{displayName:'r2SlidingDoorLeaf'});
      const handle=round(.12,1.15,.15,mat('#d2d7d5',.65,.22),g);handle.position.set(-side*.37,2.25,.15);
    }
    const transom=round(7.6,.62,.12,glazing);transom.position.set(46.5,5.12,-12.02);

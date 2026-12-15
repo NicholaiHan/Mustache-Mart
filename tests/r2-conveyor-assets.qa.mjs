@@ -18,7 +18,7 @@ const body=bounds('ConveyorBody');assert(Math.abs(body.hi[1]-.635)<.001);assert(
 const sorter=bounds('ConveyorJunction');assert(Math.abs(sorter.hi[0]-sorter.lo[0]-2.62)<.001);assert(Math.abs(sorter.hi[2]-sorter.lo[2]-2.62)<.001);
 const rail=bounds('TransferLiftRail');assert.equal(rail.lo[1],-.5);assert.equal(rail.hi[1],.5);
 const span=bounds('TransferSpan');assert.equal(span.lo[2],-.5);assert.equal(span.hi[2],.5);
-const decoded=await decodeR2();assert.equal(Object.keys(decoded.assets).length,60);
+const decoded=await decodeR2();assert.equal(Object.keys(decoded.assets).length,66);
 const vendor=new URL('../vendor/three.module.js',import.meta.url).href;
 registerHooks({resolve(specifier,context,nextResolve){return nextResolve(specifier==='three'?vendor:specifier,context);}});
 const THREE=await import(vendor);

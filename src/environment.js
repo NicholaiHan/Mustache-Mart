@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {r2Geometry} from './mm-r2-models.js';
+import {r2Geometry,mountR2,mountR2Instances} from './mm-r2-models.js';
 import {moldedGeometry,r1Finish,softFinish} from './mm-r1-world.js';
 import {PRODUCT_ASSETS} from './mm-product-assets.mjs';
 import {fixtureGeometry} from './mm-fixtures.js';
@@ -245,6 +245,7 @@ function buildShell(){
  part('singleCeiling',w,.30,d,cx,H,cz,ceilingPaint);
  // Actual masonry segments create door apertures, never paint a false door
  // on a solid wall. Side windows are true cut-outs with recessed glazing.
+ const wallCassettePoints=[];
  function wallRun(axis,fixed,min,max,openings){
   let cursor=min;
   const panel=(a,b,y0,y1,mat=paint,name='structuralWall')=>{
@@ -253,6 +254,15 @@ function buildShell(){
     axis==='x'?(a+b)/2:fixed,(y0+y1)/2,axis==='x'?fixed:(a+b)/2,mat);
    if(mat===paint||mat===lower){const pos=m.geometry.attributes.position,uv=m.geometry.attributes.uv;for(let i=0;i<pos.count;i++){const u=(axis==='x'?pos.getX(i)+m.position.x:pos.getZ(i)+m.position.z)/4;uv.setXY(i,u,(pos.getY(i)+m.position.y)/4);}uv.needsUpdate=true;}
    m.receiveShadow=true;
+   // Cover only full-height wainscot spans; never bridge an actual opening.
+   if(name==='wallWainscot'&&y0===0&&y1>=1.12-.001){
+    const n=Math.max(1,Math.ceil((b-a)/5.5)),width=(b-a)/n;
+    for(let i=0;i<n;i++){const mid=a+(i+.5)*width;
+     const angle=axis==='x'?(fixed===front?0:Math.PI):(fixed===left?Math.PI/2:-Math.PI/2);
+     const into=axis==='x'?(fixed===front?1:-1):(fixed===left?1:-1);
+     wallCassettePoints.push(axis==='x'?[mid,0,fixed+into*.251,angle,width/4]:[fixed+into*.251,0,mid,angle,width/4]);
+    }
+   }
   };
   const solid=(a,b)=>{panel(a,b,0,1.12,lower,'wallWainscot');panel(a,b,1.12,H,paint);};
   for(const o of openings.slice().sort((a,b)=>a.a-b.a)){
@@ -273,6 +283,7 @@ function buildShell(){
  for(let x=70;x<right-10;x+=25)frontOpen.push({a:x-4,b:x+4,y0:9.4,y1:12.4,window:true});
  wallRun('x',front,left,right,frontOpen);
  wallRun('x',back,left,right,[]);
+ mountR2Instances(shell,'InteriorWallPanel',wallCassettePoints,{displayName:'r2WallCassettes'});
  // All repeating fixtures use shared meshes with instancing, and remain
  // aligned to the aisle centre lines rather than old 10-aisle dimensions.
  const matrix=new THREE.Object3D();
@@ -287,7 +298,7 @@ function buildShell(){
   for(let x=left+2.5;x<right-2.5;x+=5)webs.push([x,H-.80,z,Math.PI/2+(Math.round((x-left-2.5)/5)%2?-.17:.17)]);
   for(let a=0;a<AISLES;a++){
    const x=aisleX(a);
-   lightPoints.push([x,H-1.03,z+2]);mountPoints.push([x,H-.83,z+2]);
+   lightPoints.push([x,H-.97,z+2]);mountPoints.push([x,H-.83,z+2]);
    lightHangers.push([x-1.9,H-.4,z+2],[x+1.9,H-.4,z+2]);
    if(a%3===0)sprinklerPoints.push([x-2.4,H-1.42,z+5]);
   }
@@ -300,8 +311,9 @@ function buildShell(){
  batch('roofTrussLowerChord',new THREE.BoxGeometry(w,.13,.26),steel,bottomChords);
  batch('roofTrussDiagonalWeb',new THREE.BoxGeometry(.105,5.05,.13),steel,webs);
  batch('luminaireSuspensionRod',new THREE.CylinderGeometry(.025,.025,.78,8),trim,lightHangers);
- batch('alignedLuminaireHousing',roundedGeo(4.65,.20,.78,.06),enamel,mountPoints);
- batch('alignedLuminaireDiffuser',roundedGeo(4.42,.09,.60,.035),diffuser,lightPoints);
+ mountR2Instances(shell,'InteriorLightHousing',mountPoints,{displayName:'alignedLuminaireHousing'});
+ mountR2Instances(shell,'InteriorLightDiffuser',lightPoints,{displayName:'alignedLuminaireDiffuser'});
+ mountR2Instances(shell,'InteriorLightTrim',mountPoints,{displayName:'r2LuminaireOrangeEndcaps'});
  batch('longitudinalAirDucts',moldedGeometry(1.1,.65,d-5,.12,'far'),steel,ductPoints);
  batch('sprinklerHeads',new THREE.CylinderGeometry(.10,.16,.19,14),trim,sprinklerPoints);
  batch('perimeterSupportColumns',new THREE.CylinderGeometry(.29,.29,H-.35,20),concrete,columnPoints);
@@ -554,9 +566,7 @@ function buildService(){
  const serviceRound=(w,h,d,mat,x,y,z)=>{
   const mesh=round(w,h,d,mat,customerService);mesh.position.set(x,y,z);return mesh;
  };
- const mikeDesk=serviceRound(4.5,1.16,1.82,'#e3e5df',0,.58,-8.65);
- const mikeTop=serviceRound(4.75,.15,2.08,'#7b8985',0,1.235,-8.65);
- const mikeFront=serviceRound(4.1,.64,.055,'#3e5b56',0,.76,-7.715);
+ mountR2(customerService,'InteriorServiceDesk',{z:-8.65,displayName:'r2ConciergeDesk'});
  const mikeBadge=textLabel('MUSTACHE MIKE   /   CONCIERGE',3.85,.48,'#3e5b56','#f2f1e8',31,'interior');
  mikeBadge.position.set(0,.79,-7.673);customerService.add(mikeBadge);
  for(const x of [-2.1,2.1]){

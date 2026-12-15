@@ -41,5 +41,5 @@ for(const name of names){
 const rot=mountArchitecture(world,'WindowModule',3,7,9,Math.PI/2,1.2);
 assert.equal(rot.position.x,3);assert.equal(rot.position.y,7);assert.equal(rot.position.z,9);assert.equal(rot.rotation.y,Math.PI/2);assert.equal(rot.scale.y,1.2);
 for(const name of ['BathroomFrame','BathroomLeaf','FireDoorHardware'])assert(!mountArchitecture(world,name).userData.r2Authored);
-assert.equal(Object.keys((await decodeR2()).assets).length,60);
+assert.equal(Object.keys((await decodeR2()).assets).length,66);
 console.log('PASS installed architecture placement, door clearances, shared geometry, legacy modules and decoded total');
