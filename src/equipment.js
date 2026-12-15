@@ -29,43 +29,15 @@ export function industrialWheel(parent,x,y,z,r=.26){
 
 export function createEquipment({s,round,getWorld,getLadder,getBeltCrates,getFeedCrates,setClawVisual}){
 // Shared materials keep hundreds of seamless conveyor segments inexpensive.
-const beltSteel=equipmentMaterial('#c1c5c3',.38,.36);
-const beltRim=equipmentMaterial('#858e90',.43,.34);
-const beltRubber=equipmentMaterial('#303436',.02,.76);
-const beltGroove=equipmentMaterial('#373c3e',.03,.79);
-const beltGold=equipmentMaterial('#c58b43',.23,.42);
-const beltShadow=equipmentMaterial('#172125',.08,.74);
 const beltStripe=equipmentMaterial('#aab4b2',.04,.62);
 const beltCardboard=equipmentMaterial('#bca582',0,.9);
-// Shared real-model geometry; every paid segment retains its three stock
-// slots, 2.65m pitch, original belt surface height and routing orientation.
 const beltGeometry=new Map();
-const brushedFrame=equipmentMaterial('#b7c2c3',.40,.35);
-const powderCoat=equipmentMaterial('#f0eee8',.03,.29);
-const anodized=equipmentMaterial('#29363f',.36,.43);
-const driveOrange=equipmentMaterial('#f49c32',.05,.33);
-const safetyYellow=equipmentMaterial('#f49c32',.05,.33);
-const greenStatus=new THREE.MeshBasicMaterial({color:'#7bd9a8'});
-const fastenerMat=equipmentMaterial('#adb7b8',.67,.30);
-const beltTop=equipmentMaterial('#333637',.025,.78);
-const treadMap=(()=>{
- const size=128,data=new Uint8Array(size*size*4);let seed=0x83c4ab;
- for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
-  const groove=y%21===0?12:0,v=222+(seed>>>28)-groove,k=(y*size+x)*4;
-  data[k]=data[k+1]=data[k+2]=v;data[k+3]=255;
- }
- const tex=new THREE.DataTexture(data,size,size);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(2,5);tex.magFilter=THREE.LinearFilter;tex.minFilter=THREE.LinearFilter;tex.needsUpdate=true;return tex;
-})();
-beltTop.bumpMap=treadMap;beltTop.bumpScale=.005;beltTop.map=treadMap;
 function beltPart(w,h,d,mat,parent,x,y,z,name){
  const key=[w,h,d].join(':');let geometry=beltGeometry.get(key),mesh;
  if(!geometry){mesh=round(w,h,d,mat,parent);geometry=mesh.geometry;beltGeometry.set(key,geometry);}
  else{mesh=new THREE.Mesh(geometry,mat);parent.add(mesh);}
  mesh.position.set(x,y,z);if(name)mesh.name=name;mesh.castShadow=true;mesh.receiveShadow=true;return mesh;
 }
-const rollerGeo=new THREE.CylinderGeometry(.102,.102,1.04,24);
-const screwGeo=new THREE.CylinderGeometry(.028,.028,.022,8);
 function makeBelt(f,a,segment,freePiece=null){
  const group=new THREE.Group();getWorld().add(group);
  group.name='continuousConveyorSection';group.userData.keepProportion=true;
@@ -76,78 +48,28 @@ function makeBelt(f,a,segment,freePiece=null){
  // Logical X spacing is intentionally widened. East/west belt length must
  // span the actual grid interval; parcel proportions remain independent.
  if(freePiece&&(direction%2===1||freePiece.junctionMode)){group.userData.proportionFixed=true;delete group.userData.keepProportion;}
- const pitch=2.65,skinLength=2.68;
  const P=(w,h,d,m,x,y,z,name)=>beltPart(w,h,d,m,group,x,y,z,name);
- // Aluminum extrusion frame with open lower return run and independent
- // drive components: this reads as manufactured equipment, not stacked boxes.
- P(1.10,.105,pitch-.025,brushedFrame,0,.49,0,'conveyorLoadBed');
- P(.96,.054,skinLength,beltTop,0,.607,0,'conveyorContinuousRubber');
- P(.91,.035,skinLength,beltRubber,0,.358,0,'conveyorReturnBelt');
- for(const side of [-1,1]){
-  P(.115,.245,pitch,powderCoat,side*.57,.465,0,'extrudedConveyorSideBeam');
-  P(.021,.064,pitch-.06,anodized,side*.635,.453,0,'longitudinalExtrusionSlot');
-  P(.024,.025,pitch-.06,fastenerMat,side*.647,.531,0,'machinedEdgeHighlight');
-  if(!freePiece?.junctionMode){P(.065,.115,skinLength,safetyYellow,side*.548,.675,0,'conveyorSafetyGuide');
-  P(.025,.035,skinLength,beltGroove,side*.50,.70,0,'replaceableGuideLiner');}
-  for(const z of [-1.08,1.08]){
-   const bolt=new THREE.Mesh(screwGeo,fastenerMat);bolt.rotation.z=Math.PI/2;bolt.position.set(side*.642,.505,z);group.add(bolt);
-   P(.125,.185,.18,anodized,side*.57,.476,z,'rollerBearingBlock');
-  }
-  if(segment%2===0||freePiece){
-   for(const z of [-.95,.95]){
-    P(.125,.405,.135,powderCoat,side*.49,.235,z,'squareTubeConveyorLeg');
-    P(.19,.075,.18,brushedFrame,side*.49,.10,z,'adjustableLegCollar');
-    P(.21,.043,.24,anodized,side*.49,.045,z,'rubberLevelingFoot');
-    P(.045,.13,.045,fastenerMat,side*.49,.11,z,'levelingScrew');
-   }
-  }
- }
- // Crossbars attach the side frames and form the real under-belt structure.
- for(const z of [-.92,.92]){
-  P(1.10,.08,.12,brushedFrame,0,.29,z,'conveyorCrossBrace');
-  P(1.04,.09,.095,anodized,0,.405,z,'beltReturnSupport');
- }
- if(segment%2===0||freePiece){
-  P(1.01,.08,.13,brushedFrame,0,.15,0,'stabilizingUnderframe');
-  const brace=P(.075,.075,1.88,brushedFrame,0,.18,0,'diagonalFrameBrace');brace.rotation.y=.36;
- }
- // Fine directional markings stay visually secondary to the working rubber.
- for(const z of [-.82,.12,.98]){
-  const shaft=P(.024,.007,.19,beltStripe,0,.638,z,'subtleTravelArrow');
-  for(const side of [-1,1]){const tip=P(.022,.007,.11,beltStripe,side*.039,.639,z-.12);tip.rotation.y=side*.63;}
- }
- const lastSection=freePiece||segment===(s.belts[f]?.[a]||1)-1;
- for(const end of (freePiece?[1,-1]:[...(segment===0?[1]:[]),...(lastSection?[-1]:[])])){
-  const pulley=new THREE.Mesh(rollerGeo,brushedFrame);pulley.name='machinedEndRoller';pulley.rotation.z=Math.PI/2;pulley.position.set(0,.51,end*1.20);pulley.castShadow=true;group.add(pulley);
-  for(const side of [-1,1])P(.13,.21,.27,anodized,side*.60,.515,end*1.20,'endRollerHousing');
-  P(1.13,.065,.10,brushedFrame,0,.39,end*1.23,'returnBeltGuard');
- }
- if(segment===0||freePiece){
-  // Side-mounted cylindrical drive motor with end cap, cooling ribs,
-  // mounting plate and understated amber industrial finish.
-  P(.17,.27,.39,anodized,.646,.40,1.03,'driveMountingPlate');
-  const motor=new THREE.Mesh(new THREE.CylinderGeometry(.145,.145,.30,24),driveOrange);
-  motor.name='cylindricalConveyorDriveMotor';motor.rotation.z=Math.PI/2;motor.position.set(.79,.43,1.02);motor.castShadow=true;group.add(motor);
-  for(let i=0;i<5;i++){
-   const fin=new THREE.Mesh(new THREE.TorusGeometry(.15,.012,6,24),anodized);fin.rotation.y=Math.PI/2;fin.position.set(.68+i*.05,.43,1.02);group.add(fin);
-  }
-  P(.07,.24,.24,brushedFrame,.95,.43,1.02,'motorEndCover');
-  P(.095,.13,.16,anodized,.79,.61,1.02,'terminalJunctionBox');
-  P(.085,.30,.28,safetyYellow,-.68,.43,1.02,'driveSafetyGuard');
-  P(.10,.18,.24,anodized,-.66,.48,-.86,'conveyorControlBox');
-  P(.012,.045,.045,greenStatus,-.717,.52,-.91,'conveyorRunningIndicator');
-  P(.025,.025,1.83,beltRubber,-.645,.37,.10,'conveyorPowerConduit');
- }
+ // Individually authored actual Blender assemblies. Geometry/material
+ // batches are shared across every segment; routing and cargo are unchanged.
  if(freePiece?.junctionMode){
-  P(2.62,.18,2.62,anodized,0,.49,0,'sortingJunctionChassis');
-  P(2.59,.05,2.59,beltRubber,0,.61,0,'sortingJunctionDeck');
-  const disk=new THREE.Mesh(new THREE.CylinderGeometry(.52,.52,.028,32),fastenerMat);disk.name='sortingJunctionTurntable';disk.position.y=.65;group.add(disk);
-  for(const side of [-1,1])for(const z of [-1.15,1.15])P(.20,.22,.20,safetyYellow,side*1.18,.68,z,'sortingJunctionGuard');
-  for(const side of [-1,1])for(let k=0;k<3;k++){const roll=new THREE.Mesh(rollerGeo,fastenerMat);roll.rotation.x=Math.PI/2;roll.scale.y=.65;roll.position.set(side*(.68+k*.25),.56,0);group.add(roll);}
-  P(.16,.09,.18,greenStatus,-1.19,.82,1.18,'sortingJunctionStatus');
- }else if(direction){
-  const turnTable=new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,.026,24),brushedFrame);turnTable.position.set(0,.622,-1.16);group.add(turnTable);
-  const turnInset=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,.028,24),beltRubber);turnInset.position.set(0,.642,-1.16);group.add(turnInset);
+  mountR2(group,'ConveyorJunction',{displayName:'sortingJunctionChassis'});
+ }else{
+  mountR2(group,'ConveyorBody',{displayName:'conveyorLoadBed'});
+  mountR2(group,'ConveyorGuides',{displayName:'conveyorSafetyGuide'});
+  if(segment%2===0||freePiece)mountR2(group,'ConveyorSupports');
+  if(segment===0||freePiece)mountR2(group,'ConveyorDrive',{displayName:'cylindricalConveyorDriveMotor'});
+  // Preserve end drum locations and original orientation. A flush join
+  // covers paired belt end curvature only where adjacent sections align.
+  const lastSection=freePiece||segment===(s.belts[f]?.[a]||1)-1;
+  const ends=freePiece?[1,-1]:[...(segment===0?[1]:[]),...(lastSection?[-1]:[])];
+  for(const end of ends)mountR2(group,'ConveyorEnd',{z:end*1.193,displayName:'machinedEndRoller'});
+  let connects=false;
+  if(freePiece){
+   const dir=direction*Math.PI/2,dx=Math.sin(dir)*2.65,dz=-Math.cos(dir)*2.65;
+   connects=s.freeBelts.some(b=>b.floor===f&&b.id!==freePiece.id&&!b.junctionMode&&b.dir===direction&&Math.abs(b.x-freePiece.x-dx)<.05&&Math.abs(b.z-freePiece.z-dz)<.05);
+  }else connects=!lastSection&&direction===0&&(s.beltDirection?.[f]?.[a]?.[segment+1]||0)===0;
+  if(connects)mountR2(group,'ConveyorJoin',{z:-1.325,displayName:'continuousBeltJoin'});
+  if(direction)mountR2(group,'ConveyorTurn',{z:-1.16,displayName:'conveyorTurntable'});
  }
  // No decorative fake packages: the existing state owns these three slots.
  for(let slot=0;slot<3;slot++){
@@ -164,23 +86,18 @@ let activeBridgeCargo=[];
 function makeTransferBridges(){
  activeBridgeCargo=[];
  const byId=new Map(s.freeBelts.map(b=>[b.id,b])),group=new THREE.Group();group.name='migratedConveyorTransferSystem';group.userData.proportionFixed=true;getWorld().add(group);
- const steel=equipmentMaterial('#9ca9b4',.45,.36),panel=equipmentMaterial('#3d4b56',.30,.45),amber=new THREE.MeshBasicMaterial({color:'#efc781'});
  const beams=new Set(),lifts=new Set(),top=16.45;
- function piece(name,w,h,d,x,y,z,mat,rotation=0){const mesh=new THREE.Mesh(moldedGeometry(w,h,d,Math.min(.10,Math.min(w,h,d)*.22),'far'),mat);mesh.name=name;mesh.position.set(x,y,z);mesh.rotation.y=rotation;group.add(mesh);return mesh;}
  function lift(b){
   if(lifts.has(b.id))return;lifts.add(b.id);
-  for(const dz of [-.60,.60])piece('transferLiftGuide',.12,top-.65,.12,b.x,(top+.65)/2,b.z+dz,steel);
-  piece('transferLiftCasing',.48,top-.65,.08,b.x-.32,(top+.65)/2,b.z,panel);
-  piece('transferLiftStatus',.42,.12,.06,b.x,1.6,b.z-.66,amber);
+  for(const dz of [-.60,.60])mountR2(group,'TransferLiftRail',{x:b.x,y:(top+.65)/2,z:b.z+dz,sy:top-.65,displayName:'transferLiftGuide'});
+  mountR2(group,'TransferLiftCasing',{x:b.x-.32,y:(top+.65)/2,z:b.z,sy:top-.65,displayName:'transferLiftCasing'});
+  mountR2(group,'TransferLiftStatus',{x:b.x,y:1.6,z:b.z-.66,displayName:'transferLiftStatus'});
  }
  function span(x1,z1,x2,z2){
   const length=Math.hypot(x2-x1,z2-z1);if(length<.01)return;
   const k=[x1+':'+z1,x2+':'+z2].sort().join('|');if(beams.has(k))return;beams.add(k);
   const midX=(x1+x2)/2,midZ=(z1+z2)/2,rotation=Math.atan2(x2-x1,z2-z1);
-  piece('overheadConveyorTransfer',.78,.34,length+.12,midX,top,midZ,panel,rotation);
-  const sx=Math.cos(rotation)*.39,sz=-Math.sin(rotation)*.39;
-  for(const side of [-1,1])piece('overheadConveyorGuard',.055,.34,length+.12,midX+side*sx,top+.27,midZ+side*sz,safetyYellow,rotation);
-  piece('overheadConveyorDeck',.72,.06,length+.12,midX,top+.20,midZ,beltRubber,rotation);
+  mountR2(group,'TransferSpan',{x:midX,y:top,z:midZ,sz:length+.12,angle:rotation,displayName:'overheadConveyorTransfer'});
  }
  for(const b of s.freeBelts){
   const dest=byId.get(b.routeTo);if(!dest||dest.floor!==b.floor||b.floor!==s.floor||!isTransferBridge(b,dest))continue;
