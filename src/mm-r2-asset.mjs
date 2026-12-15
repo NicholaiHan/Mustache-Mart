@@ -5,6 +5,8 @@ import p3 from './mm-r2-data-3.mjs';
 import p4 from './mm-r2-data-4.mjs';
 import jack from './mm-r2-jack-patch.mjs';
 import conveyor from './mm-r2-conveyor-data.mjs';
+import lift0 from './mm-r2-lift-data-0.mjs';
+import lift1 from './mm-r2-lift-data-1.mjs';
 // Evaluated Blender meshes, encoded at 0.1mm position precision and
 // octahedral corner-normal precision. No runtime primitive recreation.
 export const R2_BYTES=550842;
@@ -16,6 +18,9 @@ export const R2_JACK_PACKED=jack;
 export const R2_CONVEYOR_BYTES=132259;
 export const R2_CONVEYOR_SHA256='d30963e4bd75100651c819c861ff28cd0624499076857b6b65d4825f920ac7d2';
 export const R2_CONVEYOR_PACKED=conveyor;
+export const R2_LIFT_BYTES=268693;
+export const R2_LIFT_SHA256='f1cb1d9dd6c96b5cf9812007b88fe47c7a395aea748e0ea40c04db50fc7539d3';
+export const R2_LIFT_PACKED=lift0+lift1;
 export function parseR2(buffer,expectedBytes=R2_BYTES){
  if(buffer.byteLength!==expectedBytes)throw Error('R2 asset length mismatch');
  const dv=new DataView(buffer),length=dv.getUint32(0,true),start=4+length;
@@ -49,5 +54,5 @@ async function decodePacket(packed,expectedBytes,expectedHash){
  return parseR2(raw,expectedBytes);
 }
 export async function decodeR2(){
- const [base,patch,conveyors]=await Promise.all([decodePacket(R2_PACKED,R2_BYTES,R2_SHA256),decodePacket(R2_JACK_PACKED,R2_JACK_BYTES,R2_JACK_SHA256),decodePacket(R2_CONVEYOR_PACKED,R2_CONVEYOR_BYTES,R2_CONVEYOR_SHA256)]);base.assets.PalletJack=patch.assets.PalletJack;for(const [key,value] of Object.entries(conveyors.materials)){if(base.materials[key]&&JSON.stringify(base.materials[key])!==JSON.stringify(value))throw Error('R2 material mismatch '+key);base.materials[key]=value;}Object.assign(base.assets,conveyors.assets);return base;
+ const [base,patch,conveyors,lift]=await Promise.all([decodePacket(R2_PACKED,R2_BYTES,R2_SHA256),decodePacket(R2_JACK_PACKED,R2_JACK_BYTES,R2_JACK_SHA256),decodePacket(R2_CONVEYOR_PACKED,R2_CONVEYOR_BYTES,R2_CONVEYOR_SHA256),decodePacket(R2_LIFT_PACKED,R2_LIFT_BYTES,R2_LIFT_SHA256)]);base.assets.PalletJack=patch.assets.PalletJack;for(const packet of [conveyors,lift]){for(const [key,value] of Object.entries(packet.materials)){if(base.materials[key]&&JSON.stringify(base.materials[key])!==JSON.stringify(value))throw Error('R2 material mismatch '+key);base.materials[key]=value;}Object.assign(base.assets,packet.assets);}return base;
 }
