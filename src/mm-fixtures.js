@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {r2Geometry,mountR2} from './mm-r2-models.js';
 import {moldedGeometry,softFinish} from './mm-r1-world.js';
 import {FIXTURES} from './mm-fixture-assets.mjs';
 // Reconstruct Blender's source meshes and bevel parameters in the game,
@@ -24,14 +25,9 @@ function merge(parts,sx=1,sz=1){
  }
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(norm,3));g.computeBoundingBox();g.computeBoundingSphere();return g;
 }
-export const fixtureGeometry=name=>name==='FixtureShelfDeck'?moldedGeometry(2.64,.11,7.76,.025,'near'):name==='FixtureShelfRail'?moldedGeometry(.09,.18,7.74,.021,'near'):merge(FIXTURES[name]);
+export const fixtureGeometry=name=>name==='FixtureShelfDeck'?r2Geometry('ShelfDeck'):name==='FixtureShelfRail'?r2Geometry('ShelfRail'):merge(FIXTURES[name]);
 export function mountFixturePallet(parent,width,depth){
- const groups=new Map();
- for(const p of FIXTURES.FixturePallet){
-  const k=JSON.stringify(p.slice(3,6));if(!groups.has(k))groups.set(k,[]);groups.get(k).push(p);
- }
- for(const [k,parts] of groups){
-  const [color,roughness,metalness]=JSON.parse(k);const mesh=new THREE.Mesh(merge(parts,width,depth),softFinish('#'+color,metalness,roughness));mesh.name='blenderPallet:'+color;mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);
- }
+ const root=mountR2(parent,'InventoryPallet',{sx:width,sz:depth,displayName:'blenderPallet:R2'});
+ for(const [i,o] of root.children.entries())o.name='blenderPallet:R2 material '+i;
  return parent;
 }
