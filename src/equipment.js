@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {mountR2} from './mm-r2-models.js';
 import {moldedGeometry,softFinish} from './mm-r1-world.js';
 import {REAR_SHIFT} from './mega-layout.mjs';
 import {ladderTop,stackedLadderTop} from './ladder.mjs';
@@ -277,72 +278,9 @@ function makePalletJack(){
  // constructed around two real fork profiles and a central hydraulic pump.
  const root=new THREE.Group();root.name='fullWidthPalletJack';
  root.userData.keepProportion=true;getWorld().add(root);
- const chassis=equipmentMaterial('#f49c32',.05,.33);
- const bright=equipmentMaterial('#ffc36a',.06,.34);
- const metal=equipmentMaterial('#9faeb0',.66,.32);
- const rubber=equipmentMaterial('#242b2e',.08,.88);
- const grease=equipmentMaterial('#404c4d',.24,.55);
  const materials=cartonMaterials();
- const part=(w,h,d,mat,x,y,z,name)=>{
-  const m=round(w,h,d,mat,root);m.position.set(x,y,z);
-  if(name)m.name=name;return m;
- };
- // Two extruded steel forks: a long flat load platform, upward neck, and
- // tapered tips. Each is thick enough to visibly carry a full wood pallet.
- // Y is vertical; the profile is drawn from the side and extruded to width.
- const profile=new THREE.Shape();
- profile.moveTo(-.79,.10);profile.lineTo(-.75,.19);
- profile.lineTo(.48,.19);profile.lineTo(.58,.31);profile.lineTo(.76,.36);
- profile.lineTo(.76,.12);profile.lineTo(-.72,.10);profile.closePath();
- const forkGeometry=new THREE.ExtrudeGeometry(profile,{
-  depth:.35,steps:1,bevelEnabled:true,bevelThickness:.025,
-  bevelSize:.025,bevelSegments:4,curveSegments:5
- });
- // The extrusion depth becomes the fork's physical X thickness.
- for(const side of [-1,1]){
-  const fork=new THREE.Group();fork.name='widePalletJackFork';
-  fork.position.x=side*.54;root.add(fork);
-  const runner=new THREE.Mesh(forkGeometry,bright);
-  runner.name='realPalletJackTaperedFork';
-  runner.rotation.y=Math.PI/2;runner.position.set(-.18,0,-.11);
-  fork.add(runner);
-  const steelEdge=round(.34,.062,1.21,metal,fork);
-  steelEdge.position.set(0,.21,-.03);
-  const heel=round(.39,.24,.37,chassis,fork);
-  heel.position.set(0,.28,.58);
-  const wheelHousing=round(.36,.12,.35,rubber,fork);
-  wheelHousing.position.set(0,.10,-.57);
-  industrialWheel(fork,0,.16,-.59,.145);
- }
- // One sturdy rear yoke joins both forks, with reinforced side shoulders.
- part(1.60,.25,.35,chassis,0,.36,.63,'palletJackCrossYoke');
- part(1.63,.45,.55,bright,0,.48,.88,'proportionalPalletJackRearHousing');
- for(const side of [-1,1]){
-  part(.24,.40,.45,chassis,side*.72,.44,.83,'palletJackFrameCheek');
-  industrialWheel(root,side*.67,.265,.97,.245);
-  part(.12,.12,.06,metal,side*.83,.51,.93,'palletJackAxleBolt');
- }
- // Visible hydraulic cylinder, piston and pump handle bearing.
- const pumpBase=new THREE.Mesh(new THREE.CylinderGeometry(.26,.30,.33,18),grease);
- pumpBase.name='hydraulicPumpCylinder';pumpBase.position.set(0,.82,.88);root.add(pumpBase);
- const pumpRam=new THREE.Mesh(new THREE.CylinderGeometry(.145,.17,.46,18),metal);
- pumpRam.position.set(0,1.15,.88);root.add(pumpRam);
- part(.50,.22,.36,chassis,0,.90,1.04,'palletJackPivotHousing');
- // Tilting mechanical steering tiller; dark ergonomic T-grip at adult waist.
- const tiller=new THREE.Group();tiller.name='palletJackArticulatedTiller';
- tiller.position.set(0,.94,1.05);tiller.rotation.x=.22;root.add(tiller);
- const stem=new THREE.Mesh(new THREE.CylinderGeometry(.095,.13,.99,12),metal);
- stem.position.y=.49;stem.name='palletJackTillerSteelStem';tiller.add(stem);
- const handGrip=round(1.02,.15,.19,rubber,tiller);
- handGrip.position.y=1.01;handGrip.name='widePalletJackHandle';
- for(const side of [-1,1]){
-  const cushion=round(.24,.18,.23,grease,tiller);
-  cushion.position.set(side*.42,1.01,0);
- }
- const handLever=round(.32,.045,.13,metal,tiller);
- handLever.position.set(.17,.91,-.14);
- part(.60,.15,.06,grease,0,.68,.585,'palletJackManufacturerPlate');
- part(.39,.07,.065,metal,0,.69,.555,'palletJackSpecificationBadge');
+ // Exact evaluated reference-style forks, pump fairing, wheels, and loop handle.
+ mountR2(root,'PalletJack',{displayName:'r2PalletJackMechanism'});
  // Cargo stays a single proportional box-and-wood-deck assembly, and the
  // original palletCargo identifier remains usable by animations and saves.
  const cargo=new THREE.Group();cargo.name='palletCargo';
@@ -359,20 +297,9 @@ function makeClaws(){
   const root=new THREE.Group();getWorld().add(root);
   root.userData.keepProportion=true;root.position.set(claw.x,0,claw.z);
   const steel=equipmentMaterial('#f0eee8',.03,.29),yellow=equipmentMaterial('#f49c32',.05,.33),dark=equipmentMaterial('#344449',.12,.43);
-  for(const side of [-1,1]){
-   const support=round(.11,2.9,.13,steel,root);support.position.set(side*.49,1.54,.31);
-   const foot=round(.38,.1,.36,dark,root);foot.position.set(side*.49,.07,.31);
-  }
-  const beam=round(1.52,.19,.25,yellow,root);beam.position.set(0,3.02,.3);
-  const gearbox=round(.54,.35,.43,dark,root);gearbox.position.set(0,2.8,0);
-  const craneArm=round(.13,.95,.16,steel,root);craneArm.position.set(0,2.2,0);
-  const gripping=new THREE.Group();root.add(gripping);gripping.name='gripper';
-  for(const side of [-1,1]){
-   const jaw=round(.13,.58,.16,steel,gripping);jaw.position.set(side*.26,1.53,0);
-   const gripPad=round(.22,.15,.18,dark,gripping);gripPad.position.set(side*.26,1.24,0);
-  }
+  mountR2(root,'ClawFrame');
+  const gripping=mountR2(root,'ClawGripper',{displayName:'gripper'});
   const box=round(.48,.33,.46,equipmentMaterial('#bfa681',0,.87),gripping);box.position.set(0,1.17,0);box.name='clawCargo';
-  const label=round(.66,.11,.065,yellow,root);label.position.set(0,2.52,-.28);
   if(claw.warehouseFeed){const feed=round(.55,3.0,.55,steel,root);feed.name='legacyWarehouseFeedChute';feed.position.set(-.83,4.5,.31);const lamp=round(.24,.1,.08,new THREE.MeshBasicMaterial({color:'#a3e5b3'}),root);lamp.position.set(-.83,3.05,-.01);}
   groups.push({id:claw.id,root,gripping,box});
  }
