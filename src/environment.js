@@ -14,47 +14,13 @@ import {PAYROLL_LAYOUT as PAY} from './collision.mjs';
 // The factory owns shelf rendering buffers so other systems never modify them directly.
 export function createEnvironment({s,scene,add,cube,round,roundedGeo,textLabel,toon,dummy,color,goods,pastel,FLOOR_W,FLOOR_D,CEILING_Y,RACK_HEIGHT,TIER_Y,makeMike}){
 let meshes=[],productAccents=[],mikeModel=null;
+const PRODUCT_KEYS=['Soup','Water','Wine','Cereal','Soda'];
 function itemGeometry(type){
- const spec=PRODUCT_ASSETS[type];
- if(type===3){
-  const carton=moldedGeometry(...spec.dimensions,.014,'far');
-  const uv=carton.attributes.uv;for(let i=0;i<uv.count;i++){const face=Math.floor(i/25),u=uv.getX(i),v=uv.getY(i);uv.setXY(i,face===4||face===5?u*.74:.75+u*.25,v);}uv.needsUpdate=true;
-  carton.translate(0,spec.dimensions[1]/2,0);carton.userData={...carton.userData,productShape:'cereal-box',brand:spec.brand,blenderProfile:true};return carton;
- }
- const height=spec.profile.at(-1)[1];
- const body=new THREE.LatheGeometry(spec.profile.map(([r,y])=>new THREE.Vector2(r,y)),type===0||type===4?32:28);
- // Label height follows physical height rather than the number of profile rings.
- const uv=body.attributes.uv,p=body.attributes.position;
- for(let i=0;i<uv.count;i++)uv.setY(i,p.getY(i)/height);uv.needsUpdate=true;
- body.userData={productShape:type===0||type===4?'can':type===1?'water-bottle-with-neck':'wine-bottle-with-neck',brand:spec.brand,blenderProfile:true,profilePoints:spec.profile.length};
- return body;
+ const spec=PRODUCT_ASSETS[type],g=r2Geometry('Product'+PRODUCT_KEYS[type]+'Body');
+ g.userData={...g.userData,productShape:type===3?'cereal-box':type===0||type===4?'can':type===1?'water-bottle-with-neck':'wine-bottle-with-neck',brand:spec.brand,blenderProfile:true,profilePoints:spec.profile?.length||0,r1Molded:type===3,r2Authored:'Product'+PRODUCT_KEYS[type]+'Body'};
+ return g;
 }
-// Detailed packaging finishes share the main product's instance positions.
-// Only 10 extra instanced draws for thousands of cans, bottles and cartons.
-function productAccentGeometry(type,secondary=false){
- if(type===0||type===4){
-  const radius=type===0?.185:.14,height=type===0?.33:.51;
-  if(secondary){
-   if(type===4){const tab=new THREE.TorusGeometry(.043,.011,6,16);tab.rotateX(Math.PI/2);tab.scale(1.1,1,1.65);tab.translate(0,height+.017,.025);return tab;}
-   const ring=new THREE.TorusGeometry(radius-.015,.012,6,24);
-   ring.rotateX(Math.PI/2);ring.translate(0,.019,0);
-   return ring;
-  }
-  const lid=new THREE.LatheGeometry([[0,height-.003],[radius*.76,height-.003],[radius*.83,height+.014],[radius*.94,height+.014],[radius*.98,height+.004],[radius*.98,height-.005],[0,height-.005]].map(([r,y])=>new THREE.Vector2(r,y)),24);return lid;
- }
- if(type===3){
-  const fold=moldedGeometry(.398,.012,.239,.002,'far');
-  fold.translate(0,secondary?.006:.59,0);return fold;
- }
- const water=type===1,top=water?.665:.86;
- if(secondary){
-  const collar=new THREE.TorusGeometry(water?.062:.061,.008,7,22);
-  collar.rotateX(Math.PI/2);collar.translate(0,top-.07,0);
-  return collar;
- }
- const lid=new THREE.CylinderGeometry(water?.072:.068,water?.072:.068,water?.055:.075,22);
- lid.translate(0,top+.018,0);return lid;
-}
+function productAccentGeometry(type,secondary=false){return r2Geometry('Product'+PRODUCT_KEYS[type]+(secondary?'Seal':'Cap'));}
 function contactShadowMaterial(opacity=.18){
  const c=document.createElement('canvas');c.width=c.height=128;
  const ctx=c.getContext('2d'),grad=ctx.createRadialGradient(64,64,10,64,64,61);
@@ -711,7 +677,7 @@ function buildShelves(){
  const stockGeo=Array.from({length:5},(_,i)=>({
   body:itemGeometry(i),cap:productAccentGeometry(i,false),seal:productAccentGeometry(i,true),
   material:new THREE.MeshPhysicalMaterial({map:productTexture(i),metalness:i===0||i===4?.48:.015,roughness:i===3?.48:i===1||i===2?.19:.25,clearcoat:i===3?.08:.42,clearcoatRoughness:.28}),
-  finish:new THREE.MeshStandardMaterial({color:i===1?'#dceef1':i===2?'#bc9c70':i===0||i===4?'#d9dcdc':'#d3b68d',metalness:i===0||i===4?.60:.10,roughness:i===0||i===4?.27:.51})
+  finish:new THREE.MeshStandardMaterial({color:i===1?'#4c9abc':i===2?'#7c383e':i===0||i===4?'#d9dcdc':'#e3b752',metalness:i===0||i===4?.60:.10,roughness:i===0||i===4?.27:.51})
  }));
  const marker=new THREE.Object3D();
  function set(inst,index,x,y,z,rx=0,ry=0,rz=0,tint=null){
