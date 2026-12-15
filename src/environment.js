@@ -66,7 +66,7 @@ function mikePortraitCanvas(floor,showFloor=true){
   ctx.fillStyle=fill;ctx.beginPath();ctx.roundRect(x,y,width,height,r);ctx.fill();
  };
  const gradient=ctx.createLinearGradient(0,0,w,h);
- gradient.addColorStop(0,'#1c3137');gradient.addColorStop(.48,accent);gradient.addColorStop(1,'#192c33');
+ gradient.addColorStop(0,'#32214f');gradient.addColorStop(.48,accent);gradient.addColorStop(1,'#21152e');
  rect(0,0,w,h,gradient);
  // Soft-focus store background: every floor gets a different rack arrangement.
  for(let i=0;i<8;i++){
@@ -98,8 +98,8 @@ function mikePortraitCanvas(floor,showFloor=true){
  ellipse(handX,handY,44,37,'#384b50');
  // Mike's angular, ceramic body.
  rounded(197,515,321,330,147,body);
- rounded(230,562,255,145,65,'#f0eee8');
- rounded(274,581,173,38,12,'#30494d');
+ rounded(230,562,255,145,65,'#24589c');
+ rounded(274,581,173,38,12,'#25354c');
  rounded(313,595,96,10,5,'#a6e3d3');
  rounded(325,706,77,38,8,'#b99b68');
  ctx.fillStyle='#354548';ctx.font='bold 23px system-ui';ctx.textAlign='center';ctx.fillText('M I K E',363,732);
@@ -116,7 +116,11 @@ function mikePortraitCanvas(floor,showFloor=true){
  rounded(232+look,244,260,182,82,face);
  ctx.strokeStyle='#98faff';ctx.lineWidth=13;ctx.lineCap='round';
  for(const ex of [306+look,416+look]){ctx.beginPath();ctx.arc(ex,322,29,Math.PI,Math.PI*2);ctx.stroke();}
- ctx.fillStyle='#98faff';ctx.beginPath();ctx.moveTo(361+look,375);ctx.bezierCurveTo(330+look,340,304+look,382,281+look,361);ctx.bezierCurveTo(286+look,411,334+look,404,361+look,390);ctx.bezierCurveTo(388+look,404,436+look,411,441+look,361);ctx.bezierCurveTo(418+look,382,392+look,340,361+look,375);ctx.fill();
+ ctx.fillStyle='#fff6ef';ctx.beginPath();ctx.moveTo(361+look,375);ctx.bezierCurveTo(330+look,340,304+look,382,281+look,361);ctx.bezierCurveTo(286+look,411,334+look,404,361+look,390);ctx.bezierCurveTo(388+look,404,436+look,411,441+look,361);ctx.bezierCurveTo(418+look,382,392+look,340,361+look,375);ctx.fill();
+ // Molded cap, blue visor brim and dark embroidered mustache match the service portrait.
+ rounded(235+look,148,250,92,45,'#f4f0ed');
+ rounded(251+look,209,245,34,17,'#255a9f');
+ ctx.fillStyle='#263448';ctx.beginPath();ctx.moveTo(361+look,183);ctx.bezierCurveTo(344+look,164,328+look,185,316+look,175);ctx.bezierCurveTo(315+look,198,345+look,198,361+look,191);ctx.bezierCurveTo(377+look,198,407+look,198,406+look,175);ctx.bezierCurveTo(394+look,185,378+look,164,361+look,183);ctx.fill();
  // Foreground hand and the specific work object make every scene unique.
  const workHandY=590-((seed*31)%125);
  line(482,588,555,workHandY,64,'#849b9d');

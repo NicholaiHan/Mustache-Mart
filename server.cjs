@@ -11,6 +11,7 @@ const PUBLIC_FILES = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/index.html', ['index.html', 'text/html; charset=utf-8']],
   ['/build.json', ['build.json', 'application/json; charset=utf-8']],
+  ['/src/mm-r2-ui.css', ['src/mm-r2-ui.css', 'text/css; charset=utf-8']],
   ['/src/store-music.js', ['src/store-music.js', 'text/javascript; charset=utf-8']],
   ['/src/session-menu.mjs', ['src/session-menu.mjs', 'text/javascript; charset=utf-8']],
   ['/src/game.js', ['src/game.js', 'text/javascript; charset=utf-8']],
