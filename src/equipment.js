@@ -1,11 +1,12 @@
 import * as THREE from 'three';
+import {moldedGeometry,softFinish} from './mm-r1-world.js';
 import {REAR_SHIFT} from './mega-layout.mjs';
 import {ladderTop,stackedLadderTop} from './ladder.mjs';
 import {BAYS,aisleX,bayZ,isTransferBridge,bridgeTravelTicks,MAP_WIDTH_MULTIPLIER,BELT_MOVE_SECONDS,BELT_CAPACITY} from './rules.mjs';
 import {addPackedCarton,addInventoryPallet,cartonMaterials} from './carton-model.js';
 // Equipment design and conveyor/cart/ladder geometry.
 export function equipmentMaterial(hex, metalness=.12, roughness=.48){
- return new THREE.MeshStandardMaterial({color:hex,metalness,roughness});
+ return softFinish(hex,metalness,roughness);
 }
 export function cylinder(radius,depth,material,parent,x,y,z,rotation=0){
  const part=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,depth,20),material);
@@ -38,11 +39,11 @@ const beltCardboard=equipmentMaterial('#bca582',0,.9);
 // Shared real-model geometry; every paid segment retains its three stock
 // slots, 2.65m pitch, original belt surface height and routing orientation.
 const beltGeometry=new Map();
-const brushedFrame=equipmentMaterial('#53616c',.60,.29);
-const powderCoat=equipmentMaterial('#48545e',.25,.34);
+const brushedFrame=equipmentMaterial('#b7c2c3',.40,.35);
+const powderCoat=equipmentMaterial('#f0eee8',.03,.29);
 const anodized=equipmentMaterial('#29363f',.36,.43);
-const driveOrange=equipmentMaterial('#d68c32',.25,.31);
-const safetyYellow=equipmentMaterial('#dfae35',.22,.38);
+const driveOrange=equipmentMaterial('#f49c32',.05,.33);
+const safetyYellow=equipmentMaterial('#f49c32',.05,.33);
 const greenStatus=new THREE.MeshBasicMaterial({color:'#7bd9a8'});
 const fastenerMat=equipmentMaterial('#adb7b8',.67,.30);
 const beltTop=equipmentMaterial('#333637',.025,.78);
@@ -82,7 +83,7 @@ function makeBelt(f,a,segment,freePiece=null){
  P(.96,.054,skinLength,beltTop,0,.607,0,'conveyorContinuousRubber');
  P(.91,.035,skinLength,beltRubber,0,.358,0,'conveyorReturnBelt');
  for(const side of [-1,1]){
-  P(.115,.245,pitch,brushedFrame,side*.57,.465,0,'extrudedConveyorSideBeam');
+  P(.115,.245,pitch,powderCoat,side*.57,.465,0,'extrudedConveyorSideBeam');
   P(.021,.064,pitch-.06,anodized,side*.635,.453,0,'longitudinalExtrusionSlot');
   P(.024,.025,pitch-.06,fastenerMat,side*.647,.531,0,'machinedEdgeHighlight');
   if(!freePiece?.junctionMode){P(.065,.115,skinLength,safetyYellow,side*.548,.675,0,'conveyorSafetyGuide');
@@ -164,7 +165,7 @@ function makeTransferBridges(){
  const byId=new Map(s.freeBelts.map(b=>[b.id,b])),group=new THREE.Group();group.name='migratedConveyorTransferSystem';group.userData.proportionFixed=true;getWorld().add(group);
  const steel=equipmentMaterial('#9ca9b4',.45,.36),panel=equipmentMaterial('#3d4b56',.30,.45),amber=new THREE.MeshBasicMaterial({color:'#efc781'});
  const beams=new Set(),lifts=new Set(),top=16.45;
- function piece(name,w,h,d,x,y,z,mat,rotation=0){const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);mesh.name=name;mesh.position.set(x,y,z);mesh.rotation.y=rotation;group.add(mesh);return mesh;}
+ function piece(name,w,h,d,x,y,z,mat,rotation=0){const mesh=new THREE.Mesh(moldedGeometry(w,h,d,Math.min(.10,Math.min(w,h,d)*.22),'far'),mat);mesh.name=name;mesh.position.set(x,y,z);mesh.rotation.y=rotation;group.add(mesh);return mesh;}
  function lift(b){
   if(lifts.has(b.id))return;lifts.add(b.id);
   for(const dz of [-.60,.60])piece('transferLiftGuide',.12,top-.65,.12,b.x,(top+.65)/2,b.z+dz,steel);
@@ -216,7 +217,7 @@ function makeReceivingSystem(){
  root.name='proportionalReceivingIntake';root.position.x=5.6;root.position.z=REAR_SHIFT;root.userData.keepProportion=true;
  const steel=equipmentMaterial('#b4b9b8',.40,.36);
  const dark=equipmentMaterial('#3a4a4d',.3,.5);
- const yellow=equipmentMaterial('#d6ab66',.22,.45);
+ const yellow=equipmentMaterial('#f49c32',.05,.33);
  const concrete=equipmentMaterial('#aab3ac',.02,.94);
  const floor=round(4.2,.085,2.8,concrete,root);floor.position.set(-.2,.04,96.2);
  const backStop=round(4.2,.12,.13,yellow,root);backStop.position.set(-.2,.17,97.55);
@@ -244,10 +245,10 @@ function makeReceivingSystem(){
 function makeCart(){
  if(!s.levels.cart)return null;
  const root=new THREE.Group();getWorld().add(root);root.userData.keepProportion=true;
- const shell=equipmentMaterial('#e8e6df',.13,.43);
+ const shell=equipmentMaterial('#f0eee8',.03,.29);
  const steel=equipmentMaterial('#9ca4a4',.40,.35);
  const dark=equipmentMaterial('#283536',.16,.69);
- const orange=equipmentMaterial('#ce954c',.19,.43);
+ const orange=equipmentMaterial('#f49c32',.05,.33);
  const frame=round(1.44,.46,2.06,shell,root);frame.position.y=.49;
  const bumper=round(1.5,.16,.15,dark,root);bumper.position.set(0,.35,-1);
  for(const side of [-1,1]){
@@ -276,8 +277,8 @@ function makePalletJack(){
  // constructed around two real fork profiles and a central hydraulic pump.
  const root=new THREE.Group();root.name='fullWidthPalletJack';
  root.userData.keepProportion=true;getWorld().add(root);
- const chassis=equipmentMaterial('#c6953e',.20,.46);
- const bright=equipmentMaterial('#e4b452',.21,.42);
+ const chassis=equipmentMaterial('#f49c32',.05,.33);
+ const bright=equipmentMaterial('#ffc36a',.06,.34);
  const metal=equipmentMaterial('#9faeb0',.66,.32);
  const rubber=equipmentMaterial('#242b2e',.08,.88);
  const grease=equipmentMaterial('#404c4d',.24,.55);
@@ -295,7 +296,7 @@ function makePalletJack(){
  profile.lineTo(.76,.12);profile.lineTo(-.72,.10);profile.closePath();
  const forkGeometry=new THREE.ExtrudeGeometry(profile,{
   depth:.35,steps:1,bevelEnabled:true,bevelThickness:.025,
-  bevelSize:.025,bevelSegments:2,curveSegments:3
+  bevelSize:.025,bevelSegments:4,curveSegments:5
  });
  // The extrusion depth becomes the fork's physical X thickness.
  for(const side of [-1,1]){
@@ -357,7 +358,7 @@ function makeClaws(){
  for(const claw of s.claws.filter(c=>c.floor===s.floor)){
   const root=new THREE.Group();getWorld().add(root);
   root.userData.keepProportion=true;root.position.set(claw.x,0,claw.z);
-  const steel=equipmentMaterial('#a4aeae',.40,.36),yellow=equipmentMaterial('#dca650',.20,.43),dark=equipmentMaterial('#343b3d',.12,.62);
+  const steel=equipmentMaterial('#f0eee8',.03,.29),yellow=equipmentMaterial('#f49c32',.05,.33),dark=equipmentMaterial('#344449',.12,.43);
   for(const side of [-1,1]){
    const support=round(.11,2.9,.13,steel,root);support.position.set(side*.49,1.54,.31);
    const foot=round(.38,.1,.36,dark,root);foot.position.set(side*.49,.07,.31);
@@ -412,7 +413,7 @@ function makeLadder(){
  for(const ladder of s.ladders.filter(l=>l.floor===s.floor)){
   const ladderMesh=new THREE.Group();group.add(ladderMesh);
   const h=stackedLadderTop(s.levels.ladderPlus,ladder.stack)+1.15;
-  const metal=equipmentMaterial('#bfc3c0',.40,.34),warning=equipmentMaterial('#d6aa48',.22,.43),rubber=equipmentMaterial('#323536',.02,.82);
+  const metal=equipmentMaterial('#b7c2c3',.40,.35),warning=equipmentMaterial('#f49c32',.05,.33),rubber=equipmentMaterial('#323536',.02,.82);
   for(const x of [-.43,.43]){
    const post=round(.11,h,.13,metal,ladderMesh);post.position.set(x,h/2+.1,0);
    const foot=round(.2,.2,.27,rubber,ladderMesh);foot.position.set(x,.14,0);

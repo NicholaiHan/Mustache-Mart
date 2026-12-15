@@ -20,10 +20,10 @@ function texture(c,repeatX=1,repeatY=1){
 }
 export function polishedTileTexture(){
  const [c,ctx]=canvas();
- ctx.fillStyle='#777c76';ctx.fillRect(0,0,512,512);
+ ctx.fillStyle='#8c9a99';ctx.fillRect(0,0,512,512);
  for(let y=0;y<4;y++)for(let x=0;x<4;x++){
   const k=(x*5+y*3)%4;
-  ctx.fillStyle=['#a7afab','#b2b9b4','#aab1ad','#b7bdb7'][k];
+  ctx.fillStyle=['#d6dedb','#e1e7e1','#d9e1df','#e5e9e2'][k];
   ctx.fillRect(x*128+2,y*128+2,124,124);
   const glaze=ctx.createLinearGradient(x*128,y*128,(x+1)*128,(y+1)*128);
   glaze.addColorStop(0,'rgba(255,255,255,.11)');glaze.addColorStop(.55,'rgba(255,255,255,0)');glaze.addColorStop(1,'rgba(50,48,43,.055)');
@@ -31,7 +31,7 @@ export function polishedTileTexture(){
   ctx.fillStyle='rgba(255,255,255,.15)';
   ctx.fillRect(x*128+8,y*128+9,113,2);
  }
- noise(ctx,512,512,2000,14);
+ noise(ctx,512,512,400,14);
  return texture(c,16,16);
 }
 export function brushedMetalTexture(){
@@ -45,7 +45,7 @@ export function matteWallTexture(){
  const cloud=ctx.createRadialGradient(190,200,15,250,250,350);cloud.addColorStop(0,'rgba(255,255,255,.18)');cloud.addColorStop(1,'rgba(114,116,120,.08)');ctx.fillStyle=cloud;ctx.fillRect(0,0,512,512);
  ctx.fillStyle='rgba(70,77,84,.10)';ctx.fillRect(0,0,2,512);ctx.fillRect(0,0,512,2);
  ctx.fillStyle='rgba(255,255,255,.26)';ctx.fillRect(2,2,1,510);
- noise(ctx,512,512,3500,71);
+ noise(ctx,512,512,500,71);
  return texture(c,9,1.2);
 }
 const defs=PRODUCT_ASSETS.map(p=>({...p,bg:'#'+p.hex,side:'#'+p.side,accent:'#'+p.accent,kind:p.key}));
@@ -89,7 +89,7 @@ export function productTexture(type){
 }
 export function shippingLabelTexture(variant=0){
  const [c,ctx]=canvas(512,256);const d=defs[variant%defs.length];
- ctx.fillStyle='#f2f0e3';ctx.fillRect(0,0,512,256);ctx.fillStyle='#39473d';ctx.textAlign='left';
+ ctx.fillStyle='#f0eee8';ctx.fillRect(0,0,512,256);ctx.fillStyle='#f49c32';ctx.fillRect(0,0,10,256);ctx.fillStyle='#344449';ctx.textAlign='left';
  ctx.font='800 32px Arial';ctx.fillText('MUSTACHE MART',24,38);ctx.font='700 22px Arial';ctx.fillText(d.name,24,69,464);
  ctx.font='500 17px Arial';ctx.fillText('RECEIVING  /  LOT '+String(1000+variant).padStart(4,'0'),24,96);ctx.fillText('KEEP DRY  •  THIS SIDE UP',24,120);
  for(let k=0;k<68;k++){const x=24+k*6;ctx.fillRect(x,137,1+(k*11)%4,70);}
@@ -98,8 +98,8 @@ export function shippingLabelTexture(variant=0){
 }
 export function cartonTexture(){
  const [c,ctx]=canvas(512,512);
- ctx.fillStyle='#c3ac88';ctx.fillRect(0,0,512,512);
- noise(ctx,512,512,6000,314);
+ ctx.fillStyle='#cb9659';ctx.fillRect(0,0,512,512);
+ noise(ctx,512,512,700,314);
  ctx.fillStyle='#a58d69';ctx.fillRect(0,25,512,35);ctx.fillRect(0,455,512,33);
  ctx.fillStyle='#47504a';ctx.textAlign='center';
  ctx.font='900 56px system-ui';ctx.fillText('MUSTACHE',256,215);

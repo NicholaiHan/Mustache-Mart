@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {createRendering} from './rendering.js';
 import {createStudioLighting} from './studio-lighting.js';
 import {POLISH_PROFILE} from './mm-polish-profile.mjs';
+import {softFinish} from './mm-r1-world.js';
 import {convertLegacySave} from './mega-import.mjs';
 import {createEnvironment} from './environment.js';
 import {createCharacters} from './characters.js';
@@ -168,7 +169,7 @@ scene.add(camera);
 const skyLight=new THREE.HemisphereLight('#f5f9ff','#b9c1c5',1.35);scene.add(skyLight);
 const sunlight=new THREE.DirectionalLight('#f9fbff',1.02);scene.add(sunlight);
 const studioLighting=createStudioLighting(renderer,scene,sunlight);
-const toon=(c,extra={})=>new THREE.MeshStandardMaterial({color:c,roughness:.65,metalness:.035,...extra});
+const toon=(c,extra={})=>softFinish(c,.035,.54,extra);
 const baseMat=new THREE.MeshStandardMaterial({color:'#d9dedf',roughness:.52,metalness:.12});
 const pastel=['#849b92','#83949c','#b5a28b','#9aaba9','#a5a19a'];
 const goods=['SOUP','WATER','WINE','CEREAL','SODA'];
@@ -1669,7 +1670,7 @@ if(DEV_MODE){
     clawScales:(crabModel.userData.jaws||[]).map(j=>({x:j.scale.x,y:j.scale.y,z:j.scale.z,crusher:!!j.userData.crusherClaw}))};
   },
   capturePreview(view=null){if(view&&[view.x,view.z,view.yaw,view.pitch].every(Number.isFinite)){V.x=view.x;V.z=view.z;V.y=0;V.vy=0;V.yaw=view.yaw;V.pitch=view.pitch;camera.position.set(toWideX(V.x),1.65,V.z);camera.rotation.set(V.pitch,V.yaw,0);}updateDetail(V.x,V.z);studioLighting.update(toWideX(V.x),V.z,performance.now());renderer.render(scene,camera);return renderer.domElement.toDataURL('image/png');},
-  visualV2Stats(){const wall=world.getObjectByName('structuralWall'),deck=world.getObjectByName('shelfBoard'),back=world.getObjectByName('shelfBackPanel');const lum=m=>.2126*m.color.r+.7152*m.color.g+.0722*m.color.b;return {wall:wall?.material.color.getHexString(),deck:deck?.material.color.getHexString(),back:back?.material.color.getHexString(),contrast:wall&&deck?lum(wall.material)/lum(deck.material):0,roofTrusses:world.getObjectByName('roofTrussDiagonalWeb')?.count||0,fixtureCount:world.getObjectByName('alignedLuminaireDiffuser')?.count||0};},
+  visualV2Stats(){const wall=world.getObjectByName('structuralWall'),deck=world.getObjectByName('shelfBoard'),back=world.getObjectByName('shelfBackPanel');const lum=m=>.2126*m.color.r+.7152*m.color.g+.0722*m.color.b;return {wall:wall?.material.color.getHexString(),deck:deck?.material.color.getHexString(),back:back?.material.color.getHexString(),contrast:wall&&back?lum(wall.material)/lum(back.material):0,roofTrusses:world.getObjectByName('roofTrussDiagonalWeb')?.count||0,fixtureCount:world.getObjectByName('alignedLuminaireDiffuser')?.count||0};},
   menuV5Stats(){let stations=0,wallPieces=0;world.traverse(o=>{if(o.name==='expressStation')stations++;if(/^fastTravel(BackWall|SideWall|FrontPier|FrontHeader)$/.test(o.name))wallPieces++;});return {stations,wallPieces,sessionStarted,modal,shiftId,lookPromptHidden:$('lookPrompt').hidden,locked:document.pointerLockElement===renderer.domElement,yaw:V.yaw,pitch:V.pitch,saveCount:listSlots(localStorage).length,bindings:{...bindings}};},
   bathroomV7Stats(){const room=world.getObjectByName('robotBathroom'),door=world.getObjectByName('bathroomDoorPivot');let toilets=0;room?.traverse(o=>{if(/^bathroomToilet[123]$/.test(o.name))toilets++;});return {room:!!room,toilets,doorOpen:s.bathroomOpen,doorRotation:door?.rotation.y,sign:!!room?.getObjectByName('bathroom robot sign'),sink:!!room?.getObjectByName('sink basin'),marker:!!room?.getObjectByName('interactableGraffitiMarker'),strokes:s.graffiti.length,travel:fastTravelUnlocked(s),doorBlocked:blockedEquipment(s,BATHROOM.doorX,BATHROOM.front,.34,{ignoreRobots:true})};},
   buyTravelV7(){return purchase(s,'fastTravel');},
@@ -1693,12 +1694,12 @@ if(DEV_MODE){
     return {reuses,robotReuses,sharedDisposals,ordinaryDisposals,cache:cartonCacheStats(),exposure:renderer.toneMappingExposure};
    }finally{for(const o of watched)o.removeEventListener('dispose',onShared);}
   },
-  blenderMikeStats(){const m=world.getObjectByName('blenderMustacheMike'),head=m?.getObjectByName('mikeServoHead');let on=0,off=0,meshes=0;m?.traverse(o=>{if(o.isMesh)meshes++;if(o.name==='Lit eye dot')on++;if(o.name==='Inactive eye dot')off++;});return {model:!!m?.userData.blenderMike,service:!!m?.userData.serviceRobot,head:!!head,headHeight:head?.position.y,on,off,meshes,mustache:!!head?.getObjectByName('Signature white curled moustache'),badge:!!m?.getObjectByName('mikeNameplate')};},
+  blenderMikeStats(){const m=world.getObjectByName('blenderMustacheMike'),head=m?.getObjectByName('mikeServoHead');let meshes=0; m?.traverse(o=>{if(o.isMesh)meshes++;});return {model:!!m?.userData.blenderMike,service:!!m?.userData.serviceRobot,r1Style:!!m?.userData.r1Style,head:!!head,headHeight:head?.position.y,cyanEyes:!!head?.getObjectByName('R1 | Cyan display'),visor:!!head?.getObjectByName('R1 | Deep smoked glass'),meshes,mustache:!!head?.getObjectByName('Signature R1 curled moustache'),badge:!!m?.getObjectByName('mikeNameplate')};},
   blenderStockerProbe(){
    // A temporary QA-only robot exercises the real sync routine without saving.
    const r={id:-9001,placed:true,floor:s.floor,x:aisleX(0),z:bayZ(0),carry:0,phase:'supply',liftY:0,bodyLift:0,broken:false,wrecked:false};
    s.robots.push(r);
-   const snap=()=>{const o=robotModels.get(r.id),lamp=o?.getObjectByName('repairBeacon');let meshes=0;o?.traverse(p=>{if(p.isMesh)meshes++;});return {newModel:!!o?.userData.blenderStocker,referenceModel:!!o?.userData.referenceStocker,assetSHA256:o?.userData.assetSHA256,meshes,upper:o?.getObjectByName('liftBody')?.position.y,jack:o?.getObjectByName('liftingJack')?.scale.y,left:!!o?.getObjectByName('stockerArm-1'),right:!!o?.getObjectByName('stockerArm1'),armAngle:o?.getObjectByName('stockerArm-1')?.rotation.x,beacon:lamp?.material.color.getHexString(),beaconY:lamp?.position.y,carry:o?.getObjectByName('crate')?.visible,platformHeight:o?.position.y};};
+   const snap=()=>{const o=robotModels.get(r.id),lamp=o?.getObjectByName('repairBeacon');let meshes=0;o?.traverse(p=>{if(p.isMesh)meshes++;});return {newModel:!!o?.userData.blenderStocker,referenceModel:!!o?.userData.referenceStocker,mustache:!!o?.getObjectByName('Signature R1 curled moustache'),assetSHA256:o?.userData.assetSHA256,meshes,upper:o?.getObjectByName('liftBody')?.position.y,jack:o?.getObjectByName('liftingJack')?.scale.y,left:!!o?.getObjectByName('stockerArm-1'),right:!!o?.getObjectByName('stockerArm1'),armAngle:o?.getObjectByName('stockerArm-1')?.rotation.x,beacon:lamp?.material.color.getHexString(),beaconY:lamp?.position.y,carry:o?.getObjectByName('crate')?.visible,platformHeight:o?.position.y};};
    try{syncRobots();const idle=snap();Object.assign(r,{carry:8,phase:'shelf',bodyLift:2,liftY:4.75});syncRobots();const raised=snap();r.broken=true;syncRobots();const broken=snap();return {idle,raised,broken};}
    finally{const o=robotModels.get(r.id);if(o)world.remove(o);robotModels.delete(r.id);s.robots.splice(s.robots.indexOf(r),1);}
   },
@@ -1724,7 +1725,7 @@ if(DEV_MODE){
       o.getMatrixAt(i,m);m.premultiply(o.matrixWorld);
       const p=new THREE.Vector3().setFromMatrixPosition(m);
       g.boundingBox.clone().applyMatrix4(m).getSize(v);
-      products.push({x:p.x,y:p.y,z:p.z,w:v.x,h:v.y,d:v.z,kind:g.userData.productShape,geometry:g.type});
+      products.push({x:p.x,y:p.y,z:p.z,w:v.x,h:v.y,d:v.z,kind:g.userData.productShape,geometry:g.type,r1Molded:!!g.userData.r1Molded});
      }
     }
    });

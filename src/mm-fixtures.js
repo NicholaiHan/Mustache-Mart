@@ -1,14 +1,10 @@
 import * as THREE from 'three';
+import {moldedGeometry,softFinish} from './mm-r1-world.js';
 import {FIXTURES} from './mm-fixture-assets.mjs';
 // Reconstruct Blender's source meshes and bevel parameters in the game,
 // without expanding the gameplay rack envelope or changing item transforms.
 function boxGeometry(w,h,d,r){
- const b=Math.min(r,w*.2,h*.2,d*.2);
- if(b<.0001)return new THREE.BoxGeometry(w,h,d);
- const x=w/2-b,y=h/2-b,s=new THREE.Shape();
- s.moveTo(-x,-y);s.lineTo(x,-y);s.lineTo(x,y);s.lineTo(-x,y);s.closePath();
- const g=new THREE.ExtrudeGeometry(s,{depth:d-2*b,bevelEnabled:true,bevelSize:b,bevelThickness:b,bevelSegments:2,steps:1,curveSegments:1});
- g.translate(0,0,-d/2+b);return g;
+ return moldedGeometry(w,h,d,Math.max(r,Math.min(w,h,d)*.16),'far');
 }
 function partGeometry(part,sx=1,sz=1){
  const [name,p,d,color,rough,metal,bevel,verts,faces]=part;
@@ -28,14 +24,14 @@ function merge(parts,sx=1,sz=1){
  }
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(norm,3));g.computeBoundingBox();g.computeBoundingSphere();return g;
 }
-export const fixtureGeometry=name=>merge(FIXTURES[name]);
+export const fixtureGeometry=name=>name==='FixtureShelfDeck'?moldedGeometry(2.64,.11,7.76,.025,'near'):name==='FixtureShelfRail'?moldedGeometry(.09,.18,7.74,.021,'near'):merge(FIXTURES[name]);
 export function mountFixturePallet(parent,width,depth){
  const groups=new Map();
  for(const p of FIXTURES.FixturePallet){
   const k=JSON.stringify(p.slice(3,6));if(!groups.has(k))groups.set(k,[]);groups.get(k).push(p);
  }
  for(const [k,parts] of groups){
-  const [color,roughness,metalness]=JSON.parse(k);const mesh=new THREE.Mesh(merge(parts,width,depth),new THREE.MeshStandardMaterial({color:'#'+color,roughness,metalness}));mesh.name='blenderPallet:'+color;mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);
+  const [color,roughness,metalness]=JSON.parse(k);const mesh=new THREE.Mesh(merge(parts,width,depth),softFinish('#'+color,metalness,roughness));mesh.name='blenderPallet:'+color;mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);
  }
  return parent;
 }

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {moldedGeometry,r1Finish,softFinish} from './mm-r1-world.js';
 import {PRODUCT_ASSETS} from './mm-product-assets.mjs';
 import {fixtureGeometry} from './mm-fixtures.js';
 import {FIXTURES} from './mm-fixture-assets.mjs';
@@ -15,12 +16,12 @@ let meshes=[],productAccents=[],mikeModel=null;
 function itemGeometry(type){
  const spec=PRODUCT_ASSETS[type];
  if(type===3){
-  const carton=new THREE.BoxGeometry(...spec.dimensions);
-  const uv=carton.attributes.uv;for(let i=0;i<uv.count;i++){const face=Math.floor(i/4),u=uv.getX(i),v=uv.getY(i);uv.setXY(i,face===4||face===5?u*.74:.75+u*.25,v);}uv.needsUpdate=true;
-  carton.translate(0,spec.dimensions[1]/2,0);carton.userData={productShape:'cereal-box',brand:spec.brand,blenderProfile:true};return carton;
+  const carton=moldedGeometry(...spec.dimensions,.014,'far');
+  const uv=carton.attributes.uv;for(let i=0;i<uv.count;i++){const face=Math.floor(i/25),u=uv.getX(i),v=uv.getY(i);uv.setXY(i,face===4||face===5?u*.74:.75+u*.25,v);}uv.needsUpdate=true;
+  carton.translate(0,spec.dimensions[1]/2,0);carton.userData={...carton.userData,productShape:'cereal-box',brand:spec.brand,blenderProfile:true};return carton;
  }
  const height=spec.profile.at(-1)[1];
- const body=new THREE.LatheGeometry(spec.profile.map(([r,y])=>new THREE.Vector2(r,y)),type===0||type===4?24:22);
+ const body=new THREE.LatheGeometry(spec.profile.map(([r,y])=>new THREE.Vector2(r,y)),type===0||type===4?32:28);
  // Label height follows physical height rather than the number of profile rings.
  const uv=body.attributes.uv,p=body.attributes.position;
  for(let i=0;i<uv.count;i++)uv.setY(i,p.getY(i)/height);uv.needsUpdate=true;
@@ -41,7 +42,7 @@ function productAccentGeometry(type,secondary=false){
   const lid=new THREE.LatheGeometry([[0,height-.003],[radius*.76,height-.003],[radius*.83,height+.014],[radius*.94,height+.014],[radius*.98,height+.004],[radius*.98,height-.005],[0,height-.005]].map(([r,y])=>new THREE.Vector2(r,y)),24);return lid;
  }
  if(type===3){
-  const fold=new THREE.BoxGeometry(.398,.012,.239);
+  const fold=moldedGeometry(.398,.012,.239,.002,'far');
   fold.translate(0,secondary?.006:.59,0);return fold;
  }
  const water=type===1,top=water?.665:.86;
@@ -129,33 +130,26 @@ function mikePortraitCanvas(floor,showFloor=true){
  line(266,588,handX,handY,53,'#e2e5db');
  ellipse(handX,handY,44,37,'#384b50');
  // Mike's angular, ceramic body.
- rounded(197,515,321,330,93,body);
- rounded(230,562,255,145,38,'#e5e7dd');
+ rounded(197,515,321,330,147,body);
+ rounded(230,562,255,145,65,'#f0eee8');
  rounded(274,581,173,38,12,'#30494d');
  rounded(313,595,96,10,5,'#a6e3d3');
  rounded(325,706,77,38,8,'#b99b68');
  ctx.fillStyle='#354548';ctx.font='bold 23px system-ui';ctx.textAlign='center';ctx.fillText('M I K E',363,732);
  // Polished articulated neck, bronzed collar, and robot head casing.
- rounded(300,466,115,96,18,'#4a6265');rounded(289,499,136,28,11,'#b3945d');
+ rounded(300,466,115,96,18,'#4a6265');rounded(289,499,136,28,14,'#f49c32');
  const skull=ctx.createLinearGradient(242,190,520,390);
  skull.addColorStop(0,'#ffffff');skull.addColorStop(.52,'#e8ede7');skull.addColorStop(1,'#93aaa7');
- rounded(221+look,186,278,302,58,skull);
- rounded(232+look,198,256,27,13,'#fefbf2');
- rounded(246+look,256,228,157,35,'#1b3036');
- rounded(254+look,261,210,112,19,'#15252b');
- // Digital pixel-matrix eyes, using the same white bars as Mike's 3D face.
- for(const ex of [304+look,416+look]){
-  for(let row=0;row<3;row++)for(let col=0;col<4;col++){
-   if(row===1||(row===0&&(col===1||col===2)))
-    rounded(ex+(col-1.5)*10,298+(row-1)*11,9,9,2,'#eaffff');
-  }
- }
- // His trademark flat white twin-tip mustache on black glass.
- ctx.strokeStyle='#fdfdf5';ctx.lineWidth=14;ctx.lineCap='round';
- ctx.beginPath();ctx.moveTo(350+look,365);ctx.quadraticCurveTo(321+look,387,282+look,364);
- ctx.moveTo(350+look,365);ctx.quadraticCurveTo(386+look,387,427+look,355);ctx.stroke();
- ctx.strokeStyle='#9aefde';ctx.lineWidth=4;line(326+look,396,373+look,396,4,'#a6eee0');
- rounded(272+look,227,170,9,4,'#bd9e6b');
+ // The actual R1 family silhouette: smooth dome, dark wraparound visor,
+ // orange ear modules, cyan smiling eyes and an additional curled mustache.
+ rounded(206+look,186,308,298,140,skull);
+ ellipse(215+look,325,37,49,'#f49c32');ellipse(508+look,325,37,49,'#f49c32');
+ ellipse(215+look,325,21,30,'#98faff');ellipse(508+look,325,21,30,'#98faff');
+ const face=ctx.createLinearGradient(260,230,454,418);face.addColorStop(0,'#3c5259');face.addColorStop(.35,'#152027');face.addColorStop(1,'#0d151b');
+ rounded(232+look,244,260,182,82,face);
+ ctx.strokeStyle='#98faff';ctx.lineWidth=13;ctx.lineCap='round';
+ for(const ex of [306+look,416+look]){ctx.beginPath();ctx.arc(ex,322,29,Math.PI,Math.PI*2);ctx.stroke();}
+ ctx.fillStyle='#98faff';ctx.beginPath();ctx.moveTo(361+look,375);ctx.bezierCurveTo(330+look,340,304+look,382,281+look,361);ctx.bezierCurveTo(286+look,411,334+look,404,361+look,390);ctx.bezierCurveTo(388+look,404,436+look,411,441+look,361);ctx.bezierCurveTo(418+look,382,392+look,340,361+look,375);ctx.fill();
  // Foreground hand and the specific work object make every scene unique.
  const workHandY=590-((seed*31)%125);
  line(482,588,555,workHandY,64,'#849b9d');
@@ -267,20 +261,20 @@ function buildShell(){
  const left=MEGA.left,right=MEGA.right,front=MEGA.front,back=MEGA.back;
  const cx=(left+right)/2,cz=(front+back)/2,w=right-left,d=back-front,H=MEGA.ceilingHeight;
  const floorTex=polishedTileTexture();floorTex.repeat.set(w*MAP_WIDTH_MULTIPLIER/4,d/4);
- const floorMat=new THREE.MeshPhysicalMaterial({color:'#e0e0dd',map:floorTex,roughness:.46,metalness:0,clearcoat:.13,clearcoatRoughness:.52,bumpMap:floorTex,bumpScale:.0018});
+ const floorMat=r1Finish('tile',{map:floorTex,bumpMap:floorTex,bumpScale:.0008,clearcoatRoughness:.36});
  const ground=add(new THREE.Mesh(new THREE.PlaneGeometry(w,d),floorMat));ground.name='commercialPorcelainFloor';ground.rotation.x=-Math.PI/2;ground.position.set(cx,0,cz);ground.receiveShadow=true;
  const wallMap=matteWallTexture();wallMap.repeat.set(1,1);
- const paint=new THREE.MeshStandardMaterial({color:'#9c9a94',map:wallMap,roughness:.70,bumpMap:wallMap,bumpScale:.009});
- const ceilingPaint=new THREE.MeshStandardMaterial({color:'#e5e8eb',roughness:.8});
- const lower=new THREE.MeshStandardMaterial({color:'#89949a',roughness:.58,metalness:.12});
+ const paint=r1Finish('wall',{map:wallMap,bumpMap:wallMap,bumpScale:.002});
+ const ceilingPaint=softFinish('#edf0eb',0,.77);
+ const lower=r1Finish('graphite');
  const concrete=new THREE.MeshStandardMaterial({color:'#c2c3bc',roughness:.88});
  const steel=new THREE.MeshStandardMaterial({color:'#a3acac',metalness:.32,roughness:.39});
- const trim=new THREE.MeshStandardMaterial({color:'#59666a',metalness:.22,roughness:.47});
- const enamel=new THREE.MeshStandardMaterial({color:'#e7e6de',metalness:.12,roughness:.43});
+ const trim=r1Finish('graphite');
+ const enamel=r1Finish('enamel');
  const glass=new THREE.MeshStandardMaterial({color:'#b9dce5',roughness:.19,metalness:.08,emissive:'#6699aa',emissiveIntensity:.22});
  const diffuser=new THREE.MeshStandardMaterial({color:'#f8fbff',emissive:'#eaf3ff',emissiveIntensity:1.5,roughness:.45});
  const shell=new THREE.Group();shell.name='continuousMegaShell';shell.userData.proportionFixed=true;add(shell);
- const part=(name,ww,hh,dd,x,y,z,mat)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(ww,hh,dd),mat);m.name=name;m.position.set(x,y,z);shell.add(m);return m;};
+ const part=(name,ww,hh,dd,x,y,z,mat)=>{const rounded=/(frame|trim|cap|column|jamb|sill|sign|housing|cabinet|diffuser|rail|post|skirting|plinth)/i.test(name);const m=new THREE.Mesh(rounded?moldedGeometry(ww,hh,dd,Math.min(.12,Math.min(ww,hh,dd)*.23),'far'):new THREE.BoxGeometry(ww,hh,dd),mat);m.name=name;m.position.set(x,y,z);shell.add(m);return m;};
  part('singleCeiling',w,.30,d,cx,H,cz,ceilingPaint);
  // Actual masonry segments create door apertures, never paint a false door
  // on a solid wall. Side windows are true cut-outs with recessed glazing.
@@ -341,7 +335,7 @@ function buildShell(){
  batch('luminaireSuspensionRod',new THREE.CylinderGeometry(.025,.025,.78,8),trim,lightHangers);
  batch('alignedLuminaireHousing',roundedGeo(4.65,.20,.78,.06),enamel,mountPoints);
  batch('alignedLuminaireDiffuser',roundedGeo(4.42,.09,.60,.035),diffuser,lightPoints);
- batch('longitudinalAirDucts',new THREE.BoxGeometry(1.1,.65,d-5),steel,ductPoints);
+ batch('longitudinalAirDucts',moldedGeometry(1.1,.65,d-5,.12,'far'),steel,ductPoints);
  batch('sprinklerHeads',new THREE.CylinderGeometry(.10,.16,.19,14),trim,sprinklerPoints);
  batch('perimeterSupportColumns',new THREE.CylinderGeometry(.29,.29,H-.35,20),concrete,columnPoints);
  const basePoints=columnPoints.map(p=>[p[0],.25,p[2]]);
@@ -364,10 +358,10 @@ function buildShell(){
  }
  // Removed freestanding rear shutter; exterior wall stays intact.
  const utility=new THREE.Group();utility.name='perimeterWallUtilities';utility.userData.proportionFixed=true;shell.add(utility);
- const utilitySteel=new THREE.MeshStandardMaterial({color:'#87939b',metalness:.35,roughness:.37});
- const utilityDark=new THREE.MeshStandardMaterial({color:'#414d54',metalness:.16,roughness:.56});
+ const utilitySteel=r1Finish('enamel');
+ const utilityDark=r1Finish('graphite');
  const safetyRed=new THREE.MeshPhysicalMaterial({color:'#a23d36',roughness:.34,clearcoat:.22});
- function wallPart(name,w,h,d,x,y,z,mat){const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);mesh.name=name;mesh.position.set(x,y,z);utility.add(mesh);return mesh;}
+ function wallPart(name,w,h,d,x,y,z,mat){const mesh=new THREE.Mesh(moldedGeometry(w,h,d,Math.min(.09,Math.min(w,h,d)*.22),'far'),mat);mesh.name=name;mesh.position.set(x,y,z);utility.add(mesh);return mesh;}
  for(const side of [-1,1]){const wallX=side<0?left+.25:right-.25;const into=-side;
   for(let z=16;z<back-12;z+=19){if(side<0&&Math.abs(z-85)<8)continue;const mode=(Math.floor(z/19)+(side<0?0:2))%4;
    if(mode===0){wallPart('wallElectricalCabinet',.18,1.4,1.04,wallX+into*.08,2.15,z,utilitySteel);wallPart('wallCabinetDoor',.025,1.22,.90,wallX+into*.182,2.15,z,utilityDark);wallPart('wallConduit',.055,3.8,.07,wallX+into*.10,4.58,z,utilitySteel);wallPart('wallCabinetLatch',.06,.12,.06,wallX+into*.22,2.15,z+.33,utilitySteel);}
@@ -382,7 +376,7 @@ function buildShell(){
 function addKiosk(x,z,name,accent,facing='interior'){
  const platform=round(4,1.1,2.3,'#ffffff');platform.position.set(x,.55,z);
  const top=round(4.5,.18,2.6,accent);top.position.set(x,1.18,z);
- const stripe=round(4.1,.22,.2,'#322947');stripe.position.set(x,.85,z-1.18);
+ const stripe=round(4.1,.22,.2,'#f49c32');stripe.position.set(x,.85,z-1.18);
  const sign=textLabel(name,4.6,.82,accent,'#303b3c',44,facing);sign.position.set(x,2.8,z-1);add(sign);
 }
 function buildCreativeReceiving(){
@@ -397,9 +391,9 @@ function buildCreativeReceiving(){
  const gantry=new THREE.Group();gantry.name='fireExitSidePortalGantry';
  gantry.position.x=-3.20;root.add(gantry);
  let portalParent=gantry;
- const steel=new THREE.MeshStandardMaterial({color:'#5b7776',metalness:.57,roughness:.34});
- const dark=new THREE.MeshStandardMaterial({color:'#193b3b',metalness:.26,roughness:.49});
- const brass=new THREE.MeshStandardMaterial({color:'#e5b947',metalness:.35,roughness:.28,emissive:'#69470b',emissiveIntensity:.16});
+ const steel=r1Finish('steel');
+ const dark=r1Finish('graphite');
+ const brass=r1Finish('orange',{emissive:'#a34e14',emissiveIntensity:.12});
  const glow=new THREE.MeshBasicMaterial({color:'#f8eb9c'});
  const mint=new THREE.MeshBasicMaterial({color:'#a8ffdd'});
  const R=(w,h,d,material,x,y,z)=>{
@@ -524,9 +518,9 @@ function buildService(){
  payBack.position.set(PAY.x,2.94,PAY.fasciaZ);
  const payFloor=round(5.68,.16,PAY.counterDepth+.12,'#647675');
  payFloor.position.set(PAY.x,.085,PAY.counterZ);
- const counter=round(PAY.counterWidth,1.18,PAY.counterDepth,'#dddcd5');
+ const counter=round(PAY.counterWidth,1.18,PAY.counterDepth,r1Finish('enamel'));
  counter.position.set(PAY.x,.59,PAY.counterZ);
- const workTop=round(5.32,.13,PAY.counterDepth+.06,'#7e8988');
+ const workTop=round(5.32,.13,PAY.counterDepth+.06,r1Finish('graphite'));
  workTop.position.set(PAY.x,1.24,PAY.counterZ);
  // Finished fascia, glass and metal jambs mounted directly on plaster.
  const glassMat=new THREE.MeshStandardMaterial({
@@ -547,7 +541,7 @@ function buildService(){
   const rail=round(5.12,.11,.15,'#697878');
   rail.position.set(PAY.x,y,PAY.glassZ+.035);
  }
- const payHeader=round(5.45,.71,.24,'#344e4a');
+ const payHeader=round(5.45,.71,.24,r1Finish('orange'));
  payHeader.position.set(PAY.x,4.02,PAY.glassZ);
  const windowSign=textLabel('PAY WINDOW   /   PAYROLL',4.95,.54,
   '#344e4a','#f1f3ea',36,'interior');
@@ -687,23 +681,23 @@ function rackUprightTexture(){
 }
 function buildShelves(){
  stockChunks=new Map();detailChunks=[];
- const lightPaint=new THREE.MeshPhysicalMaterial({color:'#'+FIXTURES.FixtureShelfDeck[0][3],metalness:FIXTURES.FixtureShelfDeck[0][5],roughness:FIXTURES.FixtureShelfDeck[0][4],clearcoat:.16,clearcoatRoughness:.42});
- const backingPaint=new THREE.MeshStandardMaterial({color:'#343e48',metalness:.20,roughness:.56});
- const darkPaint=new THREE.MeshStandardMaterial({color:'#303942',metalness:.30,roughness:.46});
+ const lightPaint=r1Finish('enamel');
+ const backingPaint=r1Finish('graphite');
+ const darkPaint=r1Finish('graphite');
  const uprightMap=rackUprightTexture();
  const uprightMat=new THREE.MeshStandardMaterial({map:uprightMap,metalness:.29,roughness:.42,bumpMap:uprightMap,bumpScale:.009});
- const aluminum=new THREE.MeshStandardMaterial({color:'#aeb9c1',metalness:.62,roughness:.33});
+ const aluminum=r1Finish('orange');
  const labelCanvas=document.createElement('canvas');labelCanvas.width=512;labelCanvas.height=64;const lc=labelCanvas.getContext('2d');lc.fillStyle='#e6e8e7';lc.fillRect(0,0,512,64);for(let i=0;i<4;i++){const x=i*128;lc.fillStyle='#242f38';lc.font='bold 12px sans-serif';lc.fillText(['NX4-72','R8Q-19','VX-03','ZK7-41'][i],x+8,17);lc.font='bold 24px sans-serif';lc.fillText(['QZ-5','L8X','N7V','T4R'][i],x+8,46);for(let k=0;k<12;k++){lc.fillRect(x+74+k*3,22,k%3===0?2:1,28);}}const labelMap=new THREE.CanvasTexture(labelCanvas);labelMap.colorSpace=THREE.SRGBColorSpace;
  const priceMat=new THREE.MeshStandardMaterial({color:'#d9dfe3',map:labelMap,metalness:.02,roughness:.66});
  const bracketMat=new THREE.MeshStandardMaterial({color:'#6c7879',metalness:.34,roughness:.43});
- const capMat=new THREE.MeshStandardMaterial({color:'#333e41',roughness:.68});
+ const capMat=r1Finish('orange');
  const shadowMat=contactShadowMaterial(.34);
  // Beveled formed steel shelf deck, raised lip and slotted structural post.
  // Shared geometry is normalized once by the proportional rendering pass.
  const shadowGeo=new THREE.PlaneGeometry(2.68,7.92);shadowGeo.rotateX(-Math.PI/2);
  const geos={
-  board:fixtureGeometry('FixtureShelfDeck'),back:new THREE.BoxGeometry(.10,RACK_HEIGHT,7.76),
-  post:roundedGeo(.15,RACK_HEIGHT,.18,.025),rail:fixtureGeometry('FixtureShelfRail'),
+  board:fixtureGeometry('FixtureShelfDeck'),back:moldedGeometry(.10,RACK_HEIGHT,7.76,.021,'far'),
+  post:moldedGeometry(.15,RACK_HEIGHT,.18,.034,'near'),rail:fixtureGeometry('FixtureShelfRail'),
   price:new THREE.BoxGeometry(.022,.078,7.45),kick:roundedGeo(.16,.34,7.72,.035),
   bracket:fixtureGeometry('FixtureShelfBracket'),cap:roundedGeo(.20,.10,.21,.025),shadow:shadowGeo
  };
@@ -715,7 +709,7 @@ function buildShelves(){
  const farKick=new THREE.BoxGeometry(.16,.34,7.72);farKick.scale(1/MAP_WIDTH_MULTIPLIER,1,1);
  const stockGeo=Array.from({length:5},(_,i)=>({
   body:itemGeometry(i),cap:productAccentGeometry(i,false),seal:productAccentGeometry(i,true),
-  material:new THREE.MeshPhysicalMaterial({map:productTexture(i),metalness:i===0||i===4?.48:.015,roughness:i===3?.55:i===1||i===2?.19:.28,clearcoat:i===3?.04:.42,clearcoatRoughness:.28}),
+  material:new THREE.MeshPhysicalMaterial({map:productTexture(i),metalness:i===0||i===4?.48:.015,roughness:i===3?.48:i===1||i===2?.19:.25,clearcoat:i===3?.08:.42,clearcoatRoughness:.28}),
   finish:new THREE.MeshStandardMaterial({color:i===1?'#dceef1':i===2?'#bc9c70':i===0||i===4?'#d9dcdc':'#d3b68d',metalness:i===0||i===4?.60:.10,roughness:i===0||i===4?.27:.51})
  }));
  const marker=new THREE.Object3D();
@@ -754,7 +748,7 @@ function buildShelves(){
    for(let tier=0;tier<TIERS;tier++){
     const y=TIER_Y[tier];
     set(boards,ti,x,y-.07,z);
-    set(rails,ti,x-sg*1.26/MAP_WIDTH_MULTIPLIER,y+.025,z,0,0,0,tier===3?'#a9b7c3':tier===2?'#b8c4cd':'#ffffff');
+    set(rails,ti,x-sg*1.26/MAP_WIDTH_MULTIPLIER,y+.025,z,0,0,0,tier===3?'#f5dec4':tier===2?'#fff0dd':'#ffffff');
     set(prices,ti,x-sg*1.322/MAP_WIDTH_MULTIPLIER,y+.025,z);ti++;
     for(const off of [-3.65,3.65])set(brackets,bi++,x+sg*.85/MAP_WIDTH_MULTIPLIER,y-.18,z+off,0,0,sg*.12);
    }

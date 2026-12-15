@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {moldedGeometry,softFinish} from './mm-r1-world.js';
 import {mountFixturePallet} from './mm-fixtures.js';
 import {shippingLabelTexture} from './textures.js';
 
@@ -20,9 +21,9 @@ export function cartonCacheStats(){return {geometry:cartonGeometry.size,labels:l
 export function cartonMaterials(){
  if(sharedCartonMaterials)return sharedCartonMaterials;
  sharedCartonMaterials={
-  cardboard:new THREE.MeshStandardMaterial({color:'#b9976b',roughness:.91}),
-  light:new THREE.MeshStandardMaterial({color:'#d7b98e',roughness:.9}),
-  tape:new THREE.MeshStandardMaterial({color:'#e9dfc9',roughness:.77}),
+  cardboard:softFinish('#cb9659',0,.80),
+  light:softFinish('#deb57d',0,.82),
+  tape:softFinish('#f0c58c',0,.64),
   label:new THREE.MeshStandardMaterial({color:'#f5f0dc',roughness:.95}),
   ink:new THREE.MeshStandardMaterial({color:'#46504c',roughness:.77}),
   wood:new THREE.MeshStandardMaterial({color:'#98734b',roughness:.91}),
@@ -38,7 +39,7 @@ export function addPackedCarton({round,parent,x,y,z,materials,variant=0,scale=1}
  const R=(w,h,d,material,px,py,pz)=>{
   const key=[w,h,d].join(':');let mesh;
   if(cartonGeometry.has(key)){mesh=new THREE.Mesh(cartonGeometry.get(key),material);g.add(mesh);}
-  else{mesh=round(w,h,d,material,g);if(cartonGeometry.size<32)cartonGeometry.set(key,own(mesh.geometry));}
+  else{mesh=new THREE.Mesh(moldedGeometry(w,h,d,Math.min(.045,Math.min(w,h,d)*.20),'far'),material);g.add(mesh);if(cartonGeometry.size<32)cartonGeometry.set(key,own(mesh.geometry));}
   mesh.position.set(px,py,pz);return mesh;
  };
  R(1.02,.67,.94,variant%3===0?materials.light:materials.cardboard,0,0,0);
