@@ -21,6 +21,8 @@ export function mountBathroomAsset(parent,name,x,y,z,angle=0,lightMaterial=null)
  }
  if(name==='BathroomSinkKit'){mountR2(group,'BathroomVanity',{displayName:'Continuous vanity countertop'});return group;}
  if(name==='BathroomAccessoryKit'){mountR2(group,'BathroomPaperDispenser',{displayName:'Paper dispenser housing'});return group;}
+ if(name==='BathroomStallHardware'){mountR2(group,'BathR2StallDoor',{x:-.47,z:-.41,angle:Math.PI/2});return group;}
+ if(name==='BathroomLightKit'){mountR2(group,'BathR2CeilingLight');return group;}
  for(const p of BATHROOM_ASSETS[name]){
   const [kind,label,pos,shape]=p;
   let g,color,roughness,metalness;

@@ -33,6 +33,7 @@ const PUBLIC_FILES = new Map([
   ['/src/mm-mike-assets.mjs', ['src/mm-mike-assets.mjs', 'text/javascript; charset=utf-8']],
   ['/src/mm-mike.js', ['src/mm-mike.js', 'text/javascript; charset=utf-8']],
   ['/src/mm-polish-profile.mjs', ['src/mm-polish-profile.mjs', 'text/javascript; charset=utf-8']],
+  ['/src/mm-r2-bathroom-data.mjs', ['src/mm-r2-bathroom-data.mjs', 'text/javascript; charset=utf-8']],
   ['/src/mm-r2-interior-data.mjs', ['src/mm-r2-interior-data.mjs', 'text/javascript; charset=utf-8']],
   ['/src/mm-r2-architecture-data.mjs', ['src/mm-r2-architecture-data.mjs', 'text/javascript; charset=utf-8']],
   ['/src/mm-r2-product-data.mjs', ['src/mm-r2-product-data.mjs', 'text/javascript; charset=utf-8']],

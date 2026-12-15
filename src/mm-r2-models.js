@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {decodeR2,R2_SHA256,R2_JACK_SHA256,R2_CONVEYOR_SHA256,R2_LIFT_SHA256,R2_PRODUCT_SHA256,R2_ARCH_SHA256,R2_INTERIOR_SHA256} from './mm-r2-asset.mjs';
+import {decodeR2,R2_SHA256,R2_JACK_SHA256,R2_CONVEYOR_SHA256,R2_LIFT_SHA256,R2_PRODUCT_SHA256,R2_ARCH_SHA256,R2_INTERIOR_SHA256,R2_BATH_SHA256} from './mm-r2-asset.mjs';
 const {materials,assets}=await decodeR2();
 const shared=o=>{o.userData.mmSessionShared=true;return o;};
 const palette=new Map(),templates=new Map();
@@ -13,7 +13,7 @@ function template(name){
  }return templates.get(name);
 }
 export function mountR2(parent,name,{x=0,y=0,z=0,sx=1,sy=1,sz=1,angle=0,displayName=name}={}){
- const root=new THREE.Group();root.name=displayName;root.userData.r2Authored=name;root.userData.r2SHA256=/^Interior/.test(name)?R2_INTERIOR_SHA256:/^(WindowModule|EntranceFrame|TravelFrame|ServiceHeader)$/.test(name)?R2_ARCH_SHA256:name==='PalletJack'?R2_JACK_SHA256:/^(Conveyor|Transfer)/.test(name)?R2_CONVEYOR_SHA256:/^(LiftCart|Ladder|Receiving)/.test(name)?R2_LIFT_SHA256:/^Product/.test(name)?R2_PRODUCT_SHA256:R2_SHA256;root.position.set(x,y,z);root.scale.set(sx,sy,sz);root.rotation.y=angle;parent.add(root);
+ const root=new THREE.Group();root.name=displayName;root.userData.r2Authored=name;root.userData.r2SHA256=/^BathR2/.test(name)?R2_BATH_SHA256:/^Interior/.test(name)?R2_INTERIOR_SHA256:/^(WindowModule|EntranceFrame|TravelFrame|ServiceHeader)$/.test(name)?R2_ARCH_SHA256:name==='PalletJack'?R2_JACK_SHA256:/^(Conveyor|Transfer)/.test(name)?R2_CONVEYOR_SHA256:/^(LiftCart|Ladder|Receiving)/.test(name)?R2_LIFT_SHA256:/^Product/.test(name)?R2_PRODUCT_SHA256:R2_SHA256;root.position.set(x,y,z);root.scale.set(sx,sy,sz);root.rotation.y=angle;parent.add(root);
  for(const {g,m} of template(name)){const o=new THREE.Mesh(g,m);o.name='R2 '+name;o.castShadow=true;o.receiveShadow=true;root.add(o);}
  return root;
 }

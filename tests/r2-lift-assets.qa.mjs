@@ -45,5 +45,5 @@ const intake=E.makeReceivingSystem();
 assert(intake.getObjectByName('ReceivingIntake')&&intake.getObjectByName('ReceivingStation'));
 assert.equal(intake.getObjectByName('ReceivingIntake').position.z,95.2);
 assert.equal(JSON.stringify(s),before);
-assert.equal(Object.keys((await decodeR2()).assets).length,66);
+assert.equal(Object.keys((await decodeR2()).assets).length,75);
 console.log('PASS focused actual equipment mounting, independent lift translation, ladder extensions and stacking, receiving location; game state unchanged');
