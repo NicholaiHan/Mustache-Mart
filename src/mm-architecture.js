@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {moldedGeometry,softFinish} from './mm-r1-world.js';
+import {mountR2} from './mm-r2-models.js';
 import {ARCHITECTURE} from './mm-architecture-assets.mjs';
 // Blender-authoritative part recipe. Rebuild the same bounding dimensions and
 // bevels in Three.js; merge each module by material to reduce draw calls.
@@ -21,6 +22,11 @@ function template(name){
  for(const b of out){b.geometry.userData.mmSessionShared=true;b.material.userData.mmSessionShared=true;}templates.set(name,out);return out;
 }
 export function mountArchitecture(parent,name,x=0,y=0,z=0,angle=0,scaleY=1){
+ if(['WindowModule','EntranceFrame','TravelFrame','ServiceHeader'].includes(name)){
+  const model=mountR2(parent,name,{x,y,z,angle,sy:scaleY,displayName:'blenderArchitecture:'+name});
+  model.userData.proportionFixed=true;
+  model.traverse(o=>{if(o.isMesh)o.castShadow=false;});return model;
+ }
  const root=new THREE.Group();root.name='blenderArchitecture:'+name;root.userData.proportionFixed=true;root.position.set(x,y,z);root.rotation.y=angle;root.scale.y=scaleY;parent.add(root);
  for(const b of template(name)){const m=new THREE.Mesh(b.geometry,b.material);m.receiveShadow=true;root.add(m);}
  return root;

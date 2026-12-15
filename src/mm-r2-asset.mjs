@@ -9,6 +9,10 @@ import lift0 from './mm-r2-lift-data-0.mjs';
 import lift1 from './mm-r2-lift-data-1.mjs';
 import product from './mm-r2-product-data.mjs';
 import labels from './mm-r2-product-labels-data.mjs';
+import architectureData from './mm-r2-architecture-data.mjs';
+export const R2_ARCH_BYTES=132860;
+export const R2_ARCH_SHA256='e13178ad6a5b9dcedc1d1ed7718c16e3606ae220daa8f507ffa5133b5877c18c';
+export const R2_ARCH_PACKED=architectureData;
 // Evaluated Blender meshes, encoded at 0.1mm position precision and
 // octahedral corner-normal precision. No runtime primitive recreation.
 export const R2_BYTES=550842;
@@ -66,5 +70,5 @@ async function inflatePacket(packed,expectedBytes,expectedHash){
 async function decodePacket(packed,expectedBytes,expectedHash){return parseR2(await inflatePacket(packed,expectedBytes,expectedHash),expectedBytes);}
 export async function decodeR2ProductLabels(){const raw=await inflatePacket(R2_LABEL_PACKED,R2_LABEL_BYTES,R2_LABEL_SHA256);return JSON.parse(new TextDecoder().decode(raw));}
 export async function decodeR2(){
- const [base,patch,conveyors,lift,products]=await Promise.all([decodePacket(R2_PACKED,R2_BYTES,R2_SHA256),decodePacket(R2_JACK_PACKED,R2_JACK_BYTES,R2_JACK_SHA256),decodePacket(R2_CONVEYOR_PACKED,R2_CONVEYOR_BYTES,R2_CONVEYOR_SHA256),decodePacket(R2_LIFT_PACKED,R2_LIFT_BYTES,R2_LIFT_SHA256),decodePacket(R2_PRODUCT_PACKED,R2_PRODUCT_BYTES,R2_PRODUCT_SHA256)]);base.assets.PalletJack=patch.assets.PalletJack;for(const packet of [conveyors,lift,products]){for(const [key,value] of Object.entries(packet.materials)){if(base.materials[key]&&JSON.stringify(base.materials[key])!==JSON.stringify(value))throw Error('R2 material mismatch '+key);base.materials[key]=value;}Object.assign(base.assets,packet.assets);}return base;
+ const [base,patch,conveyors,lift,products,architecture]=await Promise.all([decodePacket(R2_PACKED,R2_BYTES,R2_SHA256),decodePacket(R2_JACK_PACKED,R2_JACK_BYTES,R2_JACK_SHA256),decodePacket(R2_CONVEYOR_PACKED,R2_CONVEYOR_BYTES,R2_CONVEYOR_SHA256),decodePacket(R2_LIFT_PACKED,R2_LIFT_BYTES,R2_LIFT_SHA256),decodePacket(R2_PRODUCT_PACKED,R2_PRODUCT_BYTES,R2_PRODUCT_SHA256),decodePacket(R2_ARCH_PACKED,R2_ARCH_BYTES,R2_ARCH_SHA256)]);base.assets.PalletJack=patch.assets.PalletJack;for(const packet of [conveyors,lift,products,architecture]){for(const [key,value] of Object.entries(packet.materials)){if(base.materials[key]&&JSON.stringify(base.materials[key])!==JSON.stringify(value))throw Error('R2 material mismatch '+key);base.materials[key]=value;}Object.assign(base.assets,packet.assets);}return base;
 }

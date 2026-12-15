@@ -42,5 +42,5 @@ assert(Math.abs(size.x-.59)<.001&&Math.abs(size.y-.37)<.001&&Math.abs(size.z-.48
 assert.equal(a.children[0].children[0].geometry,b.children[0].children[0].geometry);
 assert(a.children[0].children[0].geometry.userData.mmSessionShared);
 const g=r2Geometry('ProductWaterBody');assert(g.attributes.uv&&g.userData.r2Authored==='ProductWaterBody');
-assert.equal(Object.keys((await decodeR2()).assets).length,56);
+assert.equal(Object.keys((await decodeR2()).assets).length,60);
 console.log('PASS shared sealed cargo geometry, original cargo dimensions and cumulative import');
