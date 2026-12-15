@@ -16,6 +16,23 @@ const materials=g.materials.map(m=>{
  const o=new THREE.MeshPhysicalMaterial({color:new THREE.Color().fromArray(p.baseColorFactor),metalness:p.metallicFactor,roughness:p.roughnessFactor,clearcoat:coat?.clearcoatFactor||0,clearcoatRoughness:coat?.clearcoatRoughnessFactor||0,emissive:new THREE.Color().fromArray(m.emissiveFactor||[0,0,0]),emissiveIntensity:em?.emissiveStrength??1,side:m.doubleSided?THREE.DoubleSide:THREE.FrontSide});
  o.name=m.name;return own(o);
 });
+// All variants retain the exact original exported Blender geometry. Only
+// the intentional robot colorway materials differ, never cargo or status lamps.
+const ACCENTS={orange:'#f49c32',blue:'#397fe0',green:'#68b840',red:'#d84a42',purple:'#9b65d9',yellow:'#f4c82e',pink:'#e681ad',teal:'#28b9b8',black:'#23282e',gold:'#e9ac31'};
+const variantMaterials=new Map();
+export function applyRobotColorway(root,variant='orange'){
+ if(!Object.hasOwn(ACCENTS,variant))variant='orange';
+ root.userData.robotVariant=variant;
+ root.traverse(o=>{
+  if(!o.isMesh||o.name==='repairBeacon')return;
+  const src=o.material;if(!src?.name||Array.isArray(src))return;
+  const accent=src.name.includes('Tangerine trim'),enamel=src.name.includes('Warm white molded polymer');
+  if(variant==='orange'||(!accent&&!(variant==='gold'&&enamel)))return;
+  const key=variant+'|'+src.name;let mat=variantMaterials.get(key);
+  if(!mat){mat=own(src.clone());mat.name=src.name;mat.color.set(variant==='gold'?(enamel?'#f1c75b':'#bf7a18'):ACCENTS[variant]);if(variant==='gold'){mat.metalness=.82;mat.roughness=.25;mat.clearcoat=.34;}variantMaterials.set(key,mat);}
+  o.material=mat;
+ });return root;
+}
 function localMatrix(n){
  if(n.matrix)return new THREE.Matrix4().fromArray(n.matrix);
  return new THREE.Matrix4().compose(new THREE.Vector3().fromArray(n.translation||[0,0,0]),new THREE.Quaternion().fromArray(n.rotation||[0,0,0,1]),new THREE.Vector3().fromArray(n.scale||[1,1,1]));
@@ -66,7 +83,7 @@ export function makeReferenceStocker(world,robot){
  const crate=mount(upper,'crate');crate.visible=robot.carry>0;
  single(root,'liftingJack');
  const lamp=single(root,'repairBeacon',true);lamp.material.color.set(robot.broken?'#f04a3d':'#56e583');lamp.material.emissive.copy(lamp.material.color);
- root.position.set(robot.x,Math.max(0,robot.liftY||0),robot.z);return root;
+ root.position.set(robot.x,Math.max(0,robot.liftY||0),robot.z);return applyRobotColorway(root,robot.variant);
 }
 export function r1AssetStats(){return {sha:R1_GLTF_SHA256,nodes:g.nodes.length,sourceMeshes:g.meshes.length,materials:g.materials.length,triangles:[...templates.values()].flat().reduce((n,b)=>n+b.geometry.index.count/3,0)};}
 
