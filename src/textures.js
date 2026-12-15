@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import {PRODUCT_ASSETS} from './mm-product-assets.mjs';
+import {decodeR2ProductLabels} from './mm-r2-asset.mjs';
+const originalProductLabels=await decodeR2ProductLabels();
 // Deterministic procedural game textures: no external assets, networks or downloads.
 // Every texture is reused by instanced materials and released on world rebuild.
 function canvas(w=512,h=512){const c=document.createElement('canvas');c.width=w;c.height=h;return [c,c.getContext('2d')];}
@@ -49,43 +51,12 @@ export function matteWallTexture(){
  return texture(c,9,1.2);
 }
 const defs=PRODUCT_ASSETS.map(p=>({...p,bg:'#'+p.hex,side:'#'+p.side,accent:'#'+p.accent,kind:p.key}));
+// Identical PNG artwork created in Blender and packed into the source models.
 export function productTexture(type){
- const d=defs[type%defs.length],[c,ctx]=canvas(512,512);
- const surface=ctx.createLinearGradient(0,0,512,0);surface.addColorStop(0,d.side);surface.addColorStop(.23,d.bg);surface.addColorStop(.77,d.bg);surface.addColorStop(1,d.side);
- ctx.fillStyle=surface;ctx.fillRect(0,0,512,512);
- const top=type===1?180:type===2?200:type===3?18:52,bottom=type===1?391:type===2?422:type===3?494:460;
- const h=bottom-top,center=type===3?190:210;
- ctx.fillStyle=d.side;ctx.fillRect(0,top,512,h);
- ctx.fillStyle=type===1?'#f2fbfb':'#f4ebd8';ctx.fillRect(0,top+7,512,h-14);
- // The entire readable front occupies the aisle-facing sector of each wrap.
- const x=center,y=top+h*.57,med=Math.min(type===3?71:54,h*.20);
- ctx.fillStyle=d.side;ctx.fillRect(x-146,top+8,292,h*.205);
- ctx.fillStyle='#fff5e2';ctx.textAlign='center';ctx.textBaseline='middle';
- ctx.font=(type===2?'700 ':'800 ')+Math.floor(Math.min(27,h*.115))+'px Georgia, serif';ctx.fillText(d.brand,x,top+h*.115,282);
- ctx.fillStyle=d.side;ctx.font='900 '+Math.floor(Math.min(36,h*.15))+'px "Arial Narrow", Arial, sans-serif';ctx.fillText(d.name,x,top+h*.32,288);
- ctx.save();ctx.translate(x,y);ctx.fillStyle=d.accent;ctx.beginPath();ctx.arc(0,0,med,0,Math.PI*2);ctx.fill();
- if(d.kind==='water'){
-  ctx.fillStyle='#48849b';ctx.beginPath();ctx.moveTo(-med*.88,med*.55);ctx.lineTo(-med*.25,-med*.7);ctx.lineTo(med*.13,-med*.05);ctx.lineTo(med*.52,-med*.57);ctx.lineTo(med*.88,med*.55);ctx.closePath();ctx.fill();
-  ctx.fillStyle='#edf9f9';ctx.beginPath();ctx.moveTo(-med*.47,-med*.25);ctx.lineTo(-med*.25,-med*.7);ctx.lineTo(0,-med*.25);ctx.closePath();ctx.fill();
- }else if(d.kind==='soup'){
-  ctx.fillStyle='#b44135';for(const [dx,dy,r] of [[-.34,.05,.40],[.28,.14,.43],[.05,-.25,.42]]){ctx.beginPath();ctx.arc(dx*med,dy*med,r*med,0,Math.PI*2);ctx.fill();}
-  ctx.strokeStyle='#4f7549';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,-med*.28);ctx.lineTo(-med*.19,-med*.78);ctx.stroke();
- }else if(d.kind==='soda'){
-  ctx.fillStyle='#f2d55b';ctx.beginPath();ctx.arc(0,0,med*.82,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff7d2';ctx.lineWidth=3;
-  for(let i=0;i<8;i++){ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(i*Math.PI/4)*med*.73,Math.sin(i*Math.PI/4)*med*.73);ctx.stroke();}
- }else if(d.kind==='cereal'){
-  ctx.fillStyle='#b18143';for(let i=0;i<13;i++){ctx.beginPath();ctx.ellipse(Math.cos(i*2.4)*med*.57,Math.sin(i*2.4)*med*.57,med*.12,med*.23,i*.7,0,Math.PI*2);ctx.fill();}
- }else{
-  ctx.fillStyle='#704351';for(let i=0;i<7;i++){ctx.beginPath();ctx.arc(Math.cos(i*2.2)*med*.41,Math.sin(i*2.2)*med*.41,med*.23,0,Math.PI*2);ctx.fill();}
- }
- ctx.restore();
- ctx.fillStyle=d.side;ctx.textAlign='center';ctx.font='600 '+Math.floor(Math.min(16,h*.07))+'px Arial, sans-serif';ctx.fillText(d.sub,x,top+h*.83,292);ctx.font='700 15px Arial';ctx.fillText(d.amount,x,top+h*.92,120);
- ctx.fillStyle='#f9f5e8';ctx.fillRect(382,top+16,120,h-32);ctx.fillStyle='#263239';ctx.textAlign='left';ctx.font='bold 11px sans-serif';ctx.fillText('PRODUCT INFO',389,top+29,105);
- for(let k=0;k<6;k++)ctx.fillRect(390,top+41+k*10,100-(k%3)*18,2);
- for(let k=0;k<25;k++)ctx.fillRect(390+k*4,bottom-51,1+(k*7)%3,22);
- noise(ctx,512,512,1000,37+type);
- const map=texture(c);if(type!==3)map.offset.x=center/512;
- map.userData={brand:d.brand,blenderPackaging:true,frontU:center/512};return map;
+ const d=originalProductLabels[type%originalProductLabels.length];
+ const map=new THREE.TextureLoader().load('data:image/png;base64,'+d.png);
+ map.colorSpace=THREE.SRGBColorSpace;map.wrapS=THREE.RepeatWrapping;map.wrapT=THREE.ClampToEdgeWrapping;map.anisotropy=4;
+ map.userData={brand:d.brand,blenderPackaging:true,r2OriginalPrint:true,frontU:type===3?.37:.5};return map;
 }
 export function shippingLabelTexture(variant=0){
  const [c,ctx]=canvas(512,256);const d=defs[variant%defs.length];
