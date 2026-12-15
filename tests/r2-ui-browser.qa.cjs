@@ -21,7 +21,7 @@ const {createServer}=require('../server.cjs');
   // WCAG contrast against the actual computed foreground and conservative
   // backing colors (both ends of a gradient are checked independently).
   const contrast=async(pairs)=>{const results=await page.evaluate(pairs=>{
-   const rgb=s=>s.startsWith('#')?[1,3,5].map(i=>parseInt(s.slice(i,i+2),16)):s.match(/[\d.]+/g).slice(0,3).map(Number);
+   const rgb=s=>s.startsWith('#')?(s.length===4?[1,2,3].map(i=>parseInt(s[i]+s[i],16)):[1,3,5].map(i=>parseInt(s.slice(i,i+2),16))):s.match(/[\d.]+/g).slice(0,3).map(Number);
    const lum=s=>rgb(s).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
    return pairs.flatMap(([sel,bgs])=>[...document.querySelectorAll(sel)].filter(el=>el.getClientRects().length).map(el=>{const fg=getComputedStyle(el).color;return {sel,fg,min:Math.min(...bgs.map(bg=>{const a=lum(fg),b=lum(bg);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)}))}}));
   },pairs);assert(results.length>0);for(const x of results)assert(x.min>=4.5,'Low text contrast '+JSON.stringify(x));console.log('PASS '+results.length+' text contrast samples');};
