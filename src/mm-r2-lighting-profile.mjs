@@ -11,7 +11,7 @@ export const R2_LIGHTING=Object.freeze({
 const clamp=x=>Math.max(0,Math.min(1,x));
 const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
 export function lightingWeights(x,z){
- const rear=smooth((z-(REAR_WALK-9))/18);
+ const rear=smooth((z-(REAR_WALK-12))/18);
  // Fade across the bathroom entrance only; the neighboring warehouse remains cool.
  const inside=Math.min(x-B.left,B.right-x,z-B.front,B.back-z);
  const bath=smooth((inside+.55)/1.5);
