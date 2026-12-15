@@ -1,0 +1,2 @@
+# R2 release gate
+The current single-floor release candidate is distinct from the old 15-floor test assumptions. Run focused asset tests and 30 independent accelerated production-rule full-store sessions, plus 30 legacy migration/routing cases. Actual browser tests separately cover UI and rendered lighting. Visual inspection is required; do not equate a successful state simulation with human playtesting. Public release is blocked by unresolved browser, gameplay, or major visual issues. Keep prior hosting version intact until gates pass.

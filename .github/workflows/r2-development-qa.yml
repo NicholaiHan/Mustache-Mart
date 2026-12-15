@@ -23,5 +23,6 @@ jobs:
       - run: node --experimental-default-type=module tests/r2-decor-assets.qa.mjs
       - run: node tests/r2-ui-assets.qa.mjs
       - run: node --experimental-default-type=module tests/r2-lighting.qa.mjs
+      - run: node tests/r2-release-30.qa.mjs
       - run: |
           for f in src/*.mjs src/*.js; do node --experimental-default-type=module --check "$f" || exit 1; done

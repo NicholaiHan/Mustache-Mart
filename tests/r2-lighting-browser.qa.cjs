@@ -11,7 +11,7 @@ const {createServer}=require('../server.cjs');
   const page=await browser.newPage({viewport:{width:800,height:520}});
   const errors=[];page.on('pageerror',e=>errors.push(String(e)));page.on('response',r=>{if(r.status()>=400&&r.url().startsWith('http://127.0.0.1:'))errors.push(r.status()+' '+r.url());});
   await page.goto('http://127.0.0.1:'+server.address().port+'/#dev');
-  await page.waitForFunction(()=>!!window.__martTest&&document.getElementById('loading').hidden,{},{timeout:240000,polling:500});
+  const deadline=Date.now()+240000;while(!(await page.evaluate(()=>!!window.__martTest&&document.getElementById('loading').hidden))){if(Date.now()>deadline)throw Error('Game did not finish loading');await new Promise(r=>setTimeout(r,500));}
   const captures=[
    ['sales-floor',{x:6,z:16,yaw:Math.PI/2,pitch:-.15},'retail'],
    ['customer-service',{x:8,z:-4,yaw:0,pitch:.30},'retail'],

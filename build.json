@@ -1,12 +1,12 @@
 {
-  "version": "2026.12.14-blender.10-r1-world",
-  "name": "Mustache Mart — cohesive R1 world style candidate",
+  "version": "2026.12.14-r2-rc1",
+  "name": "Mustache Mart — R2 concept-style release candidate",
   "build_date": "2026-12-14",
   "includes": [
-    "Approved exact R1 stocker and new visor-conforming curled mustache; Mike and wrecked variants use the same actual helmet geometry",
-    "Blender-authored adaptive molded surfaces and consistent enamel, graphite, tangerine, glass and cyan finish family across architecture, shelving, equipment, bathroom and inventory",
-    "Smoother natural non-mechanical crab, revised product packaging, portraits, lighting and UI; existing mechanical names, pivots and gameplay bounds retained",
-    "Implementation candidate only: user-requested 30-test cycle and deployment explicitly deferred"
+    "82 evaluated Blender asset assemblies; approved R1 stocker retained",
+    "R2 robot variants including gold 1/4000 spawn chance and 2x automatic profit",
+    "R2 equipment, packaging, architecture, bathroom, decor, interface and zone lighting",
+    "Release candidate only; full gameplay and rendered browser checks required before deployment"
   ],
   "previousChanges": [
     "Exact Blender-exported R1 GLB with oversized white helmet, glossy curved visor, cyan happy eyes, orange trim and curved arms; SHA-256 verified",
