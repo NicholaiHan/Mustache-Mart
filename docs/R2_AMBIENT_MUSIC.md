@@ -1,0 +1,2 @@
+# R2 calming music
+Original 16-second four-bar repeating ambient loop at 60 BPM. Low sustained warm sine pads and two soft muted notes per bar, without drums, random variations, or a scheduler. Overlapping envelopes wrap across the boundary in a single looping Web Audio buffer. Existing four saved volume sliders, sound effects, pause/resume and user-gesture start preserved. Audio QA verifies deterministic samples and simulated context lifecycle; subjective listening remains a playtest task. No visual or gameplay changes.
