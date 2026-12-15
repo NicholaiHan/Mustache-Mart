@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {equipmentMaterial,industrialWheel} from './equipment.js';
 import {createBlenderCrab} from './mm-crab.js';
-import {makeReferenceStocker,mountR1Head,mountR1WreckBody} from './mm-r1-stocker.js';
+import {makeReferenceStocker,mountR1Head,mountR1WreckBody,applyRobotColorway} from './mm-r1-stocker.js';
 import {makeBlenderMike} from './mm-mike.js';
 // Customer-service robot (Mike) and autonomous worker machines.
 export function createCharacters({s,add,round,toon,textLabel,getWorld}){
@@ -67,7 +67,7 @@ function wreckedBotAppearance(robot){
  }
  const warning=new THREE.Mesh(new THREE.SphereGeometry(.14,10,9),new THREE.MeshBasicMaterial({color:'#ff4636'}));
  warning.position.set(0,1.19,0);root.add(warning);
- root.position.set(robot.x,0,robot.z);return root;
+ root.position.set(robot.x,0,robot.z);return applyRobotColorway(root,robot.variant);
 }
 
 function botAppearance(r){
