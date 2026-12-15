@@ -144,7 +144,7 @@ export function loadState(text){
   for(let i=0;i<s.levels.ladderUnit;i++)s.ladderInventory.push({kind:'ladderUnit',paid:price(UPGRADES.find(u=>u.id==='ladderUnit'),i)});
  }
  if(Array.isArray(d.robots))s.robots=d.robots.slice(0,70).map((r,i)=>({
- id:limit(r.id,1000000)||i+1,floor:limit(r.floor,FLOORS-1),
+ id:limit(r.id,1000000)||i+1,variant:normalizeRobotVariant(r.variant),floor:limit(r.floor,FLOORS-1),
  aisle:limit(r.aisle??Math.round(((Number(r.x)||8)-8)/10),AISLES-1),
  x:old?DOCK.x:(Number.isFinite(r.x)?r.x:DOCK.x),
  z:old||(r.phase==='supply'&&Math.abs(Number(r.x)-DOCK.x)<3&&Number(r.z)>93+REAR_SHIFT&&Number(r.z)<98+REAR_SHIFT)?REAR_CROSSWALK:(Number.isFinite(r.z)?r.z:REAR_CROSSWALK),
@@ -162,7 +162,7 @@ export function loadState(text){
  for(const r of s.robots)if(r.source?.type==='crate'){const crate=WAREHOUSE_CRATE_SOURCES.find(c=>c.id===r.source.crateId);if(crate){r.source.x=crate.x;r.source.z=crate.z-2.1;}}
  s.robotNextId=Math.max(limit(d.robotNextId,1000000)||1,...s.robots.map(r=>r.id+1));
  s.robotQueueNextTicket=Math.max(limit(d.robotQueueNextTicket,1000000000)||1,...s.robots.map(r=>(r.source?.queueTicket||0)+1));
- while(s.robots.length<s.levels.robot){if(!hireRobot(s,250,true))break;}
+ while(s.robots.length<s.levels.robot){const bot=hireRobot(s,250,true,()=>.5);if(!bot)break;bot.variant='orange';}
  s.levels.robot=s.robots.length;
  const normalizePlatform=(c,id)=>({id:limit(c?.id,1000000)||id,
   floor:limit(c?.floor,FLOORS-1),aisle:limit(c?.aisle,AISLES-1),
@@ -300,9 +300,9 @@ export function earnings(s,id,automatic=false){
  if(automatic&&s.levels.robotBonus)amount=Math.ceil(amount*(1+.25*s.levels.robotBonus));
  return amount+Math.floor((s.levels.retailMargin||0)/2)+(automatic?(s.levels.robotCommission||0):0);
 }
-export function place(s,id,automatic=false){
+export function place(s,id,automatic=false,robot=null){
  if(!Number.isInteger(id)||id<0||id>=TOTAL_CELLS||s.fill[id]>=SLOTS)return 0;
- s.fill[id]++;s.stocked++;const c=earnings(s,id,automatic);if(automatic||s.levels.autoPay)s.money+=c;else s.pending+=c;return c;
+ s.fill[id]++;s.stocked++;const c=earnings(s,id,automatic)*(automatic?robotProfitMultiplier(robot):1);if(automatic||s.levels.autoPay)s.money+=c;else s.pending+=c;return c;
 }
 export function beltCost(s,f,a){return s.belts[f][a]>=BAYS?Infinity:12+Math.floor(s.belts[f][a]*1.3);}
 export function buildBelt(s,f,a,segment){
@@ -415,9 +415,17 @@ export function incomplete(s,f,start=0){
  return -1;
 }
 export function nextRobotFloor(s){for(let f=0;f<FLOORS;f++)if(incomplete(s,f,s.cursor[f])>=0)return f;return -1;}
-export function hireRobot(s,paid=250,placed=false){
+export const NORMAL_ROBOT_VARIANTS=Object.freeze(['orange','blue','green','red','purple','yellow','pink','teal','black']);
+export const GOLD_ROBOT_CHANCE=1/4000;
+export function normalizeRobotVariant(value){return value==='gold'||NORMAL_ROBOT_VARIANTS.includes(value)?value:'orange';}
+export function rollRobotVariant(random=Math.random){
+ if(random()<GOLD_ROBOT_CHANCE)return 'gold';
+ return NORMAL_ROBOT_VARIANTS[Math.min(NORMAL_ROBOT_VARIANTS.length-1,Math.max(0,Math.floor(random()*NORMAL_ROBOT_VARIANTS.length)))];
+}
+export function robotProfitMultiplier(robot){return robot?.variant==='gold'?2:1;}
+export function hireRobot(s,paid=250,placed=false,random=Math.random){
  const f=nextRobotFloor(s);if(f<0)return null;
- const r={id:s.robotNextId++,floor:f,aisle:0,homeAisle:0,stockedSinceService:0,breakdowns:0,breakAt:0,broken:false,wrecked:false,repairProgress:0,x:DOCK.x,z:REAR_CROSSWALK,placed,paid,phase:'supply',target:-1,carry:0,acc:0,liftY:0,source:null,pickupWait:0};
+ const r={id:s.robotNextId++,variant:rollRobotVariant(random),floor:f,aisle:0,homeAisle:0,stockedSinceService:0,breakdowns:0,breakAt:0,broken:false,wrecked:false,repairProgress:0,x:DOCK.x,z:REAR_CROSSWALK,placed,paid,phase:'supply',target:-1,carry:0,acc:0,liftY:0,source:null,pickupWait:0};
  s.robots.push(r);return r;
 }
 // Automatic stocking robot dispatch on purchase, analogous to an installed
@@ -1053,7 +1061,7 @@ function botStepCore(s,r,dt,canMove=null){
    r.acc-=1;
    // Last-moment rule guard: the physical access equipment must still exist.
    if(!robotCanReach(s,r,r.target)){r.target=-1;descend();return -1;}
-   if(place(s,r.target,true)){
+   if(place(s,r.target,true,r)){
      const done=r.target;r.carry--;
      s.cursor[r.floor]=(done-r.floor*CELLS_PER_FLOOR+1)%CELLS_PER_FLOOR;
      r.target=-1;if(r.carry<=0)r.phase='supply';
