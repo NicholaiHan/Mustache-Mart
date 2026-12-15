@@ -1,0 +1,28 @@
+name: R2 asset and variant development checks
+on:
+  push:
+    branches: [r2-concept-assets]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  asset-variants:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/r2-assets-variants.qa.mjs
+      - run: node --experimental-default-type=module tests/r2-conveyor-assets.qa.mjs
+      - run: node --experimental-default-type=module tests/r2-lift-assets.qa.mjs
+      - run: node --experimental-default-type=module tests/r2-product-assets.qa.mjs
+      - run: node --experimental-default-type=module tests/r2-architecture-assets.qa.mjs
+      - run: node --experimental-default-type=module tests/r2-interior-assets.qa.mjs
+      - run: node --experimental-default-type=module tests/r2-bathroom-assets.qa.mjs
+      - run: node --experimental-default-type=module tests/r2-decor-assets.qa.mjs
+      - run: node tests/r2-ui-assets.qa.mjs
+      - run: node --experimental-default-type=module tests/r2-lighting.qa.mjs
+      - run: node tests/r2-release-30.qa.mjs
+      - run: |
+          for f in src/*.mjs src/*.js; do node --experimental-default-type=module --check "$f" || exit 1; done

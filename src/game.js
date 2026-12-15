@@ -168,7 +168,7 @@ const camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.1,255);camer
 scene.add(camera);
 const skyLight=new THREE.HemisphereLight('#f5f9ff','#b9c1c5',1.35);scene.add(skyLight);
 const sunlight=new THREE.DirectionalLight('#f9fbff',1.02);scene.add(sunlight);
-const studioLighting=createStudioLighting(renderer,scene,sunlight);
+const studioLighting=createStudioLighting(renderer,scene,sunlight,skyLight);
 const toon=(c,extra={})=>softFinish(c,.035,.54,extra);
 const baseMat=new THREE.MeshStandardMaterial({color:'#d9dedf',roughness:.52,metalness:.12});
 const pastel=['#849b92','#83949c','#b5a28b','#9aaba9','#a5a19a'];
@@ -747,7 +747,7 @@ function makeUpgradeCard(u,view='economy'){
   if(u.id==='robot'){
    const bot=s.robots[s.robots.length-1];
    buildWorld();save();renderShop();uiUpdate();
-   notify('STOCKER #'+bot.id+' spawned on '+floorLabel(bot.floor)+' · AISLE '+(bot.aisle+1)+' · Manage its placement in Mike’s robot pad.');
+   notify(bot.variant==='gold'?'LEGENDARY GOLD STOCKER #'+bot.id+' · 1 in 4,000 · DOUBLE STOCKING PROFIT!':'STOCKER #'+bot.id+' · '+(bot.variant||'orange').toUpperCase()+' · '+floorLabel(bot.floor)+' / AISLE '+(bot.aisle+1));
    return;
   }
   if(['cart','ladderPlus','robotLift','crabKing'].includes(u.id))buildWorld();
@@ -787,11 +787,12 @@ function renderSkillGraph(list){
   lane.append(title,sub);board.append(lane);
  }
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
- svg.setAttribute('class','skillWires');svg.setAttribute('width','1200');svg.setAttribute('height','1490');
- svg.setAttribute('viewBox','0 0 1200 1490');svg.setAttribute('aria-hidden','true');
+ svg.setAttribute('class','skillWires');svg.setAttribute('width','1200');svg.setAttribute('height','2800');
+ svg.setAttribute('viewBox','0 0 1200 2800');svg.setAttribute('aria-hidden','true');
  board.append(svg);
  const targets=new Map();
- for(const [id,[col,y]] of Object.entries(FOUNDATION_LAYOUT)){
+ for(const [id,[col,oldY]] of Object.entries(FOUNDATION_LAYOUT)){
+  const y=oldY*2;
   const u=UPGRADES.find(x=>x.id===id);
   const levelsNeeded=Math.max(...skills.map(x=>x.requires?.[id]||0),1);
   const available=(s.levels[id]||0)>=levelsNeeded;
@@ -811,7 +812,7 @@ function renderSkillGraph(list){
  }
  for(const u of skills){
   const pos=SKILL_LAYOUT[u.id];if(!pos)continue;
-  const [col,y]=pos,x=SKILL_X[col];
+  const [col,oldY]=pos,y=oldY*2,x=SKILL_X[col];
   const node=makeUpgradeCard(u,'skills');
   node.style.left=x+'px';node.style.top=y+'px';
   board.append(node);
@@ -866,7 +867,7 @@ function renderShop(){
    for(const r of s.robots){
     const item=document.createElement('div');item.className='upgrade toolManagement';
     const name=document.createElement('strong');
-    name.textContent='Stocker #'+r.id+' · '+(r.wrecked?'CRAB DESTROYED · SELL REQUIRED · ':r.broken?'REPAIR NEEDED · ':'')+(r.placed?floorLabel(r.floor)+' / Aisle '+(r.aisle+1):'Pending placement')+' · '+(r.stockedSinceService||0)+' stocked since service';
+    name.textContent='Stocker #'+r.id+' · '+(r.variant==='gold'?'GOLD · 2× PROFIT':(r.variant||'orange').toUpperCase())+' · '+(r.wrecked?'CRAB DESTROYED · SELL REQUIRED · ':r.broken?'REPAIR NEEDED · ':'')+(r.placed?floorLabel(r.floor)+' / Aisle '+(r.aisle+1):'Pending placement')+' · '+(r.stockedSinceService||0)+' stocked since service';
     item.append(name);const buttons=document.createElement('div');buttons.className='robotActions';
     const relocate=document.createElement('button');relocate.textContent='Move to chosen floor / aisle';
     relocate.disabled=!!r.wrecked;
@@ -1253,7 +1254,7 @@ function animate(now){
  if(!modal){updatePrompt();}
  if(now-savingAt>260){uiUpdate();updateSecretCoinOffer();savingAt=now;}
  updateDetail(V.x,V.z);
- studioLighting.update(toWideX(V.x),V.z,now);
+ studioLighting.update(toWideX(V.x),V.z,now,{logicalX:V.x,ending});
  renderer.render(scene,camera);
 }
 window.addEventListener('keydown',e=>{
@@ -1669,7 +1670,8 @@ if(DEV_MODE){
     animatedClaws:crabModel.userData.jaws?.length||0,
     clawScales:(crabModel.userData.jaws||[]).map(j=>({x:j.scale.x,y:j.scale.y,z:j.scale.z,crusher:!!j.userData.crusherClaw}))};
   },
-  capturePreview(view=null){if(view&&[view.x,view.z,view.yaw,view.pitch].every(Number.isFinite)){V.x=view.x;V.z=view.z;V.y=0;V.vy=0;V.yaw=view.yaw;V.pitch=view.pitch;camera.position.set(toWideX(V.x),1.65,V.z);camera.rotation.set(V.pitch,V.yaw,0);}updateDetail(V.x,V.z);studioLighting.update(toWideX(V.x),V.z,performance.now());renderer.render(scene,camera);return renderer.domElement.toDataURL('image/png');},
+  capturePreview(view=null){if(view&&[view.x,view.z,view.yaw,view.pitch].every(Number.isFinite)){V.x=view.x;V.z=view.z;V.y=0;V.vy=0;V.yaw=view.yaw;V.pitch=view.pitch;camera.position.set(toWideX(V.x),1.65,V.z);camera.rotation.set(V.pitch,V.yaw,0);}updateDetail(V.x,V.z);studioLighting.invalidate();studioLighting.update(toWideX(V.x),V.z,performance.now(),{logicalX:V.x,ending,immediate:true});renderer.render(scene,camera);return renderer.domElement.toDataURL('image/png');},
+  r2LightingStats(){return {...studioLighting.stats(),exposure:renderer.toneMappingExposure,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles};},
   visualV2Stats(){const wall=world.getObjectByName('structuralWall'),deck=world.getObjectByName('shelfBoard'),back=world.getObjectByName('shelfBackPanel');const lum=m=>.2126*m.color.r+.7152*m.color.g+.0722*m.color.b;return {wall:wall?.material.color.getHexString(),deck:deck?.material.color.getHexString(),back:back?.material.color.getHexString(),contrast:wall&&back?lum(wall.material)/lum(back.material):0,roofTrusses:world.getObjectByName('roofTrussDiagonalWeb')?.count||0,fixtureCount:world.getObjectByName('alignedLuminaireDiffuser')?.count||0};},
   menuV5Stats(){let stations=0,wallPieces=0;world.traverse(o=>{if(o.name==='expressStation')stations++;if(/^fastTravel(BackWall|SideWall|FrontPier|FrontHeader)$/.test(o.name))wallPieces++;});return {stations,wallPieces,sessionStarted,modal,shiftId,lookPromptHidden:$('lookPrompt').hidden,locked:document.pointerLockElement===renderer.domElement,yaw:V.yaw,pitch:V.pitch,saveCount:listSlots(localStorage).length,bindings:{...bindings}};},
   bathroomV7Stats(){const room=world.getObjectByName('robotBathroom'),door=world.getObjectByName('bathroomDoorPivot');let toilets=0;room?.traverse(o=>{if(/^bathroomToilet[123]$/.test(o.name))toilets++;});return {room:!!room,toilets,doorOpen:s.bathroomOpen,doorRotation:door?.rotation.y,sign:!!room?.getObjectByName('bathroom robot sign'),sink:!!room?.getObjectByName('sink basin'),marker:!!room?.getObjectByName('interactableGraffitiMarker'),strokes:s.graffiti.length,travel:fastTravelUnlocked(s),doorBlocked:blockedEquipment(s,BATHROOM.doorX,BATHROOM.front,.34,{ignoreRobots:true})};},
@@ -1704,7 +1706,7 @@ if(DEV_MODE){
    finally{const o=robotModels.get(r.id);if(o)world.remove(o);robotModels.delete(r.id);s.robots.splice(s.robots.indexOf(r),1);}
   },
   blenderBathroomStats(){const room=world.getObjectByName('robotBathroom');let bowls=0,seats=0,water=0,tiles=0,lights=0,stallHardware=0;room?.traverse(o=>{if(o.name==='Hollow vitreous bowl'&&o.geometry?.type==='LatheGeometry')bowls++;if(o.name==='Open oval toilet seat')seats++;if(o.name==='Visible water surface')water++;if(o.name==='blenderBathroomWallTiles')tiles++;if(o.name==='blenderBathroom:BathroomLightKit')lights++;if(o.name==='blenderBathroom:BathroomStallHardware')stallHardware++;});return {bowls,seats,water,tiles,lights,stallHardware,vanity:!!room?.getObjectByName('Continuous vanity countertop'),drain:!!room?.getObjectByName('Basin drain'),soap:!!room?.getObjectByName('Soap dispenser'),paper:!!room?.getObjectByName('Paper dispenser housing')};},
-  blenderProductStats(){const products=[];for(let i=0;i<5;i++){const o=world.getObjectByName('shelfStockedProductsType'+i);products.push({brand:o?.geometry?.userData?.brand,profile:o?.geometry?.userData?.blenderProfile,points:o?.geometry?.userData?.profilePoints??0,printed:o?.material?.map?.userData?.blenderPackaging,textureBrand:o?.material?.map?.userData?.brand});}let shippingLabels=0;world.traverse(o=>{if(o.name==='blenderShippingLabel')shippingLabels++;});return {products,shippingLabels};},
+  blenderProductStats(){const products=[];for(let i=0;i<5;i++){const o=world.getObjectByName('shelfStockedProductsType'+i);products.push({brand:o?.geometry?.userData?.brand,profile:o?.geometry?.userData?.blenderProfile,points:o?.geometry?.userData?.profilePoints??0,printed:o?.material?.map?.userData?.blenderPackaging,r2Authored:o?.geometry?.userData?.r2Authored,originalPrint:o?.material?.map?.userData?.r2OriginalPrint,textureBrand:o?.material?.map?.userData?.brand});}let shippingLabels=0;world.traverse(o=>{if(o.name==='blenderShippingLabel')shippingLabels++;});return {products,shippingLabels};},
   blenderFixtureStats(){let deck=null,rail=null,bracket=null,palletMeshes=0;world.traverse(o=>{if(o.name==='shelfBoard'&&!deck)deck=o.geometry;if(o.name==='shelfRolledEdge'&&!rail)rail=o.geometry;if(o.name==='shelfDeckSupport'&&!bracket)bracket=o.geometry;if(o.name.startsWith('blenderPallet:'))palletMeshes++;});return {deck:deck?.attributes.position.count||0,rail:rail?.attributes.position.count||0,bracket:bracket?.attributes.position.count||0,palletMeshes};},
   blenderArchitectureStats(){const modules={};world.traverse(o=>{if(o.name.startsWith('blenderArchitecture:')){const k=o.name.split(':')[1];modules[k]=(modules[k]||0)+1;}});return modules;},
   visualV4Stats(){

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {moldedGeometry,softFinish} from './mm-r1-world.js';
-import {mountArchitecture} from './mm-architecture.js';
+import {mountR2} from './mm-r2-models.js';
 import {mountBathroomAsset,bathroomTileMap} from './mm-bathroom-fixtures.js';
 import {BATHROOM as B,BATHROOM_WALLS,cleanGraffiti} from './mega-layout.mjs';
 // Actual room and functional collision geometry use the same logical coordinates.
@@ -23,8 +23,9 @@ export function createBathroom({state}){
   for(const b of BATHROOM_WALLS){
    if(b.name.startsWith('toilet')||b.name.startsWith('open stall door')||b.name==='sink counter')continue;
    const stall=b.name.startsWith('stall'),height=stall?2.18:B.height;
+   if(b.name.startsWith('stall front')){mountR2(room,'BathR2StallFront',{x:b.x,z:b.z,displayName:b.name});continue;}
    box(b.name,b.hx*2,height,b.hz*2,b.x,height/2,b.z,stall?partition:wall);
-   if(stall)box('stall edging',b.hx*2+.035,.055,b.hz*2+.035,b.x,height+.025,b.z,steel);
+   if(stall)box('stall edging',b.hx*2+.035,.055,b.hz*2+.035,b.x,height+.025,b.z,mat('#28518a',.32));
    else {
     box('bathroom skirting',b.hx*2+.02,.15,b.hz*2+.02,b.x,.075,b.z,dark);
     // Tile cladding only on the room-facing wall; keep all navigation envelopes.
@@ -43,10 +44,9 @@ export function createBathroom({state}){
   for(const z of [412.4,416.3]){mountBathroomAsset(room,'BathroomLightKit',cx,B.height-.10,z,0,lightMat);const l=new THREE.PointLight('#f5f6e8',26,12,2);l.position.set(cx,B.height-.45,z);room.add(l);}
   // Full height door aperture is clear and its header meets the wall jambs.
   box('bathroom door lintel',B.doorHalf*2,B.height-2.65,.20,B.doorX,(B.height+2.65)/2,B.front,wall);
-  mountArchitecture(room,'BathroomFrame',B.doorX,0,B.front,Math.PI);
+  mountR2(room,'BathR2EntryFrame',{x:B.doorX,z:B.front,angle:Math.PI,displayName:'blenderArchitecture:BathroomFrame'});
   door=new THREE.Group();door.name='bathroomDoorPivot';door.position.set(B.doorX-B.doorHalf,0,B.front);room.add(door);
-  box('bathroom entry door',B.doorHalf*2,2.56,.14,B.doorHalf,1.30,0,doorMat,door);
-  mountArchitecture(door,'BathroomLeaf');
+  mountR2(door,'BathR2EntryLeaf',{displayName:'blenderArchitecture:BathroomLeaf'});
   // One black robot silhouette, not human gender icons.
   const sign=document.createElement('canvas');sign.width=1024;sign.height=256;const c=sign.getContext('2d');c.fillStyle='#e7e5dc';c.fillRect(0,0,1024,256);c.strokeStyle='#35403d';c.lineWidth=8;c.strokeRect(5,5,1014,246);
   c.fillStyle='#171b1a';c.beginPath();c.roundRect(48,47,160,121,22);c.fill();c.fillRect(118,22,18,25);c.beginPath();c.arc(127,19,13,0,Math.PI*2);c.fill();c.fillRect(69,178,118,42);c.fillRect(32,76,13,60);c.fillRect(211,76,13,60);
@@ -61,6 +61,14 @@ export function createBathroom({state}){
   }
   mountBathroomAsset(room,'BathroomSinkKit',294.65,0,412.25);
   mountBathroomAsset(room,'BathroomAccessoryKit',294.21,1.40,413.45);
+  for(const x of [294.11,296.63,299.13])mountR2(room,'BathR2ToiletPaper',{x,y:1.06,z:417.12,angle:Math.PI/2});
+  mountR2(room,'BathR2HandDryer',{x:301.49,y:1.28,z:412.25,angle:-Math.PI/2});
+  mountR2(room,'BathR2WallHook',{x:301.49,y:1.78,z:413.35,angle:-Math.PI/2});
+  mountR2(room,'BathR2FloorDrain',{x:297.8,y:.018,z:412.6});
+  // Compact, noninteractive props are tucked beside the walls, away from door and marker.
+  mountR2(room,'DecorTrashBin',{x:301.26,z:411.05,angle:-Math.PI/2});
+  mountR2(room,'DecorPlunger',{x:294.36,z:418.05});
+  mountR2(room,'DecorBrushHolder',{x:294.62,z:418.05});
   // Second stall's right divider carries the player's exact drawing.
   art=document.createElement('canvas');art.width=1024;art.height=640;texture=new THREE.CanvasTexture(art);texture.colorSpace=THREE.SRGBColorSpace;
   const panel=mesh('secondStallGraffitiSurface',new THREE.PlaneGeometry(2.25,1.40),new THREE.MeshStandardMaterial({map:texture,roughness:.83}),298.971,1.35,B.markerZ);panel.rotation.y=-Math.PI/2;

@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import {r2Geometry,mountR2,mountR2Instances} from './mm-r2-models.js';
+import {R2_LIGHTING} from './mm-r2-lighting-profile.mjs';
 import {moldedGeometry,r1Finish,softFinish} from './mm-r1-world.js';
 import {PRODUCT_ASSETS} from './mm-product-assets.mjs';
 import {fixtureGeometry} from './mm-fixtures.js';
@@ -13,47 +15,13 @@ import {PAYROLL_LAYOUT as PAY} from './collision.mjs';
 // The factory owns shelf rendering buffers so other systems never modify them directly.
 export function createEnvironment({s,scene,add,cube,round,roundedGeo,textLabel,toon,dummy,color,goods,pastel,FLOOR_W,FLOOR_D,CEILING_Y,RACK_HEIGHT,TIER_Y,makeMike}){
 let meshes=[],productAccents=[],mikeModel=null;
+const PRODUCT_KEYS=['Soup','Water','Wine','Cereal','Soda'];
 function itemGeometry(type){
- const spec=PRODUCT_ASSETS[type];
- if(type===3){
-  const carton=moldedGeometry(...spec.dimensions,.014,'far');
-  const uv=carton.attributes.uv;for(let i=0;i<uv.count;i++){const face=Math.floor(i/25),u=uv.getX(i),v=uv.getY(i);uv.setXY(i,face===4||face===5?u*.74:.75+u*.25,v);}uv.needsUpdate=true;
-  carton.translate(0,spec.dimensions[1]/2,0);carton.userData={...carton.userData,productShape:'cereal-box',brand:spec.brand,blenderProfile:true};return carton;
- }
- const height=spec.profile.at(-1)[1];
- const body=new THREE.LatheGeometry(spec.profile.map(([r,y])=>new THREE.Vector2(r,y)),type===0||type===4?32:28);
- // Label height follows physical height rather than the number of profile rings.
- const uv=body.attributes.uv,p=body.attributes.position;
- for(let i=0;i<uv.count;i++)uv.setY(i,p.getY(i)/height);uv.needsUpdate=true;
- body.userData={productShape:type===0||type===4?'can':type===1?'water-bottle-with-neck':'wine-bottle-with-neck',brand:spec.brand,blenderProfile:true,profilePoints:spec.profile.length};
- return body;
+ const spec=PRODUCT_ASSETS[type],g=r2Geometry('Product'+PRODUCT_KEYS[type]+'Body');
+ g.userData={...g.userData,productShape:type===3?'cereal-box':type===0||type===4?'can':type===1?'water-bottle-with-neck':'wine-bottle-with-neck',brand:spec.brand,blenderProfile:true,profilePoints:spec.profile?.length||0,r1Molded:type===3,r2Authored:'Product'+PRODUCT_KEYS[type]+'Body'};
+ return g;
 }
-// Detailed packaging finishes share the main product's instance positions.
-// Only 10 extra instanced draws for thousands of cans, bottles and cartons.
-function productAccentGeometry(type,secondary=false){
- if(type===0||type===4){
-  const radius=type===0?.185:.14,height=type===0?.33:.51;
-  if(secondary){
-   if(type===4){const tab=new THREE.TorusGeometry(.043,.011,6,16);tab.rotateX(Math.PI/2);tab.scale(1.1,1,1.65);tab.translate(0,height+.017,.025);return tab;}
-   const ring=new THREE.TorusGeometry(radius-.015,.012,6,24);
-   ring.rotateX(Math.PI/2);ring.translate(0,.019,0);
-   return ring;
-  }
-  const lid=new THREE.LatheGeometry([[0,height-.003],[radius*.76,height-.003],[radius*.83,height+.014],[radius*.94,height+.014],[radius*.98,height+.004],[radius*.98,height-.005],[0,height-.005]].map(([r,y])=>new THREE.Vector2(r,y)),24);return lid;
- }
- if(type===3){
-  const fold=moldedGeometry(.398,.012,.239,.002,'far');
-  fold.translate(0,secondary?.006:.59,0);return fold;
- }
- const water=type===1,top=water?.665:.86;
- if(secondary){
-  const collar=new THREE.TorusGeometry(water?.062:.061,.008,7,22);
-  collar.rotateX(Math.PI/2);collar.translate(0,top-.07,0);
-  return collar;
- }
- const lid=new THREE.CylinderGeometry(water?.072:.068,water?.072:.068,water?.055:.075,22);
- lid.translate(0,top+.018,0);return lid;
-}
+function productAccentGeometry(type,secondary=false){return r2Geometry('Product'+PRODUCT_KEYS[type]+(secondary?'Seal':'Cap'));}
 function contactShadowMaterial(opacity=.18){
  const c=document.createElement('canvas');c.width=c.height=128;
  const ctx=c.getContext('2d'),grad=ctx.createRadialGradient(64,64,10,64,64,61);
@@ -99,7 +67,7 @@ function mikePortraitCanvas(floor,showFloor=true){
   ctx.fillStyle=fill;ctx.beginPath();ctx.roundRect(x,y,width,height,r);ctx.fill();
  };
  const gradient=ctx.createLinearGradient(0,0,w,h);
- gradient.addColorStop(0,'#1c3137');gradient.addColorStop(.48,accent);gradient.addColorStop(1,'#192c33');
+ gradient.addColorStop(0,'#244d65');gradient.addColorStop(.48,accent);gradient.addColorStop(1,'#17354b');
  rect(0,0,w,h,gradient);
  // Soft-focus store background: every floor gets a different rack arrangement.
  for(let i=0;i<8;i++){
@@ -131,8 +99,8 @@ function mikePortraitCanvas(floor,showFloor=true){
  ellipse(handX,handY,44,37,'#384b50');
  // Mike's angular, ceramic body.
  rounded(197,515,321,330,147,body);
- rounded(230,562,255,145,65,'#f0eee8');
- rounded(274,581,173,38,12,'#30494d');
+ rounded(230,562,255,145,65,'#24589c');
+ rounded(274,581,173,38,12,'#25354c');
  rounded(313,595,96,10,5,'#a6e3d3');
  rounded(325,706,77,38,8,'#b99b68');
  ctx.fillStyle='#354548';ctx.font='bold 23px system-ui';ctx.textAlign='center';ctx.fillText('M I K E',363,732);
@@ -149,7 +117,11 @@ function mikePortraitCanvas(floor,showFloor=true){
  rounded(232+look,244,260,182,82,face);
  ctx.strokeStyle='#98faff';ctx.lineWidth=13;ctx.lineCap='round';
  for(const ex of [306+look,416+look]){ctx.beginPath();ctx.arc(ex,322,29,Math.PI,Math.PI*2);ctx.stroke();}
- ctx.fillStyle='#98faff';ctx.beginPath();ctx.moveTo(361+look,375);ctx.bezierCurveTo(330+look,340,304+look,382,281+look,361);ctx.bezierCurveTo(286+look,411,334+look,404,361+look,390);ctx.bezierCurveTo(388+look,404,436+look,411,441+look,361);ctx.bezierCurveTo(418+look,382,392+look,340,361+look,375);ctx.fill();
+ ctx.fillStyle='#fff6ef';ctx.beginPath();ctx.moveTo(361+look,375);ctx.bezierCurveTo(330+look,340,304+look,382,281+look,361);ctx.bezierCurveTo(286+look,411,334+look,404,361+look,390);ctx.bezierCurveTo(388+look,404,436+look,411,441+look,361);ctx.bezierCurveTo(418+look,382,392+look,340,361+look,375);ctx.fill();
+ // Molded cap, blue visor brim and dark embroidered mustache match the service portrait.
+ rounded(235+look,148,250,92,45,'#f4f0ed');
+ rounded(251+look,209,245,34,17,'#255a9f');
+ ctx.fillStyle='#263448';ctx.beginPath();ctx.moveTo(361+look,183);ctx.bezierCurveTo(344+look,164,328+look,185,316+look,175);ctx.bezierCurveTo(315+look,198,345+look,198,361+look,191);ctx.bezierCurveTo(377+look,198,407+look,198,406+look,175);ctx.bezierCurveTo(394+look,185,378+look,164,361+look,183);ctx.fill();
  // Foreground hand and the specific work object make every scene unique.
  const workHandY=590-((seed*31)%125);
  line(482,588,555,workHandY,64,'#849b9d');
@@ -261,7 +233,7 @@ function buildShell(){
  const left=MEGA.left,right=MEGA.right,front=MEGA.front,back=MEGA.back;
  const cx=(left+right)/2,cz=(front+back)/2,w=right-left,d=back-front,H=MEGA.ceilingHeight;
  const floorTex=polishedTileTexture();floorTex.repeat.set(w*MAP_WIDTH_MULTIPLIER/4,d/4);
- const floorMat=r1Finish('tile',{map:floorTex,bumpMap:floorTex,bumpScale:.0008,clearcoatRoughness:.36});
+ const floorMat=r1Finish('tile',{map:floorTex,bumpMap:floorTex,...R2_LIGHTING.floor});
  const ground=add(new THREE.Mesh(new THREE.PlaneGeometry(w,d),floorMat));ground.name='commercialPorcelainFloor';ground.rotation.x=-Math.PI/2;ground.position.set(cx,0,cz);ground.receiveShadow=true;
  const wallMap=matteWallTexture();wallMap.repeat.set(1,1);
  const paint=r1Finish('wall',{map:wallMap,bumpMap:wallMap,bumpScale:.002});
@@ -278,6 +250,7 @@ function buildShell(){
  part('singleCeiling',w,.30,d,cx,H,cz,ceilingPaint);
  // Actual masonry segments create door apertures, never paint a false door
  // on a solid wall. Side windows are true cut-outs with recessed glazing.
+ const wallCassettePoints=[];
  function wallRun(axis,fixed,min,max,openings){
   let cursor=min;
   const panel=(a,b,y0,y1,mat=paint,name='structuralWall')=>{
@@ -286,6 +259,15 @@ function buildShell(){
     axis==='x'?(a+b)/2:fixed,(y0+y1)/2,axis==='x'?fixed:(a+b)/2,mat);
    if(mat===paint||mat===lower){const pos=m.geometry.attributes.position,uv=m.geometry.attributes.uv;for(let i=0;i<pos.count;i++){const u=(axis==='x'?pos.getX(i)+m.position.x:pos.getZ(i)+m.position.z)/4;uv.setXY(i,u,(pos.getY(i)+m.position.y)/4);}uv.needsUpdate=true;}
    m.receiveShadow=true;
+   // Cover only full-height wainscot spans; never bridge an actual opening.
+   if(name==='wallWainscot'&&y0===0&&y1>=1.12-.001){
+    const n=Math.max(1,Math.ceil((b-a)/5.5)),width=(b-a)/n;
+    for(let i=0;i<n;i++){const mid=a+(i+.5)*width;
+     const angle=axis==='x'?(fixed===front?0:Math.PI):(fixed===left?Math.PI/2:-Math.PI/2);
+     const into=axis==='x'?(fixed===front?1:-1):(fixed===left?1:-1);
+     wallCassettePoints.push(axis==='x'?[mid,0,fixed+into*.251,angle,width/4]:[fixed+into*.251,0,mid,angle,width/4]);
+    }
+   }
   };
   const solid=(a,b)=>{panel(a,b,0,1.12,lower,'wallWainscot');panel(a,b,1.12,H,paint);};
   for(const o of openings.slice().sort((a,b)=>a.a-b.a)){
@@ -306,6 +288,7 @@ function buildShell(){
  for(let x=70;x<right-10;x+=25)frontOpen.push({a:x-4,b:x+4,y0:9.4,y1:12.4,window:true});
  wallRun('x',front,left,right,frontOpen);
  wallRun('x',back,left,right,[]);
+ mountR2Instances(shell,'InteriorWallPanel',wallCassettePoints,{displayName:'r2WallCassettes'});
  // All repeating fixtures use shared meshes with instancing, and remain
  // aligned to the aisle centre lines rather than old 10-aisle dimensions.
  const matrix=new THREE.Object3D();
@@ -320,7 +303,7 @@ function buildShell(){
   for(let x=left+2.5;x<right-2.5;x+=5)webs.push([x,H-.80,z,Math.PI/2+(Math.round((x-left-2.5)/5)%2?-.17:.17)]);
   for(let a=0;a<AISLES;a++){
    const x=aisleX(a);
-   lightPoints.push([x,H-1.03,z+2]);mountPoints.push([x,H-.83,z+2]);
+   lightPoints.push([x,H-.97,z+2]);mountPoints.push([x,H-.83,z+2]);
    lightHangers.push([x-1.9,H-.4,z+2],[x+1.9,H-.4,z+2]);
    if(a%3===0)sprinklerPoints.push([x-2.4,H-1.42,z+5]);
   }
@@ -333,25 +316,29 @@ function buildShell(){
  batch('roofTrussLowerChord',new THREE.BoxGeometry(w,.13,.26),steel,bottomChords);
  batch('roofTrussDiagonalWeb',new THREE.BoxGeometry(.105,5.05,.13),steel,webs);
  batch('luminaireSuspensionRod',new THREE.CylinderGeometry(.025,.025,.78,8),trim,lightHangers);
- batch('alignedLuminaireHousing',roundedGeo(4.65,.20,.78,.06),enamel,mountPoints);
- batch('alignedLuminaireDiffuser',roundedGeo(4.42,.09,.60,.035),diffuser,lightPoints);
+ mountR2Instances(shell,'InteriorLightHousing',mountPoints,{displayName:'alignedLuminaireHousing'});
+ mountR2Instances(shell,'InteriorLightDiffuser',lightPoints,{displayName:'alignedLuminaireDiffuser'});
+ mountR2Instances(shell,'InteriorLightTrim',mountPoints,{displayName:'r2LuminaireOrangeEndcaps'});
  batch('longitudinalAirDucts',moldedGeometry(1.1,.65,d-5,.12,'far'),steel,ductPoints);
  batch('sprinklerHeads',new THREE.CylinderGeometry(.10,.16,.19,14),trim,sprinklerPoints);
  batch('perimeterSupportColumns',new THREE.CylinderGeometry(.29,.29,H-.35,20),concrete,columnPoints);
  const basePoints=columnPoints.map(p=>[p[0],.25,p[2]]);
  batch('columnBaseProtection',roundedGeo(.58,.50,.58,.045),trim,basePoints);
- // Repeated steel bump strips and an aisle-aligned pair of readable signs.
+ // Repeated molded sign housings preserve the existing readable labels and suspension.
+ const decorSignPoints=[];
  for(let a=0;a<AISLES;a++){
   const x=aisleX(a),label='AISLE '+String(a+1).padStart(2,'0')+'  /  '+goods[a%goods.length];
   for(const z of [8.0,REAR_WALK+1.0]){
-   const sign=textLabel(label,5.5,.78,'#344944','#fffdf3',42,z<20?'entrance':'interior');
+   const sign=textLabel(label,5.5,.78,'#263448','#fffdf3',42,z<20?'entrance':'interior');
    sign.name='alignedAisleSign';sign.position.set(x,5.1,z);shell.add(sign);
-   const signFrame=part('aisleSignFrame',5.7,.91,.12,x,5.1,z+(z<20?.10:-.10),trim);
+   decorSignPoints.push([x,5.1,z+(z<20?.10:-.10),0]);
    for(const side of [-1,1])part('aisleSignSuspension',.04,H-5.6,.04,x+side*2.25,(H+5.6)/2,z,steel);
   }
  }
- const name=textLabel('MUSTACHE MART  /  SUPERSTORE',14,1.15,'#38524a','#ffffff',50,'interior');
+ mountR2Instances(shell,'DecorAisleSignFrame',decorSignPoints,{displayName:'aisleSignFrame'});
+ const name=textLabel('MUSTACHE MART  /  SUPERSTORE',14,1.15,'#263448','#ffffff',50,'interior');
  name.position.set(46.5,14.2,front+.31);add(name);
+ for(const side of [-1,1])mountR2(shell,'DecorBrandBadge',{x:46.5+side*7.85,y:14.2,z:front+.33});
  const dir=textLabel('RECEIVING WAREHOUSE  /  BACK OF STORE',12,.70,'#e3e2d7','#34443f',33,'interior');dir.position.set(46.5,12.9,front+.32);add(dir);
  for(let z=24;z<LAST_BAY-3;z+=45){
   const marker=textLabel('RECEIVING  ↑',2.8,.56,'#dedcc9','#485b52',33,'interior');marker.rotation.x=-Math.PI/2;marker.rotation.y=0;marker.position.set(1.5,.042,z);add(marker);
@@ -360,6 +347,7 @@ function buildShell(){
  const utility=new THREE.Group();utility.name='perimeterWallUtilities';utility.userData.proportionFixed=true;shell.add(utility);
  const utilitySteel=r1Finish('enamel');
  const utilityDark=r1Finish('graphite');
+ const decorRailPoints=[];
  const safetyRed=new THREE.MeshPhysicalMaterial({color:'#a23d36',roughness:.34,clearcoat:.22});
  function wallPart(name,w,h,d,x,y,z,mat){const mesh=new THREE.Mesh(moldedGeometry(w,h,d,Math.min(.09,Math.min(w,h,d)*.22),'far'),mat);mesh.name=name;mesh.position.set(x,y,z);utility.add(mesh);return mesh;}
  for(const side of [-1,1]){const wallX=side<0?left+.25:right-.25;const into=-side;
@@ -368,9 +356,10 @@ function buildShell(){
    else if(mode===1){wallPart('wallVentilationFrame',.16,.82,1.70,wallX+into*.07,6.6,z,utilityDark);for(let i=0;i<8;i++)wallPart('wallVentLouver',.12,.045,1.56,wallX+into*.12,6.30+i*.085,z,utilitySteel);}
    else if(mode===2){wallPart('wallFireEquipmentCabinet',.20,1.15,.72,wallX+into*.09,1.9,z,safetyRed);wallPart('wallFireEquipmentInset',.025,.80,.47,wallX+into*.20,1.9,z,utilityDark);const sign=textLabel('FIRE EQUIPMENT',.82,.27,'#a23d36','#ffffff',28,'interior');sign.rotation.y=into*Math.PI/2;sign.position.set(wallX+into*.218,2.65,z);utility.add(sign);}
    else{wallPart('wallUtilityAccess',.14,.65,.85,wallX+into*.06,3.6,z,utilitySteel);const sign=textLabel('SERVICE / AUTHORIZED',1.36,.35,'#e3b54e','#29353c',24,'interior');sign.rotation.y=into*Math.PI/2;sign.position.set(wallX+into*.148,4.12,z);utility.add(sign);}
-   wallPart('wallProtectionRail',.12,.18,5.6,wallX+into*.055,.64,z,utilityDark);
+   decorRailPoints.push([wallX+into*.055,.64,z,Math.PI/2]);
   }
  }
+ mountR2Instances(utility,'DecorProtectionRail',decorRailPoints,{displayName:'wallProtectionRail'});
  buildEmployeeOfMonthPortrait();
 }
 function addKiosk(x,z,name,accent,facing='interior'){
@@ -587,9 +576,8 @@ function buildService(){
  const serviceRound=(w,h,d,mat,x,y,z)=>{
   const mesh=round(w,h,d,mat,customerService);mesh.position.set(x,y,z);return mesh;
  };
- const mikeDesk=serviceRound(4.5,1.16,1.82,'#e3e5df',0,.58,-8.65);
- const mikeTop=serviceRound(4.75,.15,2.08,'#7b8985',0,1.235,-8.65);
- const mikeFront=serviceRound(4.1,.64,.055,'#3e5b56',0,.76,-7.715);
+ mountR2(customerService,'InteriorServiceDesk',{z:-8.65,displayName:'r2ConciergeDesk'});
+ mountR2(customerService,'DecorPlanter',{x:-1.67,y:1.32,z:-8.65});
  const mikeBadge=textLabel('MUSTACHE MIKE   /   CONCIERGE',3.85,.48,'#3e5b56','#f2f1e8',31,'interior');
  mikeBadge.position.set(0,.79,-7.673);customerService.add(mikeBadge);
  for(const x of [-2.1,2.1]){
@@ -685,21 +673,21 @@ function buildShelves(){
  const backingPaint=r1Finish('graphite');
  const darkPaint=r1Finish('graphite');
  const uprightMap=rackUprightTexture();
- const uprightMat=new THREE.MeshStandardMaterial({map:uprightMap,metalness:.29,roughness:.42,bumpMap:uprightMap,bumpScale:.009});
+ const uprightMat=r1Finish('enamel');
  const aluminum=r1Finish('orange');
  const labelCanvas=document.createElement('canvas');labelCanvas.width=512;labelCanvas.height=64;const lc=labelCanvas.getContext('2d');lc.fillStyle='#e6e8e7';lc.fillRect(0,0,512,64);for(let i=0;i<4;i++){const x=i*128;lc.fillStyle='#242f38';lc.font='bold 12px sans-serif';lc.fillText(['NX4-72','R8Q-19','VX-03','ZK7-41'][i],x+8,17);lc.font='bold 24px sans-serif';lc.fillText(['QZ-5','L8X','N7V','T4R'][i],x+8,46);for(let k=0;k<12;k++){lc.fillRect(x+74+k*3,22,k%3===0?2:1,28);}}const labelMap=new THREE.CanvasTexture(labelCanvas);labelMap.colorSpace=THREE.SRGBColorSpace;
  const priceMat=new THREE.MeshStandardMaterial({color:'#d9dfe3',map:labelMap,metalness:.02,roughness:.66});
  const bracketMat=new THREE.MeshStandardMaterial({color:'#6c7879',metalness:.34,roughness:.43});
  const capMat=r1Finish('orange');
- const shadowMat=contactShadowMaterial(.34);
+ const shadowMat=contactShadowMaterial(.40);
  // Beveled formed steel shelf deck, raised lip and slotted structural post.
  // Shared geometry is normalized once by the proportional rendering pass.
  const shadowGeo=new THREE.PlaneGeometry(2.68,7.92);shadowGeo.rotateX(-Math.PI/2);
  const geos={
   board:fixtureGeometry('FixtureShelfDeck'),back:moldedGeometry(.10,RACK_HEIGHT,7.76,.021,'far'),
-  post:moldedGeometry(.15,RACK_HEIGHT,.18,.034,'near'),rail:fixtureGeometry('FixtureShelfRail'),
+  post:r2Geometry('ShelfPost',1,RACK_HEIGHT,1),rail:fixtureGeometry('FixtureShelfRail'),
   price:new THREE.BoxGeometry(.022,.078,7.45),kick:roundedGeo(.16,.34,7.72,.035),
-  bracket:fixtureGeometry('FixtureShelfBracket'),cap:roundedGeo(.20,.10,.21,.025),shadow:shadowGeo
+  bracket:fixtureGeometry('FixtureShelfBracket'),cap:r2Geometry('ShelfCap'),shadow:shadowGeo
  };
  // Shared distant geometry has exactly the same silhouette envelope; small
  // bevels and hardware are not rasterized at distances where they are subpixel.
@@ -710,7 +698,7 @@ function buildShelves(){
  const stockGeo=Array.from({length:5},(_,i)=>({
   body:itemGeometry(i),cap:productAccentGeometry(i,false),seal:productAccentGeometry(i,true),
   material:new THREE.MeshPhysicalMaterial({map:productTexture(i),metalness:i===0||i===4?.48:.015,roughness:i===3?.48:i===1||i===2?.19:.25,clearcoat:i===3?.08:.42,clearcoatRoughness:.28}),
-  finish:new THREE.MeshStandardMaterial({color:i===1?'#dceef1':i===2?'#bc9c70':i===0||i===4?'#d9dcdc':'#d3b68d',metalness:i===0||i===4?.60:.10,roughness:i===0||i===4?.27:.51})
+  finish:new THREE.MeshStandardMaterial({color:i===1?'#4c9abc':i===2?'#7c383e':i===0||i===4?'#d9dcdc':'#e3b752',metalness:i===0||i===4?.60:.10,roughness:i===0||i===4?.27:.51})
  }));
  const marker=new THREE.Object3D();
  function set(inst,index,x,y,z,rx=0,ry=0,rz=0,tint=null){

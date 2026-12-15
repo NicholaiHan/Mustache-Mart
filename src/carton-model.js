@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {moldedGeometry,softFinish} from './mm-r1-world.js';
 import {mountFixturePallet} from './mm-fixtures.js';
+import {mountR2} from './mm-r2-models.js';
 import {shippingLabelTexture} from './textures.js';
 
 // Fixed, bounded caches for geometry and exact shipping-label variants.
@@ -36,18 +37,11 @@ export function addPackedCarton({round,parent,x,y,z,materials,variant=0,scale=1}
  // Treat all six cardboard faces, tape and labels as ONE proportional object.
  // The wide-store transform cannot stretch their offsets apart.
  g.userData.keepProportion=true;g.userData.cartonDimensions={width:1.02,height:.67,depth:.94};
- const R=(w,h,d,material,px,py,pz)=>{
-  const key=[w,h,d].join(':');let mesh;
-  if(cartonGeometry.has(key)){mesh=new THREE.Mesh(cartonGeometry.get(key),material);g.add(mesh);}
-  else{mesh=new THREE.Mesh(moldedGeometry(w,h,d,Math.min(.045,Math.min(w,h,d)*.20),'far'),material);g.add(mesh);if(cartonGeometry.size<32)cartonGeometry.set(key,own(mesh.geometry));}
-  mesh.position.set(px,py,pz);return mesh;
- };
- R(1.02,.67,.94,variant%3===0?materials.light:materials.cardboard,0,0,0);
- // Blender shipping carton: two closed flaps, narrow seam tape, end tape and printed label.
- R(.499,.006,.934,materials.light,-.253,.336,0);
- R(.499,.006,.934,materials.cardboard,.253,.336,0);
- R(.11,.006,.94,materials.tape,0,.342,0);
- for(const side of [-1,1])R(.11,.38,.004,materials.tape,0,.145,side*.472);
+ const source=mountR2(g,'ProductShippingCarton');
+ // Keep the individual shared material meshes directly under the original
+ // carton group, so proportional transforms and resource ownership stay intact.
+ for(const mesh of [...source.children])g.add(mesh);g.remove(source);
+ g.userData.r2Authored='ProductShippingCarton';
  const label=new THREE.Mesh(labelPlane,labelMaterial(variant));
  label.name='blenderShippingLabel';label.position.set(-.20,-.005,-.479);label.rotation.y=Math.PI;g.add(label);
  g.userData.blenderCarton=true;
@@ -61,4 +55,11 @@ export function addInventoryPallet({round,parent,materials,x=0,z=0,width=2.1,dep
  g.userData.keepProportion=true;g.userData.palletDimensions={width,depth};
  mountFixturePallet(g,width,depth);
  return g;
+}
+
+// Unlabeled moving cargo uses the same authored carton scaled to the
+// original load envelope. The outer group retains existing animation transforms.
+export function addCargoCarton(parent,w,h,d,x,y,z,name='conveyorInventoryCarton'){
+ const root=new THREE.Group();root.name=name;root.position.set(x,y,z);parent.add(root);
+ mountR2(root,'ProductShippingCarton',{sx:w/1.02,sy:h/.674,sz:d/.9455});return root;
 }
