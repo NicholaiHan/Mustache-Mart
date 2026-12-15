@@ -1,7 +1,7 @@
 name: Mega floor browser QA
 on:
   push:
-    branches: [mega-floor-core, visual-overhaul-v2, visual-structural-v3, robot-access-visual-v4, v5-menu-logistics, v6-save-audio-hud, v7-bathroom-architecture, blender-v8-environment, blender-v8-fixtures, blender-v8-bathroom, blender-v8-robots, blender-v8-mike, blender-v8-crab, blender-v8-final, rounded-r1-stocker]
+    branches: [mega-floor-core, visual-overhaul-v2, visual-structural-v3, robot-access-visual-v4, v5-menu-logistics, v6-save-audio-hud, v7-bathroom-architecture, blender-v8-environment, blender-v8-fixtures, blender-v8-bathroom, blender-v8-robots, blender-v8-mike, blender-v8-crab, blender-v8-final, rounded-r1-stocker, r1-full-style-overhaul]
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,6 +16,7 @@ jobs:
           node-version: '22'
       - run: npm install --prefix .qa playwright@1.51.1
       - run: .qa/node_modules/.bin/playwright install --with-deps chromium
+      - run: node tests/r1-world-style.qa.mjs
       - run: node tests/r1-stocker.qa.mjs
       - run: node tests/mega-routing.qa.mjs
       - run: node tests/visual-v2.qa.mjs
