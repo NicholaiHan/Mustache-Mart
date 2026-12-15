@@ -3,13 +3,17 @@ import p1 from './mm-r2-data-1.mjs';
 import p2 from './mm-r2-data-2.mjs';
 import p3 from './mm-r2-data-3.mjs';
 import p4 from './mm-r2-data-4.mjs';
+import jack from './mm-r2-jack-patch.mjs';
 // Evaluated Blender meshes, encoded at 0.1mm position precision and
 // octahedral corner-normal precision. No runtime primitive recreation.
 export const R2_BYTES=550842;
 export const R2_SHA256='7d3bda868d1f5a4d59b81af57c8385cfb16e5845190b7dc620a34b36b956ef02';
 export const R2_PACKED=p0+p1+p2+p3+p4;
-export function parseR2(buffer){
- if(buffer.byteLength!==R2_BYTES)throw Error('R2 asset length mismatch');
+export const R2_JACK_BYTES=82836;
+export const R2_JACK_SHA256='96ee675f426f3bfbcd1c8a3dcd63b9f431a51d8374c76d389510c0820dba16ff';
+export const R2_JACK_PACKED=jack;
+export function parseR2(buffer,expectedBytes=R2_BYTES){
+ if(buffer.byteLength!==expectedBytes)throw Error('R2 asset length mismatch');
  const dv=new DataView(buffer),length=dv.getUint32(0,true),start=4+length;
  if(start>=buffer.byteLength)throw Error('R2 header out of bounds');
  const manifest=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,4,length)));
@@ -34,9 +38,12 @@ export function parseR2(buffer){
  if(end!==dv.byteLength)throw Error('R2 trailing or missing geometry');
  return {materials:manifest.materials,assets};
 }
-export async function decodeR2(){
- const compressed=Uint8Array.from(atob(R2_PACKED),c=>c.charCodeAt(0));
+async function decodePacket(packed,expectedBytes,expectedHash){
+ const compressed=Uint8Array.from(atob(packed),c=>c.charCodeAt(0));
  const raw=await new Response(new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
- if(globalThis.crypto?.subtle){const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),x=>x.toString(16).padStart(2,'0')).join('');if(hash!==R2_SHA256)throw Error('R2 asset checksum mismatch');}
- return parseR2(raw);
+ if(globalThis.crypto?.subtle){const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),x=>x.toString(16).padStart(2,'0')).join('');if(hash!==expectedHash)throw Error('R2 asset checksum mismatch');}
+ return parseR2(raw,expectedBytes);
+}
+export async function decodeR2(){
+ const [base,patch]=await Promise.all([decodePacket(R2_PACKED,R2_BYTES,R2_SHA256),decodePacket(R2_JACK_PACKED,R2_JACK_BYTES,R2_JACK_SHA256)]);base.assets.PalletJack=patch.assets.PalletJack;return base;
 }
