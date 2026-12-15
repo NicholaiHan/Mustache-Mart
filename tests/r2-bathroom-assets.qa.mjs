@@ -22,7 +22,7 @@ registerHooks({resolve(specifier,context,nextResolve){return nextResolve(specifi
 const THREE=await import(vendor);
 const {mountR2}=await import('../src/mm-r2-models.js');
 const {mountBathroomAsset}=await import('../src/mm-bathroom-fixtures.js');
-const group=new THREE.Group(),bounds=o=>new THREE.Box3().setFromObject(o);
+const group=new THREE.Group(),bounds=o=>{o.updateWorldMatrix(true,true);return new THREE.Box3().setFromObject(o);};
 const frame=mountR2(group,'BathR2EntryFrame');
 frame.updateMatrixWorld(true);
 for(const x of [-.6,0,.6])for(const y of [.2,1.3,2.3]){
