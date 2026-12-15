@@ -747,7 +747,7 @@ function makeUpgradeCard(u,view='economy'){
   if(u.id==='robot'){
    const bot=s.robots[s.robots.length-1];
    buildWorld();save();renderShop();uiUpdate();
-   notify('STOCKER #'+bot.id+' spawned on '+floorLabel(bot.floor)+' · AISLE '+(bot.aisle+1)+' · Manage its placement in Mike’s robot pad.');
+   notify(bot.variant==='gold'?'LEGENDARY GOLD STOCKER #'+bot.id+' · 1 in 4,000 · DOUBLE STOCKING PROFIT!':'STOCKER #'+bot.id+' · '+(bot.variant||'orange').toUpperCase()+' · '+floorLabel(bot.floor)+' / AISLE '+(bot.aisle+1));
    return;
   }
   if(['cart','ladderPlus','robotLift','crabKing'].includes(u.id))buildWorld();
@@ -866,7 +866,7 @@ function renderShop(){
    for(const r of s.robots){
     const item=document.createElement('div');item.className='upgrade toolManagement';
     const name=document.createElement('strong');
-    name.textContent='Stocker #'+r.id+' · '+(r.wrecked?'CRAB DESTROYED · SELL REQUIRED · ':r.broken?'REPAIR NEEDED · ':'')+(r.placed?floorLabel(r.floor)+' / Aisle '+(r.aisle+1):'Pending placement')+' · '+(r.stockedSinceService||0)+' stocked since service';
+    name.textContent='Stocker #'+r.id+' · '+(r.variant==='gold'?'GOLD · 2× PROFIT':(r.variant||'orange').toUpperCase())+' · '+(r.wrecked?'CRAB DESTROYED · SELL REQUIRED · ':r.broken?'REPAIR NEEDED · ':'')+(r.placed?floorLabel(r.floor)+' / Aisle '+(r.aisle+1):'Pending placement')+' · '+(r.stockedSinceService||0)+' stocked since service';
     item.append(name);const buttons=document.createElement('div');buttons.className='robotActions';
     const relocate=document.createElement('button');relocate.textContent='Move to chosen floor / aisle';
     relocate.disabled=!!r.wrecked;
