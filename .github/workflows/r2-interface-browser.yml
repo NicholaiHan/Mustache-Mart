@@ -6,6 +6,7 @@ on:
       - index.html
       - src/mm-r2-ui.css
       - src/environment.js
+      - src/game.js
       - tests/r2-ui-browser.qa.cjs
       - .github/workflows/r2-interface-browser.yml
   workflow_dispatch:

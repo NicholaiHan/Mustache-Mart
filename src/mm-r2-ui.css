@@ -270,3 +270,7 @@ button:disabled,.upgrade button:disabled,#shopitems .toolUpgrade button:disabled
 @media(max-width:900px){#stats .statReading>span{font-size:13px}#stats .statReading small{font-size:10px}}
 @media(max-width:700px){#intro .titleLeft{background:#fff3df;padding:20px;justify-content:safe flex-start}.titleArt{opacity:0}.titleNav{max-width:none}.titleTag{font-size:14px}#intro .titleLeft h1{font-size:clamp(38px,9vw,62px);line-height:1.02}#stats .statReading>span{font-size:12px}#stats .statReading small{font-size:10px}#objective{max-width:70vw;top:110px}#help{font-size:10px;max-width:46vw}#prompt{font-size:13px;padding:9px 14px}#shopitems .upgradeFooter{gap:7px}}
 @media(max-height:560px){#intro .titleLeft{justify-content:safe flex-start}#intro .titleLeft h1{font-size:clamp(38px,6vw,60px)}}
+
+#shopitems .skillNode .upgradeInfo:focus-visible{outline:2px solid #237d9a;outline-offset:2px}
+#shopitems .toolManagement select{color:#20384a;background:#fffdf8;border-color:#aebec6}
+#intro .titleLeft{scroll-padding-block:16px}
