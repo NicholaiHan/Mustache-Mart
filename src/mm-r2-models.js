@@ -1,10 +1,11 @@
 import * as THREE from 'three';
+import {r2FinishCalibration} from './mm-r2-lighting-profile.mjs';
 import {decodeR2,R2_SHA256,R2_JACK_SHA256,R2_CONVEYOR_SHA256,R2_LIFT_SHA256,R2_PRODUCT_SHA256,R2_ARCH_SHA256,R2_INTERIOR_SHA256,R2_BATH_SHA256,R2_DECOR_SHA256} from './mm-r2-asset.mjs';
 const {materials,assets}=await decodeR2();
 const shared=o=>{o.userData.mmSessionShared=true;return o;};
 const palette=new Map(),templates=new Map();
 function material(key){
- if(!palette.has(key)){const [color,roughness,metalness,clearcoat,em]=materials[key];palette.set(key,shared(new THREE.MeshPhysicalMaterial({color:'#'+color,roughness,metalness,clearcoat,clearcoatRoughness:.24,emissive:'#'+color,emissiveIntensity:em||0})));}return palette.get(key);
+ if(!palette.has(key)){const [color,roughness,metalness,clearcoat,em]=materials[key];palette.set(key,shared(new THREE.MeshPhysicalMaterial({color:'#'+color,emissive:'#'+color,...r2FinishCalibration(roughness,metalness,clearcoat,em||0)})));}return palette.get(key);
 }
 function template(name){
  if(!templates.has(name)){

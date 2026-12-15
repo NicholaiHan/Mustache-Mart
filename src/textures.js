@@ -22,10 +22,10 @@ function texture(c,repeatX=1,repeatY=1){
 }
 export function polishedTileTexture(){
  const [c,ctx]=canvas();
- ctx.fillStyle='#8c9a99';ctx.fillRect(0,0,512,512);
+ ctx.fillStyle='#a3a5aa';ctx.fillRect(0,0,512,512);
  for(let y=0;y<4;y++)for(let x=0;x<4;x++){
   const k=(x*5+y*3)%4;
-  ctx.fillStyle=['#d6dedb','#e1e7e1','#d9e1df','#e5e9e2'][k];
+  ctx.fillStyle=['#e0dedc','#e8e5e0','#e1e2e3','#ece8e3'][k];
   ctx.fillRect(x*128+2,y*128+2,124,124);
   const glaze=ctx.createLinearGradient(x*128,y*128,(x+1)*128,(y+1)*128);
   glaze.addColorStop(0,'rgba(255,255,255,.11)');glaze.addColorStop(.55,'rgba(255,255,255,0)');glaze.addColorStop(1,'rgba(50,48,43,.055)');
@@ -33,7 +33,7 @@ export function polishedTileTexture(){
   ctx.fillStyle='rgba(255,255,255,.15)';
   ctx.fillRect(x*128+8,y*128+9,113,2);
  }
- noise(ctx,512,512,400,14);
+ noise(ctx,512,512,400,9);
  return texture(c,16,16);
 }
 export function brushedMetalTexture(){

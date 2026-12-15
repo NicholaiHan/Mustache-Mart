@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {r2Geometry,mountR2,mountR2Instances} from './mm-r2-models.js';
+import {R2_LIGHTING} from './mm-r2-lighting-profile.mjs';
 import {moldedGeometry,r1Finish,softFinish} from './mm-r1-world.js';
 import {PRODUCT_ASSETS} from './mm-product-assets.mjs';
 import {fixtureGeometry} from './mm-fixtures.js';
@@ -232,7 +233,7 @@ function buildShell(){
  const left=MEGA.left,right=MEGA.right,front=MEGA.front,back=MEGA.back;
  const cx=(left+right)/2,cz=(front+back)/2,w=right-left,d=back-front,H=MEGA.ceilingHeight;
  const floorTex=polishedTileTexture();floorTex.repeat.set(w*MAP_WIDTH_MULTIPLIER/4,d/4);
- const floorMat=r1Finish('tile',{map:floorTex,bumpMap:floorTex,bumpScale:.0008,clearcoatRoughness:.36});
+ const floorMat=r1Finish('tile',{map:floorTex,bumpMap:floorTex,...R2_LIGHTING.floor});
  const ground=add(new THREE.Mesh(new THREE.PlaneGeometry(w,d),floorMat));ground.name='commercialPorcelainFloor';ground.rotation.x=-Math.PI/2;ground.position.set(cx,0,cz);ground.receiveShadow=true;
  const wallMap=matteWallTexture();wallMap.repeat.set(1,1);
  const paint=r1Finish('wall',{map:wallMap,bumpMap:wallMap,bumpScale:.002});
@@ -678,7 +679,7 @@ function buildShelves(){
  const priceMat=new THREE.MeshStandardMaterial({color:'#d9dfe3',map:labelMap,metalness:.02,roughness:.66});
  const bracketMat=new THREE.MeshStandardMaterial({color:'#6c7879',metalness:.34,roughness:.43});
  const capMat=r1Finish('orange');
- const shadowMat=contactShadowMaterial(.34);
+ const shadowMat=contactShadowMaterial(.40);
  // Beveled formed steel shelf deck, raised lip and slotted structural post.
  // Shared geometry is normalized once by the proportional rendering pass.
  const shadowGeo=new THREE.PlaneGeometry(2.68,7.92);shadowGeo.rotateX(-Math.PI/2);

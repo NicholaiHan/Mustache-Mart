@@ -168,7 +168,7 @@ const camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.1,255);camer
 scene.add(camera);
 const skyLight=new THREE.HemisphereLight('#f5f9ff','#b9c1c5',1.35);scene.add(skyLight);
 const sunlight=new THREE.DirectionalLight('#f9fbff',1.02);scene.add(sunlight);
-const studioLighting=createStudioLighting(renderer,scene,sunlight);
+const studioLighting=createStudioLighting(renderer,scene,sunlight,skyLight);
 const toon=(c,extra={})=>softFinish(c,.035,.54,extra);
 const baseMat=new THREE.MeshStandardMaterial({color:'#d9dedf',roughness:.52,metalness:.12});
 const pastel=['#849b92','#83949c','#b5a28b','#9aaba9','#a5a19a'];
@@ -1253,7 +1253,7 @@ function animate(now){
  if(!modal){updatePrompt();}
  if(now-savingAt>260){uiUpdate();updateSecretCoinOffer();savingAt=now;}
  updateDetail(V.x,V.z);
- studioLighting.update(toWideX(V.x),V.z,now);
+ studioLighting.update(toWideX(V.x),V.z,now,{logicalX:V.x,ending});
  renderer.render(scene,camera);
 }
 window.addEventListener('keydown',e=>{
@@ -1669,7 +1669,8 @@ if(DEV_MODE){
     animatedClaws:crabModel.userData.jaws?.length||0,
     clawScales:(crabModel.userData.jaws||[]).map(j=>({x:j.scale.x,y:j.scale.y,z:j.scale.z,crusher:!!j.userData.crusherClaw}))};
   },
-  capturePreview(view=null){if(view&&[view.x,view.z,view.yaw,view.pitch].every(Number.isFinite)){V.x=view.x;V.z=view.z;V.y=0;V.vy=0;V.yaw=view.yaw;V.pitch=view.pitch;camera.position.set(toWideX(V.x),1.65,V.z);camera.rotation.set(V.pitch,V.yaw,0);}updateDetail(V.x,V.z);studioLighting.update(toWideX(V.x),V.z,performance.now());renderer.render(scene,camera);return renderer.domElement.toDataURL('image/png');},
+  capturePreview(view=null){if(view&&[view.x,view.z,view.yaw,view.pitch].every(Number.isFinite)){V.x=view.x;V.z=view.z;V.y=0;V.vy=0;V.yaw=view.yaw;V.pitch=view.pitch;camera.position.set(toWideX(V.x),1.65,V.z);camera.rotation.set(V.pitch,V.yaw,0);}updateDetail(V.x,V.z);studioLighting.invalidate();studioLighting.update(toWideX(V.x),V.z,performance.now(),{logicalX:V.x,ending,immediate:true});renderer.render(scene,camera);return renderer.domElement.toDataURL('image/png');},
+  r2LightingStats(){return {...studioLighting.stats(),exposure:renderer.toneMappingExposure,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles};},
   visualV2Stats(){const wall=world.getObjectByName('structuralWall'),deck=world.getObjectByName('shelfBoard'),back=world.getObjectByName('shelfBackPanel');const lum=m=>.2126*m.color.r+.7152*m.color.g+.0722*m.color.b;return {wall:wall?.material.color.getHexString(),deck:deck?.material.color.getHexString(),back:back?.material.color.getHexString(),contrast:wall&&back?lum(wall.material)/lum(back.material):0,roofTrusses:world.getObjectByName('roofTrussDiagonalWeb')?.count||0,fixtureCount:world.getObjectByName('alignedLuminaireDiffuser')?.count||0};},
   menuV5Stats(){let stations=0,wallPieces=0;world.traverse(o=>{if(o.name==='expressStation')stations++;if(/^fastTravel(BackWall|SideWall|FrontPier|FrontHeader)$/.test(o.name))wallPieces++;});return {stations,wallPieces,sessionStarted,modal,shiftId,lookPromptHidden:$('lookPrompt').hidden,locked:document.pointerLockElement===renderer.domElement,yaw:V.yaw,pitch:V.pitch,saveCount:listSlots(localStorage).length,bindings:{...bindings}};},
   bathroomV7Stats(){const room=world.getObjectByName('robotBathroom'),door=world.getObjectByName('bathroomDoorPivot');let toilets=0;room?.traverse(o=>{if(/^bathroomToilet[123]$/.test(o.name))toilets++;});return {room:!!room,toilets,doorOpen:s.bathroomOpen,doorRotation:door?.rotation.y,sign:!!room?.getObjectByName('bathroom robot sign'),sink:!!room?.getObjectByName('sink basin'),marker:!!room?.getObjectByName('interactableGraffitiMarker'),strokes:s.graffiti.length,travel:fastTravelUnlocked(s),doorBlocked:blockedEquipment(s,BATHROOM.doorX,BATHROOM.front,.34,{ignoreRobots:true})};},
