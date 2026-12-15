@@ -14,5 +14,6 @@ jobs:
         with:
           node-version: '22'
       - run: node tests/r2-assets-variants.qa.mjs
+      - run: node --experimental-default-type=module tests/r2-conveyor-assets.qa.mjs
       - run: |
           for f in src/*.mjs src/*.js; do node --experimental-default-type=module --check "$f" || exit 1; done
