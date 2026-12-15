@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {mountR2} from './mm-r2-models.js';
 import {moldedGeometry,softFinish} from './mm-r1-world.js';
 import {BATHROOM_ASSETS} from './mm-bathroom-assets.mjs';
 // Rebuild Blender's exact local fixture profiles in the game. The room's
@@ -13,6 +14,13 @@ function vanityCounter([x,z,rx,rz,y0,y1,n]){
 }
 export function mountBathroomAsset(parent,name,x,y,z,angle=0,lightMaterial=null){
  const group=new THREE.Group();group.name='blenderBathroom:'+name;group.position.set(x,y,z);group.rotation.y=angle;parent.add(group);
+ // These fixtures are newly sculpted actual Blender meshes, not the legacy
+ // box/lathe recipes. The original bathroom module origin stays fixed.
+ if(name==='BathroomToiletKit'){
+  mountR2(group,'ToiletBody');mountR2(group,'ToiletBowl',{displayName:'Hollow vitreous bowl'});mountR2(group,'ToiletSeat',{displayName:'Open oval toilet seat'});mountR2(group,'ToiletWater',{displayName:'Visible water surface'});return group;
+ }
+ if(name==='BathroomSinkKit'){mountR2(group,'BathroomVanity',{displayName:'Continuous vanity countertop'});return group;}
+ if(name==='BathroomAccessoryKit'){mountR2(group,'BathroomPaperDispenser',{displayName:'Paper dispenser housing'});return group;}
  for(const p of BATHROOM_ASSETS[name]){
   const [kind,label,pos,shape]=p;
   let g,color,roughness,metalness;
