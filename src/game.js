@@ -787,11 +787,12 @@ function renderSkillGraph(list){
   lane.append(title,sub);board.append(lane);
  }
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
- svg.setAttribute('class','skillWires');svg.setAttribute('width','1200');svg.setAttribute('height','1490');
- svg.setAttribute('viewBox','0 0 1200 1490');svg.setAttribute('aria-hidden','true');
+ svg.setAttribute('class','skillWires');svg.setAttribute('width','1200');svg.setAttribute('height','2800');
+ svg.setAttribute('viewBox','0 0 1200 2800');svg.setAttribute('aria-hidden','true');
  board.append(svg);
  const targets=new Map();
- for(const [id,[col,y]] of Object.entries(FOUNDATION_LAYOUT)){
+ for(const [id,[col,oldY]] of Object.entries(FOUNDATION_LAYOUT)){
+  const y=oldY*2;
   const u=UPGRADES.find(x=>x.id===id);
   const levelsNeeded=Math.max(...skills.map(x=>x.requires?.[id]||0),1);
   const available=(s.levels[id]||0)>=levelsNeeded;
@@ -811,7 +812,7 @@ function renderSkillGraph(list){
  }
  for(const u of skills){
   const pos=SKILL_LAYOUT[u.id];if(!pos)continue;
-  const [col,y]=pos,x=SKILL_X[col];
+  const [col,oldY]=pos,y=oldY*2,x=SKILL_X[col];
   const node=makeUpgradeCard(u,'skills');
   node.style.left=x+'px';node.style.top=y+'px';
   board.append(node);

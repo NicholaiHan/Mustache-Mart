@@ -67,7 +67,7 @@ function mikePortraitCanvas(floor,showFloor=true){
   ctx.fillStyle=fill;ctx.beginPath();ctx.roundRect(x,y,width,height,r);ctx.fill();
  };
  const gradient=ctx.createLinearGradient(0,0,w,h);
- gradient.addColorStop(0,'#32214f');gradient.addColorStop(.48,accent);gradient.addColorStop(1,'#21152e');
+ gradient.addColorStop(0,'#244d65');gradient.addColorStop(.48,accent);gradient.addColorStop(1,'#17354b');
  rect(0,0,w,h,gradient);
  // Soft-focus store background: every floor gets a different rack arrangement.
  for(let i=0;i<8;i++){

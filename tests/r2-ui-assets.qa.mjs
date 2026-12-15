@@ -6,7 +6,7 @@ assert(html.includes('<link rel="stylesheet" href="./src/mm-r2-ui.css">'));
 assert(html.indexOf('mm-r2-ui.css')>html.indexOf('</style>'));
 const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]);assert.equal(new Set(ids).size,ids.length,'duplicate UI IDs');
 for(const id of ['money','pending','carry','robots','floorStat','progressText','progress-bar','shop','shopMoney','shopitems','tab-tools','tab-skills','tab-economy','elevator','elevatorlist','play','resumeShift','savedGames','settings','pauseSave','savePicker','overwritePanel','saveImportFile','bindingList','audioSettings','graffitiCanvas','toast'])assert(ids.includes(id),id);
-for(const token of ['--r2-purple','--r2-gold','--r2-cyan','#stats .hudIcon','#shopTabs button.selected','#elevatorlist .elevatorFloor.isCurrent','@media(max-width:700px)','prefers-reduced-motion'])assert(css.includes(token),token);
+for(const token of ['--r2-blue','--r2-gold','--r2-cyan','#stats .hudIcon','#shopTabs button.selected','#elevatorlist .elevatorFloor.isCurrent','@media(max-width:700px)','prefers-reduced-motion'])assert(css.includes(token),token);
 assert(html.includes('r2MikeAvatar')&&html.includes('r2LogoEmblem'));
 assert(html.includes('role="status" aria-live="polite"'));
 const server=require('../server.cjs').createServer();await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));

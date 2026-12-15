@@ -1,0 +1,2 @@
+# Welcoming R2 interface
+User rejected purple interface. Cream primary surfaces, orange accents, navy text and slate-blue controls align with the established robot and architecture materials. Skill graph spacing expanded to prevent clipped descriptions and requirements; long card content remains scrollable. No change to upgrades, prices, controls, save schema or the colored robot variants. Browser checks and actual visual review remain necessary before release.

@@ -1,8 +1,9 @@
 {
-  "version": "2026.12.14-r2-rc1",
+  "version": "2026.12.14-r2-rc2",
   "name": "Mustache Mart — R2 concept-style release candidate",
   "build_date": "2026-12-14",
   "includes": [
+    "Welcoming cream, orange and slate-blue interface; higher contrast text and expanded skill graph cards",
     "82 evaluated Blender asset assemblies; approved R1 stocker retained",
     "R2 robot variants including gold 1/4000 spawn chance and 2x automatic profit",
     "R2 equipment, packaging, architecture, bathroom, decor, interface and zone lighting",
