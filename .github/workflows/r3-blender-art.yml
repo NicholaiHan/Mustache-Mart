@@ -12,8 +12,11 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update -qq && sudo apt-get install -y blender
-      - run: blender -b -t 4 --python-exit-code 1 --python scripts/r3_blender_art.py
+      - run: sudo apt-get update -qq && sudo apt-get install -y blender python3-numpy
+      - run: |
+          export PYTHONPATH=/usr/lib/python3/dist-packages
+          blender -b --python-exit-code 1 --python-expr 'import numpy; print(numpy.__version__)'
+          blender -b -t 4 --python-exit-code 1 --python scripts/r3_blender_art.py
       - run: |
           node --check src/mm-r3-blender-art.mjs
           test -s src/r3-art/title.png

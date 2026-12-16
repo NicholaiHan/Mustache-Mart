@@ -36,7 +36,9 @@ def palette():
     white=mat('Letter enamel',(.98,.94,.83),.1,.28)
 def bevel(o,amount=.06,segments=4):
     b=o.modifiers.new('Machined rounded edges','BEVEL');b.width=amount;b.segments=segments
-    try:n=o.modifiers.new('Weighted corner normals','WEIGHTED_NORMAL')
+    try:
+        if hasattr(o.data,'use_auto_smooth'):o.data.use_auto_smooth=True
+        n=o.modifiers.new('Weighted corner normals','WEIGHTED_NORMAL')
     except:pass
 def cube(name,loc,size,material,rad=.05):
     bpy.ops.mesh.primitive_cube_add(size=1,location=loc);o=bpy.context.object;o.name=name;o.dimensions=size;bpy.ops.object.transform_apply(location=False,rotation=False,scale=True);o.data.materials.append(material)

@@ -67,7 +67,7 @@ function archiveSave(raw,reason='AUTOMATIC'){
 const startup=bestStartupSave(undeleted(localStorage.getItem(SAVE_KEY)),undeleted(localStorage.getItem(MIRROR_SAVE_KEY)),readRecoveryArchives(),null);
 if(!startup.raw){const previous=bestStartupSave(undeleted(localStorage.getItem('mustacheMartMegaV5')),undeleted(localStorage.getItem('mustacheMartMegaV5LatestConfirmed')),[],null);if(previous.raw){startup.raw=previous.raw;startup.origin='original 144,000-item save (preserved)';}}
 let ORIGINAL_SAVE_DATA=startup.raw;
-let legacyOriginRaw=startup.raw&&JSON.parse(startup.raw).fill?.length===36000?startup.raw:null;
+let legacyOriginRaw=startup.raw;
 let ORIGINAL_SAVE_SOURCE=startup.origin;
 let lastConfirmedRaw=localStorage.getItem(SAVE_KEY);
 let saveWarning='';
@@ -1141,6 +1141,8 @@ carried.name='heldMustacheMartCarton'; // Single sealed carton; printed tape is 
 hand.visible=false;
 function animate(now){
  requestAnimationFrame(animate);const elapsed=Math.max(0,(now-last)/1000),dt=Math.min(.06,elapsed);last=now;
+ // Black-stage rendering must not traverse the million-slot supermarket each frame.
+ if(modal==='coinCinema'&&coinCinema.render(now))return;
  if(running&&!ending){
   const turn=(held.ArrowLeft?1:0)-(held.ArrowRight?1:0);
   V.yaw+=turn*dt*1.7;V.pitch=Math.max(-1.25,Math.min(1.25,V.pitch+((held.ArrowUp?1:0)-(held.ArrowDown?1:0))*dt));
@@ -1479,6 +1481,7 @@ function startShift(raw=null){
  coinCinema.clear();
  if(raw&&!validSave(raw))return false;
  const resumingStartup=!sessionStarted&&raw&&raw===ORIGINAL_SAVE_DATA;
+ if(resumingStartup&&startupWorldMatches){sessionStarted=true;startupWorldMatches=false;const ok=save();if(ok)ORIGINAL_SAVE_DATA=lastConfirmedRaw;showSaveOrigin();resume();if(!ok)notify('Game continued. Saving unavailable; export a backup before closing.');return true;}
  if(!resumingStartup&&!preserveCurrentShift()&&!(raw&&legacyBlockedRaw)){ $('menuStatus').textContent='Unable to archive the existing shift. Free browser storage or export a backup before switching games.';return false;}
  const previous={...s},previousPlayer={...V},previousId=shiftId,previousStarted=sessionStarted,previousTip=tutorialSeen;
  const next=raw?loadState(raw):newState();
@@ -1491,7 +1494,7 @@ function startShift(raw=null){
   Object.assign(s,previous);Object.assign(V,previousPlayer);shiftId=previousId;sessionStarted=previousStarted;tutorialSeen=previousTip;
   $('menuStatus').textContent='Could not save the selected shift. Your previous progress was retained.';return false;
  }
- ORIGINAL_SAVE_DATA=saved?lastConfirmedRaw:raw;ORIGINAL_SAVE_SOURCE=raw?'selected saved shift':'new shift';
+ ORIGINAL_SAVE_DATA=saved?lastConfirmedRaw:raw;ORIGINAL_SAVE_SOURCE=raw?'selected saved shift':'new shift';legacyOriginRaw=raw;
  crabRiding=false;climbingLadderId=null;repairingRobotId=null;repairKeyConsumed=false;placementRobotId=null;placementSpot=null;ending=false;endStarted=false;endComplete=false;endingTimer=0;
  // Static building stays fixed; stock buffers and all dynamic meshes refresh.
  if(!resumingStartup||!startupWorldMatches)buildWorld();startupWorldMatches=false;showSaveOrigin();resume();if(!saved)notify('Game continued. Saving is unavailable; export a backup before closing.');return true;

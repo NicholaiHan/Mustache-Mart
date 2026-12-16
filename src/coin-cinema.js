@@ -38,7 +38,7 @@ export function createCoinCinema({renderer,worldScene,playerCamera,onLand,onResu
   document.body.classList.add('coinCinematic');document.getElementById('coinCinemaOverlay').hidden=false;document.getElementById('coinCinemaCaption').textContent='THE SECRET FLIP';document.getElementById('coinFloorResult').hidden=true;
  }
  function render(now){
-  const a=active;if(!a)return false;a.animationTime+=Math.min(.15,Math.max(0,(now-a.lastFrame)/1000));a.lastFrame=now;const t=a.animationTime,B=COIN_TIMING.black,F=COIN_TIMING.fall;
+  const a=active;if(!a)return false;a.animationTime+=Math.min(.5,Math.max(0,(now-a.lastFrame)/1000));a.lastFrame=now;const t=a.animationTime,B=COIN_TIMING.black,F=COIN_TIMING.fall;
   if(t<B){const u=t/B;a.phase='black';a.studioCoin.position.set(0,-.75+1.65*Math.sin(Math.PI*u),0);a.studioCoin.rotation.set(Math.PI/2+u*10*Math.PI,.18+u*4*Math.PI,.15*Math.sin(u*4));a.sparks.update(t);a.lens.aspect=playerCamera.aspect;a.lens.updateProjectionMatrix();renderer.render(a.stage,a.lens);return true;}
   const q=Math.min(1,(t-B)/F);a.phase=q<1?'fall':'result';a.floorCoin.visible=true;const heads=a.result.landed==='heads';const finalX=heads?0:Math.PI;
   const restY=a.floorCoin.userData.blenderR3?.061:.031;const y=q<.72?2.9*(1-(q/.72)**2)+restY:restY+.33*Math.abs(Math.sin((q-.72)/.28*2*Math.PI))*(1-q)/.28;
