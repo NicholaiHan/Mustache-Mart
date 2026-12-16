@@ -274,3 +274,5 @@ button:disabled,.upgrade button:disabled,#shopitems .toolUpgrade button:disabled
 #shopitems .skillNode .upgradeInfo:focus-visible{outline:2px solid #237d9a;outline-offset:2px}
 #shopitems .toolManagement select{color:#20384a;background:#fffdf8;border-color:#aebec6}
 #intro .titleLeft{scroll-padding-block:16px}
+
+.slotActions{display:flex;align-items:center;gap:8px;flex-shrink:0}.slotActions .deleteSave,#deleteYes{background:#913d45;color:white;border:1px solid #793039;box-shadow:none}.slotActions .deleteSave:hover,#deleteYes:hover{background:#a14b53}#deletePanel{z-index:8}#savedStatus,#menuStatus{font-size:13px;color:#43606b}#savedStatus:empty,#menuStatus:empty{display:none}@media(max-width:700px){.slotActions{flex-direction:column;gap:5px}}

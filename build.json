@@ -1,8 +1,9 @@
 {
-  "version": "2026.12.15-r2-expanded-wallfix",
+  "version": "2026.12.15-r2-save-hotfix",
   "name": "Mustache Mart — expanded R2 wall stability update",
   "build_date": "2026-12-15",
   "includes": [
+    "Continue Game no longer requires new archive storage; confirmed named/current save deletion with related recovery cleanup and stale-tab guard",
     "Wall depth stability: single-surface restroom tile walls, separated perimeter cladding, improved depth precision and isolated wall shadow receivers",
     "Original calming 16-second seamless ambient music loop at 60 BPM, no percussion or random variations; four independent volume controls preserved",
     "1,008,000 stock positions across 210 equal aisles; original 144,000 shelf IDs preserved",
