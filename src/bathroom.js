@@ -58,7 +58,7 @@ export function createBathroom({state}){
   const sign=document.createElement('canvas');sign.width=1024;sign.height=256;const c=sign.getContext('2d');c.fillStyle='#e7e5dc';c.fillRect(0,0,1024,256);c.strokeStyle='#35403d';c.lineWidth=8;c.strokeRect(5,5,1014,246);
   c.fillStyle='#171b1a';c.beginPath();c.roundRect(48,47,160,121,22);c.fill();c.fillRect(118,22,18,25);c.beginPath();c.arc(127,19,13,0,Math.PI*2);c.fill();c.fillRect(69,178,118,42);c.fillRect(32,76,13,60);c.fillRect(211,76,13,60);
   c.fillStyle='#e7e5dc';c.beginPath();c.arc(93,98,12,0,Math.PI*2);c.arc(165,98,12,0,Math.PI*2);c.fill();c.fillRect(99,134,58,9);
-  c.fillStyle='#171b1a';c.textAlign='center';c.textBaseline='middle';c.font='bold 91px Arial';c.fillText('BATHROOM',627,128);
+  c.fillStyle='#171b1a';c.textAlign='center';c.textBaseline='middle';c.font='bold 91px "Helvetica Neue", Arial, sans-serif';c.fillText('BATHROOM',627,128);
   const signTex=new THREE.CanvasTexture(sign);signTex.colorSpace=THREE.SRGBColorSpace;
   const plaque=mesh('bathroom robot sign',new THREE.PlaneGeometry(2.3,.92),new THREE.MeshBasicMaterial({map:signTex}),B.doorX,3.1,B.front-.112);plaque.rotation.y=Math.PI;
   // Three independent ceramic assemblies, with the original toilet collision centers.

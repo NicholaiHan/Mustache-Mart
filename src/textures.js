@@ -61,20 +61,21 @@ export function productTexture(type){
 export function shippingLabelTexture(variant=0){
  const [c,ctx]=canvas(512,256);const d=defs[variant%defs.length];
  ctx.fillStyle='#f0eee8';ctx.fillRect(0,0,512,256);ctx.fillStyle='#f49c32';ctx.fillRect(0,0,10,256);ctx.fillStyle='#344449';ctx.textAlign='left';
- ctx.font='800 32px Arial';ctx.fillText('MUSTACHE MART',24,38);ctx.font='700 22px Arial';ctx.fillText(d.name,24,69,464);
- ctx.font='500 17px Arial';ctx.fillText('RECEIVING  /  LOT '+String(1000+variant).padStart(4,'0'),24,96);ctx.fillText('KEEP DRY  •  THIS SIDE UP',24,120);
+ ctx.font='800 32px "Helvetica Neue", Arial, sans-serif';ctx.fillText('MUSTACHE MART',24,38);ctx.font='700 22px "Helvetica Neue", Arial, sans-serif';ctx.fillText(d.name,24,69,464);
+ ctx.font='500 17px "Helvetica Neue", Arial, sans-serif';ctx.fillText('RECEIVING  /  LOT '+String(1000+variant).padStart(4,'0'),24,96);ctx.fillText('KEEP DRY  •  THIS SIDE UP',24,120);
  for(let k=0;k<68;k++){const x=24+k*6;ctx.fillRect(x,137,1+(k*11)%4,70);}
- ctx.font='500 18px monospace';ctx.fillText('MM '+String(variant).padStart(5,'0')+'  '+String(24000+variant*7),24,235);
+ ctx.font='500 18px "Helvetica Neue", Arial, sans-serif';ctx.fillText('MM '+String(variant).padStart(5,'0')+'  '+String(24000+variant*7),24,235);
  return texture(c);
 }
 export function cartonTexture(){
  const [c,ctx]=canvas(512,512);
  ctx.fillStyle='#cb9659';ctx.fillRect(0,0,512,512);
  noise(ctx,512,512,700,314);
- ctx.fillStyle='#a58d69';ctx.fillRect(0,25,512,35);ctx.fillRect(0,455,512,33);
+ ctx.fillStyle='#ad8350';ctx.fillRect(0,25,512,27);ctx.fillRect(0,455,512,25);
  ctx.fillStyle='#47504a';ctx.textAlign='center';
- ctx.font='900 56px system-ui';ctx.fillText('MUSTACHE',256,215);
- ctx.font='800 63px system-ui';ctx.fillText('MART',256,288);
- ctx.font='600 23px system-ui';ctx.fillText('WAREHOUSE  /  HANDLE WITH CARE',256,339);
+ ctx.beginPath();ctx.moveTo(256,134);ctx.bezierCurveTo(218,98,192,152,158,119);ctx.bezierCurveTo(170,173,225,178,256,147);ctx.bezierCurveTo(287,178,342,173,354,119);ctx.bezierCurveTo(320,152,294,98,256,134);ctx.fill();
+ ctx.font='900 56px "Helvetica Neue", Arial, sans-serif';ctx.fillText('MUSTACHE',256,215);
+ ctx.font='800 63px "Helvetica Neue", Arial, sans-serif';ctx.fillText('MART',256,288);
+ ctx.font='600 23px "Helvetica Neue", Arial, sans-serif';ctx.fillText('WAREHOUSE  /  HANDLE WITH CARE',256,339);
  return texture(c);
 }

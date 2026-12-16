@@ -26,6 +26,12 @@ export const EXPRESS_STATIONS=Object.freeze(Array.from({length:21},(_,i)=>i).fla
  Object.freeze({id:'rear-'+i,label:['WEST RECEIVING','CENTRAL REAR','EAST REAR'][i]||'REAR ZONE '+(i+1),x:33+100*i,z:MEGA.back-1.3,arrivalZ:MEGA.back-6.0,angle:Math.PI})
 ]));
 export const aisleCenter=a=>MEGA.aisleStart+a*MEGA.aislePitch;
+// Keep the existing physical travel alcoves as access hubs. Each destination is a safe, open aisle-end pad.
+export const FAST_TRAVEL_DESTINATIONS=Object.freeze([
+ Object.freeze({id:'mike',label:'Mike',x:1.5,z:-6.7,arrivalZ:-6.7,angle:0}),
+ Object.freeze({id:'inventory',label:'Inventory',x:-1.8,z:REAR_WALK-.8,arrivalZ:REAR_WALK-.8,angle:Math.PI}),
+ ...Array.from({length:MEGA.aisles},(_,a)=>{const north=a%2===0,z=north?9.1:LAST_BAY+2.1;return Object.freeze({id:'aisle-'+(a+1),label:'Aisle '+(a+1)+(north?'N':' S'),x:aisleCenter(a),z,arrivalZ:z,angle:north?0:Math.PI,aisle:a});})
+]);
 export const bayCenter=b=>MEGA.bayStart+b*MEGA.bayPitch;
 export function megaCell(a,side,b,tier){
  if(![a,side,b,tier].every(Number.isInteger)||a<0||a>=MEGA.aisles||side<0||side>1||b<0||b>=MEGA.bays||tier<0||tier>=MEGA.tiers)throw new RangeError('Invalid mega-floor cell');

@@ -9,7 +9,7 @@ import {mountArchitecture} from './mm-architecture.js';
 import {polishedTileTexture,matteWallTexture,brushedMetalTexture,productTexture,cartonTexture} from './textures.js';
 import {addPackedCarton,addInventoryPallet,cartonMaterials} from './carton-model.js';
 import {AISLES,BAYS,TIERS,SLOTS,CELLS_PER_FLOOR,DOCK,WAREHOUSE_CRATE_SOURCES,WAREHOUSE_STORAGE_LAYOUT,MAP_WIDTH_MULTIPLIER,aisleX,bayZ,decode,floorLabel} from './rules.mjs';
-import {MEGA,REAR_SHIFT,REAR_WALK,LAST_BAY,EXPRESS_STATIONS,ROWS_PER_MODULE,shelfModuleBay,shelfRow} from './mega-layout.mjs';
+import {MEGA,REAR_SHIFT,REAR_WALK,LAST_BAY,EXPRESS_STATIONS,FAST_TRAVEL_DESTINATIONS,ROWS_PER_MODULE,shelfModuleBay,shelfRow} from './mega-layout.mjs';
 import {PAYROLL_LAYOUT as PAY} from './collision.mjs';
 // Architecture, walls, supermarket service counters, shelves, products.
 // The factory owns shelf rendering buffers so other systems never modify them directly.
@@ -103,7 +103,7 @@ function mikePortraitCanvas(floor,showFloor=true){
  rounded(274,581,173,38,12,'#25354c');
  rounded(313,595,96,10,5,'#a6e3d3');
  rounded(325,706,77,38,8,'#b99b68');
- ctx.fillStyle='#354548';ctx.font='bold 23px system-ui';ctx.textAlign='center';ctx.fillText('M I K E',363,732);
+ ctx.fillStyle='#354548';ctx.font='bold 23px "Helvetica Neue", Arial, sans-serif';ctx.textAlign='center';ctx.fillText('M I K E',363,732);
  // Polished articulated neck, bronzed collar, and robot head casing.
  rounded(300,466,115,96,18,'#4a6265');rounded(289,499,136,28,14,'#f49c32');
  const skull=ctx.createLinearGradient(242,190,520,390);
@@ -161,10 +161,10 @@ function mikePortraitCanvas(floor,showFloor=true){
  rect(0,0,w,75,'rgba(12,30,34,.82)');
  rect(0,790,w,70,'rgba(12,30,34,.83)');
  ctx.textBaseline='middle';ctx.textAlign='center';ctx.fillStyle='#f4e6b9';
- ctx.font='bold 25px system-ui';ctx.fillText(award,360,38);
- ctx.font='bold 23px system-ui';ctx.fillStyle='#eef5ed';
+ ctx.font='bold 25px "Helvetica Neue", Arial, sans-serif';ctx.fillText(award,360,38);
+ ctx.font='bold 23px "Helvetica Neue", Arial, sans-serif';ctx.fillStyle='#eef5ed';
  ctx.fillText(activity,360,824);
- ctx.font='bold 17px system-ui';ctx.textAlign='right';ctx.fillStyle='#d3c7ab';
+ ctx.font='bold 17px "Helvetica Neue", Arial, sans-serif';ctx.textAlign='right';ctx.fillStyle='#d3c7ab';
  if(showFloor)ctx.fillText('FLOOR '+String(floor+1).padStart(2,'0'),690,752);
  return canvas;
 }
@@ -614,6 +614,8 @@ function buildService(){
   const title=textLabel('FAST TRAVEL  /  '+station.label,5.9,.45,'#394d4e','#f3f5ed',32,'interior');title.position.set(0,4.45,3.02);root.add(title);
   const marker=textLabel('E  ·  SELECT DESTINATION',3.8,.48,'#304542','#f3f5ed',32,'interior');marker.position.set(0,2.25,-.39);root.add(marker);
  }
+ // Compact floor pads mark each new destination without adding collision walls.
+ for(const station of FAST_TRAVEL_DESTINATIONS){const pad=textLabel(station.label+'  ·  R',2.55,.76,'#263448','#fffdf3',40,'interior');pad.name='fastTravelDestinationPad';pad.rotation.set(-Math.PI/2,0,0);pad.position.set(station.x,.065,station.arrivalZ);add(pad);}
  // Removed the interior warehouse divider. Rear storage remains open.
  // Pallets are staged just beside the left-wall Supply Portal, with enough
  // aisle clearance for the player, motorized carts and stocking robots.
@@ -675,7 +677,7 @@ function buildShelves(){
  const uprightMap=rackUprightTexture();
  const uprightMat=r1Finish('enamel');
  const aluminum=r1Finish('orange');
- const labelCanvas=document.createElement('canvas');labelCanvas.width=512;labelCanvas.height=64;const lc=labelCanvas.getContext('2d');lc.fillStyle='#e6e8e7';lc.fillRect(0,0,512,64);for(let i=0;i<4;i++){const x=i*128;lc.fillStyle='#242f38';lc.font='bold 12px sans-serif';lc.fillText(['NX4-72','R8Q-19','VX-03','ZK7-41'][i],x+8,17);lc.font='bold 24px sans-serif';lc.fillText(['QZ-5','L8X','N7V','T4R'][i],x+8,46);for(let k=0;k<12;k++){lc.fillRect(x+74+k*3,22,k%3===0?2:1,28);}}const labelMap=new THREE.CanvasTexture(labelCanvas);labelMap.colorSpace=THREE.SRGBColorSpace;
+ const labelCanvas=document.createElement('canvas');labelCanvas.width=512;labelCanvas.height=64;const lc=labelCanvas.getContext('2d');lc.fillStyle='#e6e8e7';lc.fillRect(0,0,512,64);for(let i=0;i<4;i++){const x=i*128;lc.fillStyle='#242f38';lc.font='bold 12px "Helvetica Neue", Arial, sans-serif';lc.fillText(['NX4-72','R8Q-19','VX-03','ZK7-41'][i],x+8,17);lc.font='bold 24px "Helvetica Neue", Arial, sans-serif';lc.fillText(['QZ-5','L8X','N7V','T4R'][i],x+8,46);for(let k=0;k<12;k++){lc.fillRect(x+74+k*3,22,k%3===0?2:1,28);}}const labelMap=new THREE.CanvasTexture(labelCanvas);labelMap.colorSpace=THREE.SRGBColorSpace;
  const priceMat=new THREE.MeshStandardMaterial({color:'#d9dfe3',map:labelMap,metalness:.02,roughness:.66});
  const bracketMat=new THREE.MeshStandardMaterial({color:'#6c7879',metalness:.34,roughness:.43});
  const capMat=r1Finish('orange');
@@ -754,10 +756,10 @@ function buildShelves(){
  }
  refreshStock();
 }
-function updateDetail(x,z){
+function updateDetail(x,z,maxDistance=245){
  for(const entry of detailChunks){
   const distance=Math.hypot((entry.center.x-x)*MAP_WIDTH_MULTIPLIER,entry.center.z-z)-entry.radius;
-  entry.chunk.visible=distance<245;
+  entry.chunk.visible=distance<maxDistance;
   const near=entry.near?distance<58:distance<46;
   if(near===entry.near)continue;entry.near=near;
   for(const [mesh,full,coarse] of entry.swaps)mesh.geometry=near?full:coarse;
