@@ -1,12 +1,14 @@
 {
-  "version": "2026.12.15-r2-expanded-wallfix",
-  "name": "Mustache Mart — expanded R2 wall stability update",
+  "version": "2026.12.15-r2-manual-giants",
+  "name": "Mustache Mart — manual giant stockers and aisle travel",
   "build_date": "2026-12-15",
   "includes": [
+    "Giant stockers consume manually delivered pallet-jack cargo; base storage equals current pallet capacity, storage upgrades 2x/4x/8x, placement 50/5s, 100/7s, 200/10s",
+    "212 Fast Travel destinations: Mike, Inventory, and alternating north/south aisle endpoints; preserves hand and driven-pallet cargo",
+    "Single branded held carton, removed floating rectangle",
     "Wall depth stability: single-surface restroom tile walls, separated perimeter cladding, improved depth precision and isolated wall shadow receivers",
     "Original calming 16-second seamless ambient music loop at 60 BPM, no percussion or random variations; four independent volume controls preserved",
     "1,008,000 stock positions across 210 equal aisles; original 144,000 shelf IDs preserved",
-    "Five giant R1 stockers with 50 items/sec active stocking; small stocker cap matches aisle count",
     "Individually interactive restroom stalls, seated-only graffiti, separated wall surfaces and fire-exit exterior cover",
     "Welcoming cream, orange and slate-blue interface; higher contrast text and expanded skill graph cards",
     "82 evaluated Blender asset assemblies; approved R1 stocker retained",

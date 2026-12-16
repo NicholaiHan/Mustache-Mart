@@ -9,7 +9,7 @@ import {mountArchitecture} from './mm-architecture.js';
 import {polishedTileTexture,matteWallTexture,brushedMetalTexture,productTexture,cartonTexture} from './textures.js';
 import {addPackedCarton,addInventoryPallet,cartonMaterials} from './carton-model.js';
 import {AISLES,BAYS,TIERS,SLOTS,CELLS_PER_FLOOR,DOCK,WAREHOUSE_CRATE_SOURCES,WAREHOUSE_STORAGE_LAYOUT,MAP_WIDTH_MULTIPLIER,aisleX,bayZ,decode,floorLabel} from './rules.mjs';
-import {MEGA,REAR_SHIFT,REAR_WALK,LAST_BAY,EXPRESS_STATIONS,ROWS_PER_MODULE,shelfModuleBay,shelfRow} from './mega-layout.mjs';
+import {MEGA,REAR_SHIFT,REAR_WALK,LAST_BAY,EXPRESS_STATIONS,FAST_TRAVEL_DESTINATIONS,ROWS_PER_MODULE,shelfModuleBay,shelfRow} from './mega-layout.mjs';
 import {PAYROLL_LAYOUT as PAY} from './collision.mjs';
 // Architecture, walls, supermarket service counters, shelves, products.
 // The factory owns shelf rendering buffers so other systems never modify them directly.
@@ -614,6 +614,8 @@ function buildService(){
   const title=textLabel('FAST TRAVEL  /  '+station.label,5.9,.45,'#394d4e','#f3f5ed',32,'interior');title.position.set(0,4.45,3.02);root.add(title);
   const marker=textLabel('E  ·  SELECT DESTINATION',3.8,.48,'#304542','#f3f5ed',32,'interior');marker.position.set(0,2.25,-.39);root.add(marker);
  }
+ // Compact floor pads mark each new destination without adding collision walls.
+ for(const station of FAST_TRAVEL_DESTINATIONS){const pad=textLabel(station.label+'  ·  R',2.55,.76,'#263448','#fffdf3',40,'interior');pad.name='fastTravelDestinationPad';pad.rotation.set(-Math.PI/2,0,0);pad.position.set(station.x,.065,station.arrivalZ);add(pad);}
  // Removed the interior warehouse divider. Rear storage remains open.
  // Pallets are staged just beside the left-wall Supply Portal, with enough
  // aisle clearance for the player, motorized carts and stocking robots.

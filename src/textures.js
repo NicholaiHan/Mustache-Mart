@@ -71,8 +71,9 @@ export function cartonTexture(){
  const [c,ctx]=canvas(512,512);
  ctx.fillStyle='#cb9659';ctx.fillRect(0,0,512,512);
  noise(ctx,512,512,700,314);
- ctx.fillStyle='#a58d69';ctx.fillRect(0,25,512,35);ctx.fillRect(0,455,512,33);
+ ctx.fillStyle='#ad8350';ctx.fillRect(0,25,512,27);ctx.fillRect(0,455,512,25);
  ctx.fillStyle='#47504a';ctx.textAlign='center';
+ ctx.beginPath();ctx.moveTo(256,134);ctx.bezierCurveTo(218,98,192,152,158,119);ctx.bezierCurveTo(170,173,225,178,256,147);ctx.bezierCurveTo(287,178,342,173,354,119);ctx.bezierCurveTo(320,152,294,98,256,134);ctx.fill();
  ctx.font='900 56px system-ui';ctx.fillText('MUSTACHE',256,215);
  ctx.font='800 63px system-ui';ctx.fillText('MART',256,288);
  ctx.font='600 23px system-ui';ctx.fillText('WAREHOUSE  /  HANDLE WITH CARE',256,339);
