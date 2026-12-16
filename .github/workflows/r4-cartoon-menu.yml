@@ -1,0 +1,44 @@
+name: R4 cartoon Blender artwork and game integration
+on:
+  push:
+    branches: [r4-cartoon-menu]
+    paths: [scripts/r4_cartoon_menu.py, .github/workflows/r4-cartoon-menu.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  render-and-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: sudo apt-get update -qq && sudo apt-get install -y blender python3-numpy fonts-dejavu-core
+      - run: |
+          export PYTHONPATH=/usr/lib/python3/dist-packages
+          blender -b -t 4 --python-exit-code 1 --python scripts/r4_cartoon_menu.py
+      - run: |
+          node tests/r4-cartoon-art.qa.mjs
+          node tests/r2-expanded-store.qa.mjs
+          node tests/r3-coin-timeline.qa.mjs
+          node tests/r3-blender-art.qa.mjs
+          node --experimental-default-type=module --check src/game.js
+      - run: npm install --prefix .qa playwright@1.51.1
+      - run: .qa/node_modules/.bin/playwright install --with-deps chromium
+      - run: node tests/r4-cartoon-browser.qa.cjs
+      - run: |
+          git config user.name "Mustache Mart asset builder"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/r4-art src/mm-r4-cartoon-art.mjs
+          git commit -m "Integrate verified Blender cartoon artwork"
+          git push origin HEAD:r4-cartoon-menu
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r4-cartoon-art-and-preview
+          path: |
+            src/r4-art/
+            r4-cartoon-menu.png
+          if-no-files-found: ignore
