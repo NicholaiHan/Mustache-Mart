@@ -3,6 +3,7 @@
   "name": "Mustache Mart — R3 cinematic artwork",
   "build_date": "2026-12-15",
   "includes": [
+    "Foreground placement clock uses elapsed active time, not frame count; paused menus do not advance giant robots; cache-busted giant runtime modules",
     "Giant robot actual timed placement batches (50/5s, 100/7s, 200/10s), manual driven-pallet delivery only, empty jack warehouse priority, visible per-robot cargo/cycle countdown, prominent storage and speed upgrades",
     "Blender-rendered title screen, logo, loading mascot and HUD artwork; editable cinematic coin .blend and actual evaluated two-sided Blender coin geometry integrated in the game",
     "Coin landing uses a close-range cinema camera; preserved real-time 10-second reveal and no reroll; Blender runner uses supported CPU render mode",

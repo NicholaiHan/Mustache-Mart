@@ -41,3 +41,15 @@ jobs:
             coin-black-stage.png
             coin-floor-result.png
           if-no-files-found: ignore
+  giant-browser:
+    if: github.ref_name == 'r3-giant-manual-batches'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix .qa playwright@1.51.1
+      - run: .qa/node_modules/.bin/playwright install --with-deps chromium
+      - run: node tests/r3-giant-manual-browser.qa.cjs

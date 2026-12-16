@@ -17,7 +17,7 @@ import {createStoreMusic} from './store-music.js';
 import {DEFAULT_BINDINGS,BINDING_LABELS,BINDINGS_KEY,readBindings,bindKey,canonicalKey,listSlots,writeSlot,readAudio,storeAudio,slotStatus,commitSelectedSlot,nextPortrait,deleteShift,isDeletedShift} from './session-menu.mjs';
 import {MEGA,REAR_SHIFT,REAR_WALK,LAST_BAY,crabEligible,EXPRESS_STATIONS,FAST_TRAVEL_DESTINATIONS,BATHROOM,nearBathroomDoor,nearBathroomMarker,canToggleBathroomDoor,appendGraffiti,fastTravelUnlocked,nearStallDoor,nearToilet,canToggleStallDoor,STALL_CENTERS,normalizeStallDoors} from './mega-layout.mjs';
 import {ladderHeight,ladderTop,stackedLadderTop,ROBOT_BODY_EXTENSION,canStockFromHeight} from './ladder.mjs';
-import {moveWithCollisions,isBlocked,blockedEquipment,PAYROLL_LAYOUT as PAY} from './collision.mjs';
+import {moveWithCollisions,isBlocked,blockedEquipment,PAYROLL_LAYOUT as PAY} from './collision.mjs?v=r3-giant-batches';
 import {cartonTexture} from './textures.js';
 import {createCoinCinema} from './coin-cinema.js';
 import {makeBlenderMike} from './mm-mike.js';
@@ -29,7 +29,7 @@ import {
  aisleX,bayZ,floorLabel,centsText,UPGRADES,cellId,decode,newState,loadState,serialize,
  capacity,walkSpeed,playerMoveMultiplier,tryPlayerJump,price,skillAvailable,purchase,autoPlaceRobot,moveRobotFromMike,chooseRobotSpawnAisle,refreshCoinOffers,coinFlipStake,markCoinOfferSeen,declineCoinFlip,acceptCoinFlip,COIN_FLIP_FIRST_STAKE,payOut,place,earnings,buildBelt,beltCost,incomplete,
  floorStocked,itemsPerFloor,remaining,canOpenStore,hireRobot,FREE_BELT_PITCH,FREE_BELT_VECTORS,snapFreeCoordinate,freeBeltAt,placeFreeBelt,turnFreeBelt,takeFreeBelt,sellFreeBelt,deployFreeClaw,freeBeltConnected,nextFreeBelt,isTransferBridge,toggleFreeBeltJunction,completedFloors,crabEnabled,crabTamed,moveTamedCrab,setDeveloperCrab,advanceCrab,performCrabSwing,CRAB_UNLOCK_FLOORS,CRAB_ATTACK_SECONDS,botStep,giantStep,giantCapacity,giantPlacement,giantStatus,nearestGiant,nearestGiantForPallet,loadGiantFromPallet,palletAtSupply,cartStep,drivePlatform,liftPlatform,platformsOnFloor,closestPlatform,selectPlatform,loadPallet,unloadPallet,drivePallet,palletCapacity,palletSpeed,assignRobot,setRobotAisle,repairRobot,resetRobotRepair,repairRange,ROBOT_REPAIR_SECONDS,robotPlatformFor,robotAccessFor,sellRobot,deployLadder,stackLadder,sellLadder,sellBelt,sellClaw,advanceBelts,takeBelt,beltInput,clawReceivingSegment,beltPickupSegment,BELT_CAPACITY,BELT_MOVE_SECONDS,deployClaw,rotateBelt,nearestClawSource,takePile
-} from './rules.mjs';
+} from './rules.mjs?v=r3-giant-batches';
 
 const $=id=>document.getElementById(id);
 // Protect original browser-local progress BEFORE any new version can write.
@@ -113,6 +113,7 @@ let selectedBeltAisle=0,freeBeltDirection=0,crabRiding=false;
 let flyingCartons=[],incomingCartonCounts=new Map();
 let ending=false,endStarted=false,endingTimer=0,endComplete=false,toastTimer=0,savingAt=0;
 let activeCoinOffer=null;
+let giantClocks=new WeakMap(); // foreground placement time, never serialized
 let receiptTimeout=0,payrollTransactions=0;
 const NOTE='Easy shelves: 1¢ · ladder: 2¢ · upgraded ladder: 3¢ · deliveries at the BACK';
 function notify(msg){$('toast').textContent=msg;$('toast').style.opacity='1';clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').style.opacity='0',2700);}
@@ -152,7 +153,7 @@ function save(){
 }
 setInterval(()=>{if(sessionStarted)save();},5000);
 addEventListener('beforeunload',()=>{if(sessionStarted)save();});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(sessionStarted)save();music.pause();}else if(sessionStarted)music.start();});
+document.addEventListener('visibilitychange',()=>{giantClocks=new WeakMap();if(document.hidden){if(sessionStarted)save();music.pause();}else if(sessionStarted)music.start();});
 function uiUpdate(){
  const key=a=>bindings[a].replace(/^Key/,'').replace(/^Digit/,'');$('help').textContent=key('KeyW')+'/'+key('KeyA')+'/'+key('KeyS')+'/'+key('KeyD')+' move · Mouse look · '+key('KeyE')+' interact · '+key('KeyR')+' Fast Travel · '+key('KeyL')+' ladder · '+key('KeyC')+' climb · '+key('KeyB')+' conveyor · '+key('KeyK')+' claw · '+key('KeyX')+' sell · Command+S save · Esc menu';
  $('floorStat').textContent=floorLabel(s.floor)+' / 1 FLOOR';
@@ -467,7 +468,7 @@ function handlePalletCargo(){
  const giant=nearestGiantForPallet(s);
  // An empty jack at receiving must collect stock, even if an empty giant is nearby.
  if(!s.pallet.load&&palletAtSupply(s)){const n=loadPallet(s);if(n){save();notify('Warehouse loaded '+n+' products. Drive to your giant robot and press U.');return;}}
- if(giant){if(!s.pallet.driving){notify('Mount the pallet jack with F before manually loading a giant robot.');return;}if(!s.pallet.load){notify('Jack empty. Return to the warehouse and press U to collect stock.');return;}const transferred=loadGiantFromPallet(s,giant.id);if(transferred){music.stock();save();notify('GIANT #'+giant.id+' · MANUALLY LOADED '+transferred+' · '+giant.giantCargo+'/'+giantCapacity(s)+' stored · '+s.pallet.load+' left on jack');}else notify(giant.giantTransit?'Wait until the giant robot stops traveling.':'Giant robot storage is full.');return;}
+ if(giant){if(!s.pallet.driving){notify('Mount the pallet jack with F before manually loading a giant robot.');return;}if(!s.pallet.load){notify('Jack empty. Return to the warehouse and press U to collect stock.');return;}const wasEmpty=!giant.giantCargo;const transferred=loadGiantFromPallet(s,giant.id);if(transferred){if(wasEmpty)giantClocks.set(giant,performance.now());music.stock();save();notify('GIANT #'+giant.id+' · MANUALLY LOADED '+transferred+' · '+giant.giantCargo+'/'+giantCapacity(s)+' stored · '+s.pallet.load+' left on jack');}else notify(giant.giantTransit?'Wait until the giant robot stops traveling.':'Giant robot storage is full.');return;}
  // When carrying a load, prefer unloading at a valid aisle—even if that
  // location happens to fall within the rear dock's loading radius.
  if(s.pallet.load){
@@ -674,6 +675,7 @@ function rejectSecretCoin(){
 }
 
 function show(id){
+ giantClocks=new WeakMap();
  for(const key of ['intro','shop','elevator','coinflip','graffiti','end'])$(key).classList.toggle('open',key===id);
  modal=id;running=!id&&!ending;
  $('lookPrompt').hidden=true;
@@ -1196,7 +1198,7 @@ function animate(now){
   advanceBelts(s,Math.min(elapsed,2),enqueueBeltVisualTransfer);
   for(const r of s.robots){
    const oldX=r.x,oldZ=r.z;
-   if(r.giant){const count=giantStep(s,r,Math.min(elapsed,2),id=>{if(decode(id).floor===s.floor)drawProduct(id,s.fill[id]-1);});if(count)nearbyStock=Math.max(nearbyStock,.35);continue;}
+   if(r.giant){const since=giantClocks.get(r)??now;giantClocks.set(r,now);const activeSeconds=document.hidden?0:Math.max(0,(now-since)/1000);const count=giantStep(s,r,activeSeconds,id=>{if(decode(id).floor===s.floor)drawProduct(id,s.fill[id]-1);});if(count)nearbyStock=Math.max(nearbyStock,.35);continue;}
    const id=botStep(s,r,dt,(x,z,platformId,ladderId)=>!isBlocked(x,z,r.floor,.34)&&!blockedEquipment(s,x,z,.34,{ignoreRobots:true,boardPlatformId:platformId,boardLadderId:ladderId}),Math.min(elapsed,.25));
    if(id>=0&&decode(id).floor===s.floor)drawProduct(id,s.fill[id]-1);
    if(r.placed&&r.floor===s.floor){const dist=Math.hypot(toWideX(r.x)-toWideX(V.x),r.z-V.z),gain=Math.max(0,1-dist/24)**2;
