@@ -23,6 +23,12 @@ export function createDoors({getWorld,getFloor,round,cube,textLabel}){
    // Brick faces are on the STORE side of the backing mortar: previous bricks
    // were recessed behind an opaque mortar panel and much of their detail vanished.
    const brick=new THREE.Group();brick.position.set(-10.78,0,85);world.add(brick);
+   // Opaque exterior closure plus return panels hide the brick edges from outside.
+   // The interior face remains the deliberately blocked brick reveal.
+   const exterior=mat('#e3e1da',.08,.62);
+   const cover=round(.20,4.75,3.90,exterior);cover.name='fireExitExteriorCover';cover.position.set(-11.14,2.325,85);
+   for(const z of [83.18,86.82]){const side=round(1.32,4.65,.26,exterior);side.name='fireExitExteriorReturn';side.position.set(-10.39,2.325,z);}
+   const cap=round(1.32,.22,3.90,exterior);cap.name='fireExitExteriorCap';cap.position.set(-10.39,4.65,85);
    const mortar=mat('#c9beb0',0,.99);
    const brickTones=['#9e594d','#8e4e45','#ad6556','#95584c','#7e4740','#b16e5b'].map(c=>mat(c,.035,.88));
    const backing=round(.12,4.17,3.36,mortar,brick);backing.position.set(-.18,2.14,0);

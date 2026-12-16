@@ -1,7 +1,7 @@
 // Pure, deterministic first-person collision model (world units are metres).
 // Player radius is shared by player movement and automated collision regression tests.
 import {AISLES,BAYS,DOCK,aisleX,bayZ,WAREHOUSE_CRATE_SOURCES,WAREHOUSE_STORAGE_LAYOUT} from './rules.mjs';
-import {MEGA,REAR_SHIFT,LAST_BAY,rackBlocked,EXPRESS_STATIONS,BATHROOM_WALLS,bathroomDoorBox} from './mega-layout.mjs';
+import {MEGA,REAR_SHIFT,LAST_BAY,rackBlocked,EXPRESS_STATIONS,BATHROOM_WALLS,bathroomDoorBox,stallDoorBox,normalizeStallDoors} from './mega-layout.mjs';
 export const PLAYER_RADIUS=.34;
 // One shared layout contract for the payroll window, its physical solid,
 // the renderer, and the E interaction. Back faces deliberately intersect the
@@ -61,6 +61,7 @@ export function blockedEquipment(s,x,z,radius=PLAYER_RADIUS,options={}){
  if(!s)return false;
  const floor=s.floor;
  if(overlaps(x,z,bathroomDoorBox(!!s.bathroomOpen),radius))return true;
+ if(normalizeStallDoors(s.stallDoors).some((open,i)=>overlaps(x,z,stallDoorBox(i,open),radius)))return true;
  for(let a=0;a<AISLES;a++){
    const built=s.belts?.[floor]?.[a]||0;
    for(let segment=0;segment<built;segment++){
@@ -78,7 +79,7 @@ export function blockedEquipment(s,x,z,radius=PLAYER_RADIUS,options={}){
  // Pallet jack is a moving solid for pedestrians, but drivers can exit freely.
  if(s.pallet&&s.pallet.floor===floor&&!s.pallet.driving&&Math.hypot(x-s.pallet.x,z-s.pallet.z)<.65+radius)return true;
  if(!options.ignoreRobots)for(const bot of s.robots||[]){
-   if(bot.placed&&bot.floor===floor&&Math.hypot(x-bot.x,z-bot.z)<.61+radius)return true;
+   if(bot.placed&&bot.floor===floor&&Math.hypot(x-bot.x,z-bot.z)<(bot.giant?1.65:.61)+radius)return true;
  }
  // A robot can board the particular ladder assigned to its current shelf.
  if(options.ignoreRobots)for(const l of s.ladders||[]){if(l.id!==options.boardLadderId&&l.floor===floor&&Math.abs(x-l.x)<.39+radius&&Math.abs(z-l.z)<.37+radius)return true;}

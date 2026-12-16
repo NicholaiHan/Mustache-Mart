@@ -1,0 +1,38 @@
+name: Expanded superstore targeted QA
+on:
+  push:
+    branches: [r2-expanded-store-and-robots]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/r2-expanded-store.qa.mjs
+      - run: node --experimental-default-type=module tests/r2-ambient-music.qa.mjs
+      - run: |
+          for f in src/*.mjs src/*.js; do node --experimental-default-type=module --check "$f" || exit 1; done
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix .qa playwright@1.51.1
+      - run: .qa/node_modules/.bin/playwright install --with-deps chromium
+      - run: node tests/r2-expanded-browser.qa.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: expanded-store-preview
+          path: |
+            expanded-store-preview.png
+            wall-depth-*.png
+          if-no-files-found: ignore
