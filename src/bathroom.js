@@ -19,27 +19,34 @@ export function createBathroom({state}){
   const mesh=(name,geo,material,x,y,z,p=room)=>{const m=new THREE.Mesh(geo,material);m.name=name;m.position.set(x,y,z);m.receiveShadow=true;p.add(m);return m;};
   const box=(name,w,h,d,x,y,z,material,p=room)=>mesh(name,moldedGeometry(w,h,d,Math.min(.08,Math.min(w,h,d)*.20),'far'),material,x,y,z,p);
   const cylinder=(name,top,bottom,h,x,y,z,material,p=room)=>mesh(name,new THREE.CylinderGeometry(top,bottom,h,24),material,x,y,z,p);
-  const tileFace=(name,width,height,x,y,z,angle)=>{const tex=bathroomTileMap(width*(angle===0||angle===Math.PI?1.6:1),height);const m=mesh(name,new THREE.PlaneGeometry(width,height),new THREE.MeshStandardMaterial({map:tex,roughness:.59,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}),x,y,z);m.rotation.y=angle;return m;};
+  // A single tiled interior face on a solid lower wall, rather than a decal over
+  // a second almost-coplanar wall face. Other five faces use the base finish.
+  function tiledWall(b){
+   const alongX=b.name==='bathroom rear wall'||b.name.startsWith('bathroom front');
+   const face=b.name==='bathroom left wall'?0:b.name==='bathroom right wall'?1:b.name==='bathroom rear wall'?5:4;
+   const h=2.42,base=.15,top=base+h,ww=b.hx*2,dd=b.hz*2;
+   const tile=new THREE.MeshStandardMaterial({map:bathroomTileMap(alongX?ww*1.6:dd,h),roughness:.59});
+   const materials=Array(6).fill(wall);materials[face]=tile;
+   const lower=mesh('blenderBathroomWallTiles',new THREE.BoxGeometry(ww,h,dd),materials,b.x,base+h/2,b.z);
+   lower.receiveShadow=false;lower.userData.stableWallSurface=true;
+   const upper=mesh(b.name,new THREE.BoxGeometry(ww,B.height-top,dd),wall,b.x,(B.height+top)/2,b.z);
+   upper.receiveShadow=false;upper.userData.stableWallSurface=true;
+   const foot=mesh('bathroom skirting',new THREE.BoxGeometry(ww,base,dd),dark,b.x,base/2,b.z);
+   foot.receiveShadow=false;foot.userData.stableWallSurface=true;
+  }
   for(const b of BATHROOM_WALLS){
    if(b.name.startsWith('toilet')||b.name.startsWith('open stall door')||b.name==='sink counter')continue;
    const stall=b.name.startsWith('stall'),height=stall?2.18:B.height;
    if(b.name.startsWith('stall front')){mountR2(room,'BathR2StallFront',{x:b.x,z:b.z,displayName:b.name});continue;}
-   box(b.name,b.hx*2,height,b.hz*2,b.x,height/2,b.z,stall?partition:wall);
-   if(stall)box('stall edging',b.hx*2+.035,.055,b.hz*2+.035,b.x,height+.025,b.z,mat('#28518a',.32));
-   else {
-    box('bathroom skirting',b.hx*2+.02,.15,b.hz*2+.02,b.x,.075,b.z,dark);
-    // Tile cladding only on the room-facing wall; keep all navigation envelopes.
-    const h=2.42,y=.15+h/2;
-    if(b.name==='bathroom left wall')tileFace('blenderBathroomWallTiles',b.hz*2,h,b.x+.12,y,b.z,Math.PI/2);
-    else if(b.name==='bathroom right wall')tileFace('blenderBathroomWallTiles',b.hz*2,h,b.x-.12,y,b.z,-Math.PI/2);
-    else if(b.name==='bathroom rear wall')tileFace('blenderBathroomWallTiles',b.hx*2,h,b.x,y,b.z-.12,Math.PI);
-    else tileFace('blenderBathroomWallTiles',b.hx*2,h,b.x,y,b.z+.12,0);
-   }
+   if(stall){
+    const divider=box(b.name,b.hx*2,height,b.hz*2,b.x,height/2,b.z,partition);divider.receiveShadow=false;divider.userData.stableWallSurface=true;
+    box('stall edging',b.hx*2+.035,.055,b.hz*2+.035,b.x,height+.025,b.z,mat('#28518a',.32));
+   }else tiledWall(b);
   }
   const span=B.right-B.left,depth=B.back-B.front,cx=(B.left+B.right)/2,cz=(B.front+B.back)/2;
   box('bathroom ceiling',span,.16,depth,cx,B.height,cz,wall);
   const tileTex=bathroomTileMap(span*1.6,depth,.65,.65);
-  const floor=mesh('bathroom ceramic tile',new THREE.PlaneGeometry(span,depth),new THREE.MeshStandardMaterial({map:tileTex,roughness:.63,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}),cx,.035,cz);floor.rotation.x=-Math.PI/2;
+  const floor=mesh('bathroom ceramic tile',new THREE.PlaneGeometry(span,depth),new THREE.MeshStandardMaterial({map:tileTex,roughness:.63,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}),cx,.035,cz);floor.rotation.x=-Math.PI/2;floor.receiveShadow=false;
   const lightMat=new THREE.MeshStandardMaterial({color:'#f5fff3',emissive:'#eaf6eb',emissiveIntensity:2});
   for(const z of [412.4,416.3]){mountBathroomAsset(room,'BathroomLightKit',cx,B.height-.10,z,0,lightMat);const l=new THREE.PointLight('#f5f6e8',26,12,2);l.position.set(cx,B.height-.45,z);room.add(l);}
   // Full height door aperture is clear and its header meets the wall jambs.
@@ -72,7 +79,7 @@ export function createBathroom({state}){
   mountR2(room,'DecorBrushHolder',{x:294.62,z:418.05});
   // Second stall's right divider carries the player's exact drawing.
   art=document.createElement('canvas');art.width=1024;art.height=640;texture=new THREE.CanvasTexture(art);texture.colorSpace=THREE.SRGBColorSpace;
-  const panel=mesh('secondStallGraffitiSurface',new THREE.PlaneGeometry(2.25,1.40),new THREE.MeshStandardMaterial({map:texture,roughness:.70,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}),298.955,1.35,B.markerZ);panel.rotation.y=-Math.PI/2;
+  const panel=mesh('secondStallGraffitiSurface',new THREE.PlaneGeometry(2.25,1.40),new THREE.MeshStandardMaterial({map:texture,roughness:.70,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}),298.925,1.35,B.markerZ);panel.rotation.y=-Math.PI/2;panel.receiveShadow=false;panel.userData.stableWallSurface=true;
   box('marker tray',.16,.06,.30,298.88,.58,B.markerZ,rubber);
   const marker=cylinder('interactableGraffitiMarker',.04,.04,.24,298.88,.645,B.markerZ,mat('#242724'));marker.rotation.x=Math.PI/2;
   sync();

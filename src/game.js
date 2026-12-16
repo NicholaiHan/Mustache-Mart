@@ -157,7 +157,7 @@ function uiUpdate(){
  $('progress-bar').style.width=(s.stocked/TOTAL_ITEMS*100)+'%';
  $('objective').hidden=true;
 }
-const renderer=(()=>{try{return new THREE.WebGLRenderer({antialias:true,powerPreference:'default'});}catch(e){
+const renderer=(()=>{try{return new THREE.WebGLRenderer({antialias:true,powerPreference:'default',logarithmicDepthBuffer:true});}catch(e){
  $('loading').innerHTML='<div>3D graphics unavailable. Update your browser or try Chrome with hardware acceleration enabled. The game has not loaded.</div>';throw e;
 }})();
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.4));
@@ -167,7 +167,7 @@ renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=POLISH_PROFILE.exposure;
 document.body.prepend(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color('#d9dfe0');scene.fog=new THREE.Fog('#d9dfe0',60,225);
-const camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.1,255);camera.rotation.order='YXZ';
+const camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.20,255);camera.rotation.order='YXZ';
 scene.add(camera);
 const skyLight=new THREE.HemisphereLight('#f5f9ff','#b9c1c5',1.35);scene.add(skyLight);
 const sunlight=new THREE.DirectionalLight('#f9fbff',1.02);scene.add(sunlight);
@@ -1661,6 +1661,7 @@ if(DEV_MODE){
 if(DEV_MODE){
  window.__martTest={
   teleport(x,z){seatedStall=-1;V.x=x;V.z=z;V.y=0;V.vy=0;},
+  wallDepthStats(){const room=world.getObjectByName('robotBathroom'),shell=world.getObjectByName('continuousMegaShell');let tiled=0,wallCassettes=0,wallShadows=0;room?.traverse(o=>{if(o.name==='blenderBathroomWallTiles')tiled++;if(o.userData.stableWallSurface&&o.receiveShadow)wallShadows++;});shell?.traverse(o=>{if(o.name.startsWith('r2WallCassettes'))wallCassettes++;});return {logDepth:renderer.capabilities.logarithmicDepthBuffer,near:camera.near,tiled,wallCassettes,wallShadows,contextLost:renderer.getContext().isContextLost()};},
   expandedStoreStats(){const room=world.getObjectByName('robotBathroom');return {capacity:TOTAL_ITEMS,aisles:AISLES,doors:normalizeStallDoors(s.stallDoors),doorAngles:STALL_CENTERS.map((_,i)=>room?.getObjectByName('bathroomStallDoorPivot'+i)?.rotation.y),seated:seatedStall,graffiti:s.graffiti.length,modal,playerY:V.y,cover:!!world.getObjectByName('fireExitExteriorCover'),giants:s.robots.filter(r=>r.giant).map(r=>({id:r.id,aisle:r.aisle,stocked:r.stockedSinceService,scale:robotModels.get(r.id)?.scale.y,variant:r.variant})),saved:validSave(localStorage.getItem(SAVE_KEY)),stocked:s.stocked};},
   setLook(yaw,pitch){V.yaw=yaw;V.pitch=pitch;},
   mountCrab(){return toggleCrabRide();},

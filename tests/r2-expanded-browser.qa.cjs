@@ -24,6 +24,10 @@ const {createServer}=require('../server.cjs');
  await tp(298.68,415.85);await key('KeyE');assert.notEqual((await get()).modal,'graffiti');
  await tp(297.8,416.55);await key('KeyE');st=await get();assert.equal(st.seated,1);assert(st.playerY<0);await key('KeyE');assert.equal((await get()).modal,'graffiti');await key('KeyE');await key('KeyF');assert.equal((await get()).seated,-1);
  console.log('PASS independent doors and seated-only graffiti with actual game controls');
+ const depth=await page.evaluate(()=>window.__martTest.wallDepthStats());assert(depth.logDepth);assert.equal(depth.near,.2);assert.equal(depth.tiled,5);assert(depth.wallCassettes>0);assert.equal(depth.wallShadows,0);
+ const views=[{x:297.8,z:413.6,yaw:Math.PI,pitch:0},{x:297.8,z:416.2,yaw:-Math.PI/2,pitch:0},{x:296.1,z:412.2,yaw:Math.PI/2,pitch:0},{x:-5,z:45,yaw:Math.PI/2,pitch:0},{x:2098,z:43,yaw:-Math.PI/2,pitch:0},{x:46.5,z:-5,yaw:0,pitch:.15}];
+ for(let i=0;i<views.length;i++){const png=await page.evaluate(v=>window.__martTest.capturePreview(v),views[i]);assert(png.startsWith('data:image/png;base64,'));fs.writeFileSync('wall-depth-'+i+'.png',Buffer.from(png.split(',')[1],'base64'));}
+ assert.equal((await page.evaluate(()=>window.__martTest.wallDepthStats())).contextLost,false);console.log('PASS wall geometry contract and six real browser viewpoint captures');
  await tp(1.5,-7);await key('KeyE');await page.evaluate(()=>document.querySelector('[data-upgrade="giantRobot"] button').click());await key('KeyE');st=await get();assert.equal(st.giants.length,1);assert.equal(st.giants[0].scale,4.4);
  await poll(()=>window.__martTest.expandedStoreStats().giants[0]?.stocked>=50);
  assert.equal(await page.evaluate(()=>localStorage.getItem('mustacheMartMegaV5')),raw);

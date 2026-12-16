@@ -25,7 +25,7 @@ export function r2Geometry(name,sx=1,sy=1,sz=1){
 export function r2AssetStats(){return {sha:R2_SHA256,assets:Object.fromEntries(Object.entries(assets).map(([name,v])=>[name,{triangles:v.reduce((n,b)=>n+b.idx.length/3,0),batches:v.length}]))};}
 
  // Repeated static architecture: one instance batch per authored material.
-export function mountR2Instances(parent,name,points,{displayName=name}={}){
+export function mountR2Instances(parent,name,points,{displayName=name,receiveShadow=true}={}){
  const matrix=new THREE.Object3D(),out=[];
  if(!points.length)return out;
  for(const [i,{g,m}] of template(name).entries()){
@@ -34,7 +34,7 @@ export function mountR2Instances(parent,name,points,{displayName=name}={}){
   mesh.userData.r2Authored=name;mesh.userData.r2SHA256=/^Decor/.test(name)?R2_DECOR_SHA256:R2_INTERIOR_SHA256;
   points.forEach(([x,y,z,angle=0,sx=1],j)=>{matrix.position.set(x,y,z);matrix.rotation.set(0,angle,0);matrix.scale.set(sx,1,1);matrix.updateMatrix();mesh.setMatrixAt(j,matrix.matrix);});
   mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.computeBoundingBox();
-  mesh.castShadow=false;mesh.receiveShadow=true;parent.add(mesh);out.push(mesh);
+  mesh.castShadow=false;mesh.receiveShadow=receiveShadow;parent.add(mesh);out.push(mesh);
  }
  return out;
 }

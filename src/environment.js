@@ -258,14 +258,14 @@ function buildShell(){
    const m=part(name,axis==='x'?b-a:.50,y1-y0,axis==='x'?.50:b-a,
     axis==='x'?(a+b)/2:fixed,(y0+y1)/2,axis==='x'?fixed:(a+b)/2,mat);
    if(mat===paint||mat===lower){const pos=m.geometry.attributes.position,uv=m.geometry.attributes.uv;for(let i=0;i<pos.count;i++){const u=(axis==='x'?pos.getX(i)+m.position.x:pos.getZ(i)+m.position.z)/4;uv.setXY(i,u,(pos.getY(i)+m.position.y)/4);}uv.needsUpdate=true;}
-   m.receiveShadow=true;
+   m.receiveShadow=false; // Avoid shadow-map self-acne on continuous perimeter slabs.
    // Cover only full-height wainscot spans; never bridge an actual opening.
    if(name==='wallWainscot'&&y0===0&&y1>=1.12-.001){
     const n=Math.max(1,Math.ceil((b-a)/5.5)),width=(b-a)/n;
     for(let i=0;i<n;i++){const mid=a+(i+.5)*width;
      const angle=axis==='x'?(fixed===front?0:Math.PI):(fixed===left?Math.PI/2:-Math.PI/2);
      const into=axis==='x'?(fixed===front?1:-1):(fixed===left?1:-1);
-     wallCassettePoints.push(axis==='x'?[mid,0,fixed+into*.251,angle,width/4]:[fixed+into*.251,0,mid,angle,width/4]);
+     wallCassettePoints.push(axis==='x'?[mid,0,fixed+into*.30,angle,(width-.035)/4]:[fixed+into*.30,0,mid,angle,(width-.035)/4]);
     }
    }
   };
@@ -288,7 +288,7 @@ function buildShell(){
  for(let x=70;x<right-10;x+=25)frontOpen.push({a:x-4,b:x+4,y0:9.4,y1:12.4,window:true});
  wallRun('x',front,left,right,frontOpen);
  wallRun('x',back,left,right,[]);
- mountR2Instances(shell,'InteriorWallPanel',wallCassettePoints,{displayName:'r2WallCassettes'});
+ mountR2Instances(shell,'InteriorWallPanel',wallCassettePoints,{displayName:'r2WallCassettes',receiveShadow:false});
  // All repeating fixtures use shared meshes with instancing, and remain
  // aligned to the aisle centre lines rather than old 10-aisle dimensions.
  const matrix=new THREE.Object3D();

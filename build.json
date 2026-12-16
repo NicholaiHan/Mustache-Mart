@@ -1,17 +1,17 @@
 {
-  "version": "2026.12.15-r2-expanded-candidate",
-  "name": "Mustache Mart — expanded R2 superstore development candidate",
+  "version": "2026.12.15-r2-expanded-wallfix",
+  "name": "Mustache Mart — expanded R2 wall stability update",
   "build_date": "2026-12-15",
   "includes": [
+    "Wall depth stability: single-surface restroom tile walls, separated perimeter cladding, improved depth precision and isolated wall shadow receivers",
+    "Original calming 16-second seamless ambient music loop at 60 BPM, no percussion or random variations; four independent volume controls preserved",
     "1,008,000 stock positions across 210 equal aisles; original 144,000 shelf IDs preserved",
     "Five giant R1 stockers with 50 items/sec active stocking; small stocker cap matches aisle count",
     "Individually interactive restroom stalls, seated-only graffiti, separated wall surfaces and fire-exit exterior cover",
-    "Development candidate: targeted QA and browser verification required before public release",
     "Welcoming cream, orange and slate-blue interface; higher contrast text and expanded skill graph cards",
     "82 evaluated Blender asset assemblies; approved R1 stocker retained",
     "R2 robot variants including gold 1/4000 spawn chance and 2x automatic profit",
-    "R2 equipment, packaging, architecture, bathroom, decor, interface and zone lighting",
-    "Release candidate only; full gameplay and rendered browser checks required before deployment"
+    "R2 equipment, packaging, architecture, bathroom, decor, interface and zone lighting"
   ],
   "previousChanges": [
     "Exact Blender-exported R1 GLB with oversized white helmet, glossy curved visor, cyan happy eyes, orange trim and curved arms; SHA-256 verified",
