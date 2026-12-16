@@ -35,4 +35,7 @@ jobs:
           path: |
             expanded-store-preview.png
             wall-depth-*.png
+            clean-title-screen.png
+            coin-black-stage.png
+            coin-floor-result.png
           if-no-files-found: ignore

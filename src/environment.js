@@ -103,7 +103,7 @@ function mikePortraitCanvas(floor,showFloor=true){
  rounded(274,581,173,38,12,'#25354c');
  rounded(313,595,96,10,5,'#a6e3d3');
  rounded(325,706,77,38,8,'#b99b68');
- ctx.fillStyle='#354548';ctx.font='bold 23px system-ui';ctx.textAlign='center';ctx.fillText('M I K E',363,732);
+ ctx.fillStyle='#354548';ctx.font='bold 23px "Helvetica Neue", Arial, sans-serif';ctx.textAlign='center';ctx.fillText('M I K E',363,732);
  // Polished articulated neck, bronzed collar, and robot head casing.
  rounded(300,466,115,96,18,'#4a6265');rounded(289,499,136,28,14,'#f49c32');
  const skull=ctx.createLinearGradient(242,190,520,390);
@@ -161,10 +161,10 @@ function mikePortraitCanvas(floor,showFloor=true){
  rect(0,0,w,75,'rgba(12,30,34,.82)');
  rect(0,790,w,70,'rgba(12,30,34,.83)');
  ctx.textBaseline='middle';ctx.textAlign='center';ctx.fillStyle='#f4e6b9';
- ctx.font='bold 25px system-ui';ctx.fillText(award,360,38);
- ctx.font='bold 23px system-ui';ctx.fillStyle='#eef5ed';
+ ctx.font='bold 25px "Helvetica Neue", Arial, sans-serif';ctx.fillText(award,360,38);
+ ctx.font='bold 23px "Helvetica Neue", Arial, sans-serif';ctx.fillStyle='#eef5ed';
  ctx.fillText(activity,360,824);
- ctx.font='bold 17px system-ui';ctx.textAlign='right';ctx.fillStyle='#d3c7ab';
+ ctx.font='bold 17px "Helvetica Neue", Arial, sans-serif';ctx.textAlign='right';ctx.fillStyle='#d3c7ab';
  if(showFloor)ctx.fillText('FLOOR '+String(floor+1).padStart(2,'0'),690,752);
  return canvas;
 }
@@ -677,7 +677,7 @@ function buildShelves(){
  const uprightMap=rackUprightTexture();
  const uprightMat=r1Finish('enamel');
  const aluminum=r1Finish('orange');
- const labelCanvas=document.createElement('canvas');labelCanvas.width=512;labelCanvas.height=64;const lc=labelCanvas.getContext('2d');lc.fillStyle='#e6e8e7';lc.fillRect(0,0,512,64);for(let i=0;i<4;i++){const x=i*128;lc.fillStyle='#242f38';lc.font='bold 12px sans-serif';lc.fillText(['NX4-72','R8Q-19','VX-03','ZK7-41'][i],x+8,17);lc.font='bold 24px sans-serif';lc.fillText(['QZ-5','L8X','N7V','T4R'][i],x+8,46);for(let k=0;k<12;k++){lc.fillRect(x+74+k*3,22,k%3===0?2:1,28);}}const labelMap=new THREE.CanvasTexture(labelCanvas);labelMap.colorSpace=THREE.SRGBColorSpace;
+ const labelCanvas=document.createElement('canvas');labelCanvas.width=512;labelCanvas.height=64;const lc=labelCanvas.getContext('2d');lc.fillStyle='#e6e8e7';lc.fillRect(0,0,512,64);for(let i=0;i<4;i++){const x=i*128;lc.fillStyle='#242f38';lc.font='bold 12px "Helvetica Neue", Arial, sans-serif';lc.fillText(['NX4-72','R8Q-19','VX-03','ZK7-41'][i],x+8,17);lc.font='bold 24px "Helvetica Neue", Arial, sans-serif';lc.fillText(['QZ-5','L8X','N7V','T4R'][i],x+8,46);for(let k=0;k<12;k++){lc.fillRect(x+74+k*3,22,k%3===0?2:1,28);}}const labelMap=new THREE.CanvasTexture(labelCanvas);labelMap.colorSpace=THREE.SRGBColorSpace;
  const priceMat=new THREE.MeshStandardMaterial({color:'#d9dfe3',map:labelMap,metalness:.02,roughness:.66});
  const bracketMat=new THREE.MeshStandardMaterial({color:'#6c7879',metalness:.34,roughness:.43});
  const capMat=r1Finish('orange');

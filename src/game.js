@@ -19,6 +19,7 @@ import {MEGA,REAR_SHIFT,REAR_WALK,LAST_BAY,crabEligible,EXPRESS_STATIONS,FAST_TR
 import {ladderHeight,ladderTop,stackedLadderTop,ROBOT_BODY_EXTENSION,canStockFromHeight} from './ladder.mjs';
 import {moveWithCollisions,isBlocked,blockedEquipment,PAYROLL_LAYOUT as PAY} from './collision.mjs';
 import {cartonTexture} from './textures.js';
+import {createCoinCinema} from './coin-cinema.js';
 import {addPackedCarton,cartonMaterials,cartonCacheStats} from './carton-model.js';
 import {MIRROR_SAVE_KEY,bestStartupSave,stampSave,guardedSave} from './save-rescue.mjs';
 import {
@@ -621,7 +622,7 @@ function renderCoinFlip(){
   'You have reached $3,000 cash. YES flips a fair coin: HEADS wins another $3,000, TAILS loses $3,000. NO permanently rejects the offer. There is no waiting or retrying.';
  $('coinOutcome').textContent=stake?'Choose YES to risk this amount or NO to refuse forever. No postponing.':
   'You need the full wager in your account before deciding.';
- $('coinEmblem').classList.remove('flip-result');$('coinEmblem').innerHTML='✦<span>MM</span>';
+ $('coinEmblem').classList.remove('flip-result');$('coinEmblem').innerHTML='<span>MM</span>';
  $('coinHeads').hidden=$('coinTails').hidden=false;
  $('coinHeads').disabled=!stake;$('coinTails').disabled=false;
  $('coinHeads').textContent='YES · FLIP THE COIN';
@@ -639,7 +640,7 @@ function updateSecretCoinOffer(){
  if(!sessionStarted)return;
  const newly=refreshCoinOffers(s);
  if(newly.length)save();
- if(!modal&&running){
+ if(!modal&&running&&!coinCinema.isActive()){
   const unseen=upcomingCoinOffer();
   if(unseen)openCoinFlip(unseen);
  }
@@ -651,15 +652,11 @@ function acceptSecretCoin(){
  const result=acceptCoinFlip(s,key,unit);
  if(!result){renderCoinFlip();return;}
  save();uiUpdate();showSaveOrigin();
- const coin=$('coinEmblem');coin.classList.remove('flip-result');
- coin.textContent=result.won?'H':'T';void coin.offsetWidth;coin.classList.add('flip-result');
- $('coinOutcome').textContent=(result.won?'HEADS · YOU WON! ':'TAILS · YOU LOST. ')+
-  (result.won?'+':'−')+coinCash(result.stake)+' · NEW BALANCE '+coinCash(result.balanceAfter);
- $('coinDescription').textContent=result.won?
-  'You won the one-time coin flip. Your result is permanently saved.':
-  'You lost the one-time coin flip. Your result is permanently saved.';
- $('coinHeads').hidden=$('coinTails').hidden=true;
- $('coinClose').hidden=false;
+ // Result was resolved and saved exactly once before the cutscene begins.
+ activeCoinOffer=null;show('coinCinema');held={};mouseDown=false;
+ const angles=[V.yaw,V.yaw+.7,V.yaw-.7,V.yaw+Math.PI/2,V.yaw-Math.PI/2,V.yaw+Math.PI];let spot={x:V.x,z:V.z};
+ for(const yaw of angles){const candidate={x:V.x-Math.sin(yaw)*2.1/MAP_WIDTH_MULTIPLIER,z:V.z-Math.cos(yaw)*2.1};if(!isBlocked(candidate.x,candidate.z,s.floor,.45)&&!blockedEquipment(s,candidate.x,candidate.z,.45,{ignoreRobots:true})){spot=candidate;break;}}
+ coinCinema.start(result,{x:toWideX(spot.x),z:spot.z});
 }
 function rejectSecretCoin(){
  const key=activeCoinOffer;if(!key||modal!=='coinflip')return;
@@ -677,6 +674,7 @@ function show(id){
  if(id)document.exitPointerLock?.();
 }
 function resume(){
+ if(modal==='coinCinema'&&coinCinema.isActive())return;
  // Close dialogue, clear the old held interaction keys and restore focus.
  // The shop Close button invokes this in the same trusted click activation,
  // so browsers can immediately grant pointer lock.
@@ -1129,6 +1127,7 @@ function tickCrabRaids(elapsed,now){
 }
 
 // The player visibly carries a labeled warehouse package, not a skin-colored cube.
+const coinCinema=createCoinCinema({renderer,worldScene:scene,playerCamera:camera,onLand:()=>{music.stock();},onResume:()=>{show(null);held={};mouseDown=false;resume();},onFinish:()=>{}});
 const hand=new THREE.Group();camera.add(hand);hand.position.set(.51,-.47,-1.01);
 const carried=round(.42,.39,.34,new THREE.MeshStandardMaterial({map:cartonTexture(),roughness:.88}),hand);
 carried.rotation.set(-.12,-.28,.14);
@@ -1167,7 +1166,7 @@ function animate(now){
   if(seatedStall<0&&!crabRiding&&climbingLadderId===null&&!s.pallet.driving&&!s.cart.mounted){V.vy-=13*dt;V.y=Math.max(0,V.y+V.vy*dt);if(V.y===0&&V.vy<0){V.vy=0;V.jumpCount=0;}}
   // Repair time tracks elapsed real seconds, not the capped movement timestep.
   const repairing=tickRobotRepair(Math.min(elapsed,.25));
-  if(!repairing&&!crabRiding&&!s.pallet.driving&&(held.KeyE||mouseDown)){actionClock+=dt;while(actionClock>=.32){actionClock-=.32;act(held.KeyE?'keyboard':'mouse');if(modal)break;}}else actionClock=0;
+  if(!repairing&&!crabRiding&&!s.pallet.driving&&(held.KeyE||mouseDown)){actionClock+=dt;while(actionClock>=.32){actionClock-=.32;act(held.KeyE?'hold':'mouse');if(modal)break;}}else actionClock=0;
  }
  if(!ending&&running){
   // Render the current floor; background robot simulation advances on every floor.
@@ -1271,10 +1270,11 @@ function animate(now){
  if(now-savingAt>260){uiUpdate();updateSecretCoinOffer();savingAt=now;}
  updateDetail(V.x,V.z);
  studioLighting.update(toWideX(V.x),V.z,now,{logicalX:V.x,ending});
- renderer.render(scene,camera);
+ if(!coinCinema.render(now))renderer.render(scene,camera);
 }
 window.addEventListener('keydown',e=>{
  if((e.metaKey||e.ctrlKey)&&e.code==='KeyS'){e.preventDefault();if(sessionStarted&&!e.repeat)manualSave();return;}
+ if(modal==='coinCinema'){e.preventDefault();return;}
  if(captureBinding&&!$('settingsPanel').hidden){e.preventDefault();if(e.code==='Escape'){captureBinding=null;renderBindings();return;}const next=bindKey(bindings,captureBinding,e.code);if(next){bindings=next;try{localStorage.setItem(BINDINGS_KEY,JSON.stringify(bindings));}catch{}captureBinding=null;renderBindings();}return;}
  if(modal&&e.code!=='Escape'&&(e.target?.matches?.('input,select,textarea')||e.target?.matches?.('button')&&['Space','Enter'].includes(e.code)))return;
  const code=canonicalKey(bindings,e.code);
@@ -1468,6 +1468,7 @@ function preserveCurrentShift(){
  archiveSave(raw,'BEFORE SHIFT CHANGE');return true;
 }
 function startShift(raw=null){
+ coinCinema.clear();
  if(raw&&!validSave(raw))return false;
  if(!preserveCurrentShift()&&!(raw&&legacyBlockedRaw))return false;
  const previous={...s},previousPlayer={...V},previousId=shiftId,previousStarted=sessionStarted,previousTip=tutorialSeen;
@@ -1519,8 +1520,8 @@ function finishInk(){if(lastInk){lastInk=null;save();}}
 graffitiCanvas.addEventListener('pointerup',finishInk);graffitiCanvas.addEventListener('pointercancel',finishInk);graffitiCanvas.addEventListener('lostpointercapture',finishInk);
 $('graffitiDelete').addEventListener('click',clearGraffiti);$('graffitiClose').addEventListener('click',closeGraffiti);
 function refreshTitlePortrait(){
- portraitIndex=nextPortrait(portraitIndex);
- const old=$('titleArt').querySelector('canvas');if(old)old.remove();const art=menuPortrait(portraitIndex);art.dataset.portrait=String(portraitIndex);$('titleArt').prepend(art);
+ portraitIndex=0;
+ const old=$('titleArt').querySelector('canvas');if(old)return;const art=menuPortrait(portraitIndex);art.dataset.portrait=String(portraitIndex);$('titleArt').prepend(art);
 }
 function renderAudioSettings(){
  const root=$('audioSettings');root.replaceChildren();const labels={music:'Music',stock:'Stock placement',robotMove:'Robot movement',robotBreak:'Robot breakdown'};
@@ -1556,7 +1557,7 @@ $('savePickerBack').addEventListener('click',()=>$('savePicker').hidden=true);
 $('overwriteNo').addEventListener('click',cancelOverwrite);
 $('overwriteYes').addEventListener('click',()=>{const p=pendingOverwrite;if(p)finishSaveTarget(p.id,p.raw,true);});
 refreshTitlePortrait();
-$('devControls').hidden=!DEV_MODE;$('devBanner').hidden=!DEV_MODE;
+$('devControls').hidden=true;$('devBanner').hidden=!DEV_MODE;
 $('play').addEventListener('click',()=>startShift());
 $('resumeShift').hidden=!(validSave(ORIGINAL_SAVE_DATA)||listSlots(localStorage).length);
 $('resumeShift').addEventListener('click',()=>{if(sessionStarted)resume();else {const raw=validSave(ORIGINAL_SAVE_DATA)?ORIGINAL_SAVE_DATA:listSlots(localStorage)[0]?.raw;if(raw)startShift(raw);}});
@@ -1932,6 +1933,7 @@ if(DEV_MODE){
    scrap(id){const money=sellRobot(s,id);buildWorld();return money;}
   },
   setCarry(count){V.carry=Math.min(capacity(s),Math.max(0,count));},
+  coinCinemaStats(){return coinCinema.stats();},
   deliveryProbe(){return {carry:V.carry,x:V.x,z:V.z,pallet:{...s.pallet},heldCarton:hand.children.map(o=>o.name),giantCapacity:giantCapacity(s),placement:giantPlacement(s)};},
   positionPalletForQA(x,z,load,driving){Object.assign(s.pallet,{x,z,load:Math.min(palletCapacity(s),load),driving:!!driving});V.x=x;V.z=z;},
   setUpgrade(id,level){if(id in s.levels){s.levels[id]=level;if(['ladderPlus','robotLift','crabKing'].includes(id))buildWorld();}},

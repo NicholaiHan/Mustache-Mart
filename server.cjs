@@ -15,6 +15,7 @@ const PUBLIC_FILES = new Map([
   ['/src/store-music.js', ['src/store-music.js', 'text/javascript; charset=utf-8']],
   ['/src/session-menu.mjs', ['src/session-menu.mjs', 'text/javascript; charset=utf-8']],
   ['/src/game.js', ['src/game.js', 'text/javascript; charset=utf-8']],
+  ['/src/coin-cinema.js', ['src/coin-cinema.js', 'text/javascript; charset=utf-8']],
   ['/src/mega-layout.mjs', ['src/mega-layout.mjs', 'text/javascript; charset=utf-8']],
   ['/src/mega-import.mjs', ['src/mega-import.mjs', 'text/javascript; charset=utf-8']],
   ['/src/mega-save.mjs', ['src/mega-save.mjs', 'text/javascript; charset=utf-8']],
