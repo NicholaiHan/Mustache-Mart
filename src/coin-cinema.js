@@ -33,19 +33,19 @@ export function createCoinCinema({renderer,worldScene,playerCamera,onLand,onResu
   const studioCoin=makeCoin(.8),floorCoin=makeCoin(.35),spark=sparks();stage.add(studioCoin,spark.mesh);worldScene.add(floorCoin);floorCoin.visible=false;
   const shot=new THREE.PerspectiveCamera(54,playerCamera.aspect,.1,255);
   const heading=new THREE.Vector3(point.x-playerCamera.position.x,0,point.z-playerCamera.position.z);if(heading.lengthSq()<.01)heading.set(0,0,-1);heading.normalize();
-  active={result,point,start:now,stage,lens,studioCoin,floorCoin,sparks:spark,shot,heading,landed:false,resumed:false,phase:'black'};last={landed:result.landed,phase:'black',removed:false};
+  active={result,point,start:now,lastFrame:now,animationTime:0,landTime:null,stage,lens,studioCoin,floorCoin,sparks:spark,shot,heading,landed:false,resumed:false,phase:'black'};last={landed:result.landed,phase:'black',removed:false};
   document.body.classList.add('coinCinematic');document.getElementById('coinCinemaOverlay').hidden=false;document.getElementById('coinCinemaCaption').textContent='THE SECRET FLIP';document.getElementById('coinFloorResult').hidden=true;
  }
  function render(now){
-  const a=active;if(!a)return false;const t=Math.max(0,(now-a.start)/1000),B=COIN_TIMING.black,F=COIN_TIMING.fall;
+  const a=active;if(!a)return false;a.animationTime+=Math.min(.15,Math.max(0,(now-a.lastFrame)/1000));a.lastFrame=now;const t=a.animationTime,B=COIN_TIMING.black,F=COIN_TIMING.fall;
   if(t<B){const u=t/B;a.phase='black';a.studioCoin.position.set(0,-.75+1.65*Math.sin(Math.PI*u),0);a.studioCoin.rotation.set(Math.PI/2+u*10*Math.PI,.18+u*4*Math.PI,.15*Math.sin(u*4));a.sparks.update(t);a.lens.aspect=playerCamera.aspect;a.lens.updateProjectionMatrix();renderer.render(a.stage,a.lens);return true;}
   const q=Math.min(1,(t-B)/F);a.phase=q<1?'fall':'result';a.floorCoin.visible=true;const heads=a.result.landed==='heads';const finalX=heads?0:Math.PI;
   const y=q<.72?2.9*(1-(q/.72)**2)+.031:.031+.33*Math.abs(Math.sin((q-.72)/.28*2*Math.PI))*(1-q)/.28;
   a.floorCoin.position.set(a.point.x,y,a.point.z);a.floorCoin.rotation.set(finalX+(1-q)*8*Math.PI,0,(1-q)*1.2);a.shot.aspect=playerCamera.aspect;a.shot.updateProjectionMatrix();a.shot.position.set(a.point.x-a.heading.x*2.35,1.65,a.point.z-a.heading.z*2.35);a.shot.lookAt(a.point.x,Math.min(1.45,y+.15),a.point.z);
-  if(q>=1&&!a.landed){a.landed=true;a.floorCoin.position.y=.031;a.floorCoin.rotation.set(finalX,0,0);last.phase='result';document.getElementById('coinCinemaOverlay').hidden=true;document.body.classList.remove('coinCinematic');document.getElementById('coinFloorFace').textContent=a.result.landed.toUpperCase();document.getElementById('coinFloorAmount').textContent=(a.result.won?'Won ':'Lost ')+new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(a.result.stake/100);document.getElementById('coinFloorResult').hidden=false;onLand?.(a.result);}
-  if(t>=B+F+COIN_TIMING.cameraHold&&!a.resumed){a.resumed=true;onResume?.();}
-  if(t>=B+F+COIN_TIMING.hold){last.phase='finished';last.removed=true;clear();onFinish?.();return false;}
+  if(q>=1&&!a.landed){a.landed=true;a.landTime=now;a.floorCoin.position.y=.031;a.floorCoin.rotation.set(finalX,0,0);last.phase='result';document.getElementById('coinCinemaOverlay').hidden=true;document.body.classList.remove('coinCinematic');document.getElementById('coinFloorFace').textContent=a.result.landed.toUpperCase();document.getElementById('coinFloorAmount').textContent=(a.result.won?'Won ':'Lost ')+new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(a.result.stake/100);document.getElementById('coinFloorResult').hidden=false;onLand?.(a.result);}
+  if(a.landed&&(now-a.landTime)/1000>=COIN_TIMING.cameraHold&&!a.resumed){a.resumed=true;onResume?.();}
+  if(a.landed&&(now-a.landTime)/1000>=COIN_TIMING.hold){last.phase='finished';last.removed=true;clear();onFinish?.();return false;}
   if(!a.resumed){renderer.render(worldScene,a.shot);return true;}return false;
  }
- return {start,render,clear,isActive:()=>!!active,stats:()=>({phase:active?.phase||last?.phase||'idle',landed:last?.landed||null,coinVisible:!!active?.floorCoin.visible,removed:!!last?.removed,active:!!active})};
+ return {start,render,clear,isActive:()=>!!active,stats:()=>({phase:active?.phase||last?.phase||'idle',landed:last?.landed||null,coinVisible:!!active?.floorCoin.visible,hasLanded:!!active?.landed||last?.phase==='finished',removed:!!last?.removed,active:!!active})};
 }

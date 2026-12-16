@@ -307,3 +307,19 @@ body.coinCinematic #hud{visibility:hidden}body.coinCinematic #gameSavedIcon{visi
 @media(max-width:700px){#intro .panel{grid-template-columns:1fr}#intro .titleLeft{padding:24px;background:#f8f4ebf5}.titleArt{opacity:.18}.titleNav{max-width:340px}.titleArt:after{display:none}}
 @media(max-height:580px){#intro .titleLeft{padding:18px 28px}.titleMark{margin-bottom:9px}#intro .titleLeft h1{font-size:clamp(37px,5vw,57px)}.titleTag{margin-bottom:12px}.titleNav button{min-height:33px;padding:6px 12px}.titleFoot{margin-top:8px}}
 @media(prefers-reduced-motion:reduce){.loadingTrack i{animation:none;width:70%}}
+
+/* Approved reference palette and logo treatment. */
+#intro .titleLeft{background:linear-gradient(145deg,#322246,#231b38);color:#fff7e9;border-right:2px solid #eab457}
+#intro .titleLeft h1{color:#fff8ec}#intro .titleLeft h1 span{color:#ffbe43}
+.titleMark,.titleTag,.titleFoot,.titleFoot #buildIntro{color:#d5c7df}.r2LogoEmblem{color:#ffbd40}
+.titleNav button{background:#4b3c61;color:#fff7ee;border:1px solid #8d7c9d;border-radius:18px}
+.titleNav button:hover{background:#625077;color:#fff}
+.titleNav #resumeShift:not([hidden]),.titleNav #resumeShift[hidden]+#play,.titleNav button:first-child{background:linear-gradient(180deg,#ffe28b,#ffb52c);border:1px solid #ffe4a2;color:#332144;box-shadow:0 2px 9px #c7873e44}
+#intro #devBanner{color:#c6b6d7}#menuStatus{color:#ffe3ae;font-size:12px;margin:8px 0 0}#menuStatus:empty,#savedStatus:empty{display:none}
+.titleArt{background:#322144}.titleArt:after{background:linear-gradient(0deg,#251a3b98,transparent 30%)}
+#loading{background:radial-gradient(ellipse at center,#583971,#251a3d 78%)}.r2LoadingMark .loadingRobot{background:#514062}.loadingTrack{background:#695778}.loadingTrack i{background:#ffc44b}
+#stats .hudStat{background:#38274de8;border:1px solid #a292b6;color:#fff}
+#coinFloorResult{background:linear-gradient(155deg,#5c377f,#321e48);border:2px solid #e7b852;color:#fff3d5;box-shadow:0 4px 25px #0008,0 0 16px #cba45955;border-radius:22px}
+#coinFloorResult strong{color:#ffda83;text-shadow:0 2px #876022}
+.slotActions{display:flex;align-items:center;gap:8px;flex-shrink:0}.slotActions .deleteSave,#deleteYes{background:#913d45;color:white;border:1px solid #793039;box-shadow:none}.slotActions .deleteSave:hover,#deleteYes:hover{background:#a14b53}#deletePanel{z-index:8}#savedStatus{font-size:13px;color:#43606b}
+@media(max-width:700px){#intro .titleLeft{background:#2d2044f5}.slotActions{flex-direction:column;gap:5px}}

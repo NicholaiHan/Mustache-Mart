@@ -1,8 +1,10 @@
 {
-  "version": "2026.12.15-r3-cinematic-ui",
+  "version": "2026.12.15-r3-save-ui",
   "name": "Mustache Mart — R3 cinematic interface",
   "build_date": "2026-12-15",
   "includes": [
+    "Continue Game resumes existing state without requiring redundant save archives; confirmed permanent save deletion with same-shift recovery cleanup",
+    "Approved purple and gold reference palette; title artwork rendered from existing Blender-authored Mike",
     "Professional consistent typography, original game resource icons and R1 robot loading mark, simplified title screen",
     "Real 3D coin toss: black stage, golden particles, supermarket landing, saved result and 10-second floor display",
     "Giant stockers consume manually delivered pallet-jack cargo; base storage equals current pallet capacity, storage upgrades 2x/4x/8x, placement 50/5s, 100/7s, 200/10s",
