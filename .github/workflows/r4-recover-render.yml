@@ -1,0 +1,48 @@
+name: R4 recover finished Blender assets and publish candidate
+on:
+  push:
+    branches: [r4-cartoon-menu]
+    paths: [.github/workflows/r4-recover-render.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  recover-and-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: r4-cartoon-art-and-preview
+          run-id: 49739163940
+          github-token: ${{ github.token }}
+          path: recovered-r4
+      - run: |
+          mkdir -p src/r4-art
+          cp recovered-r4/src/r4-art/*.png recovered-r4/src/r4-art/*.blend src/r4-art/
+          node --input-type=module -e 'import fs from "node:fs";const keys=["title","logo","floor","balance","wages","carrying","robots","loading","continue","new","saved","settings"];const manifest=Object.fromEntries(keys.map(k=>[k,"src/r4-art/"+k+".png"]));manifest.source="Blender 4.0.2";fs.writeFileSync("src/mm-r4-cartoon-art.mjs","// Recovered verified Blender renders from Actions run 49739163940.\nexport const R4_ART="+JSON.stringify(manifest)+";\n")'
+          node tests/r4-cartoon-art.qa.mjs
+          node tests/r2-expanded-store.qa.mjs
+          node tests/r3-coin-timeline.qa.mjs
+          node tests/r3-blender-art.qa.mjs
+          node --experimental-default-type=module --check src/game.js
+      - run: npm install --prefix .qa playwright@1.51.1
+      - run: .qa/node_modules/.bin/playwright install --with-deps chromium
+      - run: node tests/r4-cartoon-browser.qa.cjs
+      - run: |
+          git config user.name "Mustache Mart asset builder"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/r4-art src/mm-r4-cartoon-art.mjs
+          git commit -m "Integrate actual rendered and browser-verified R4 artwork"
+          git push origin HEAD:r4-cartoon-menu
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r4-corrected-menu-preview
+          path: r4-cartoon-menu.png
+          if-no-files-found: ignore

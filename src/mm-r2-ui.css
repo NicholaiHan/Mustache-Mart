@@ -346,7 +346,7 @@ body.cartoonR4 #intro .titleNav button:hover{background:var(--button-art,linear-
 body.cartoonR4 #intro .titleNav button:active{transform:translateY(2px)}
 body.cartoonR4 #intro .titleNav button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 body.cartoonR4 #intro .titleNav #settings{color:#37154b;text-shadow:0 1px #fff}
-body.cartoonR4 #intro .titleNav #pauseSave,body.cartoonR4 #intro .titleNav #leave{height:clamp(26px,4vh,38px);font-size:clamp(12px,1.3vw,15px);padding:0;background:#492365dc;border:1px solid #e8b75b;text-shadow:none;box-shadow:none}
+body.cartoonR4 #intro .titleNav #pauseSave,body.cartoonR4 #intro .titleNav #leaveGame{height:clamp(26px,4vh,38px);font-size:clamp(12px,1.3vw,15px);padding:0;background:#492365dc;border:1px solid #e8b75b;text-shadow:none;box-shadow:none}
 body.cartoonR4 .titleFoot{margin:5px 0 0;color:#fff7e8;text-shadow:0 1px 3px #3c1b50;font-size:9px}
 body.cartoonR4 .titleFoot #buildIntro{color:inherit;margin:0}
 body.cartoonR4 #intro #devBanner{color:#ffebbc;padding:0;margin:2px;text-shadow:0 1px 2px #291333;font-size:10px}
