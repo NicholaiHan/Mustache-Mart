@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#d3d6d2">
-<title>Mustache Mart · 15 Floors of Regret</title>
+<meta name="theme-color" content="#fff3df">
+<title>Mustache Mart · Mega Superstore</title>
 <style>
 :root {color-scheme:light;--ink:#30393b;--yellow:#d9b478;--pink:#a1a99f;--aqua:#b4c2b9;--paper:#f2f0e9}
 *{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#d3d6d2;color:var(--ink);font-family:system-ui,-apple-system,"Trebuchet MS",sans-serif}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#d3d6d2;color:var(--ink);font-family:"Helvetica Neue",Arial,sans-serif}
 canvas{display:block}
 button{font:inherit;font-weight:850;border:2px solid var(--ink);border-radius:9px;padding:10px 15px;background:var(--yellow);color:var(--ink);cursor:pointer;box-shadow:2px 3px 0 #202c2b44}
 button:hover:not(:disabled){filter:brightness(1.035)}
@@ -418,19 +418,67 @@ button:active:not(:disabled){transform:translateY(1px)}
 .elevatorPulse{display:inline-block;width:7px;height:7px;border-radius:50%;background:#44ae80;
  box-shadow:0 0 0 3px #44ae8022,0 0 11px #3adf96;margin-right:5px}
 
+/* Retail-simulator type system: industrial display titles, readable body labels. */
+.panel h1,.panel h2,.shopHeader h2,.shopEyebrow,.statReading small,.upgradeFamily,.upgradeRank{font-family:"DIN Alternate","Arial Narrow","Helvetica Neue",Arial,sans-serif;font-weight:700;letter-spacing:.025em}
+.panel h1{letter-spacing:-.015em;font-weight:800}.panel h2{font-weight:700}.statReading span,#progressText,#shopMoney{font-variant-numeric:tabular-nums;font-weight:700}button,.pill,.upgrade strong{font-weight:650}#prompt,#help{letter-spacing:.01em} .shopEyebrow{letter-spacing:.09em}
+/* V5 title screen — retail editorial identity, original portrait art. */
+#intro{background:#142a2b;backdrop-filter:none;padding:0}
+#intro .panel{position:relative;display:grid;grid-template-columns:minmax(300px,46%) 1fr;align-items:stretch;width:100%;max-width:none;height:100%;max-height:none;border:0;border-radius:0;padding:0;overflow:hidden;text-align:left;background:#142a2b;color:#f5f2e7}
+.titleLeft{position:relative;z-index:2;padding:clamp(30px,5vw,100px);display:flex;flex-direction:column;justify-content:center;min-height:0;overflow:auto;background:linear-gradient(115deg,#122728 0%,#1b3635 80%,#26423c 100%)}
+.titleLeft:before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 53px,#bfd5ad09 54px 55px)}
+.titleLeft>*{position:relative}.titleMark{font-size:12px;letter-spacing:.2em;font-weight:700;color:#b6c9b4;text-transform:uppercase;margin-bottom:22px}
+#intro .titleLeft h1{font-family:"DIN Alternate","Arial Narrow",Arial,sans-serif;font-size:clamp(48px,6.7vw,108px);font-weight:900;line-height:.83;letter-spacing:-.045em;margin:0 0 18px;color:#f5f0de;text-shadow:none}
+#intro .titleLeft h1 span{color:#d7af6f}.titleTag{font-size:15px;color:#bbcbbf;line-height:1.5;margin:0 0 27px}
+.titleNav{display:grid;gap:8px;max-width:410px}.titleNav button{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-radius:3px;background:#273f3e;border:1px solid #57706a;color:#f8f4e9;font-size:18px;font-weight:650;text-align:left;box-shadow:none}
+#intro .titleNav button[hidden],#intro #devBanner[hidden]{display:none!important}.titleNav button:first-child{background:#d5ad70;border-color:#d5ad70;color:#1b302c}.titleNav button:hover{background:#36574f;color:#fff}.titleNav button:first-child:hover{background:#edc98e;color:#1b302c}
+.titleNav button span{font-size:14px;opacity:.65}.titleFoot{margin-top:25px;font-size:11px;letter-spacing:.07em;color:#b4c6ba}.titleFoot #buildIntro{background:none;padding:0;color:#a5b9aa;border:0;text-align:left}.titleFoot #buildIntro small{display:none}
+.titleArt{position:relative;overflow:hidden;background:linear-gradient(150deg,#304a45,#17292c)}.titleArt canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 47%;filter:saturate(.85) contrast(1.03)}
+.titleArt:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#172c2d 0%,transparent 24%),linear-gradient(0deg,#142727 0%,transparent 24%)}
+.artCaption{position:absolute;z-index:2;left:8%;bottom:7%;color:#fff5d9;font-size:12px;letter-spacing:.2em}.artCaption strong{display:block;font-size:26px;letter-spacing:.01em;margin-top:8px}
+.menuSub{position:absolute;inset:0;z-index:4;background:#102827ee;display:flex;align-items:center;justify-content:center;padding:22px}.menuSub[hidden]{display:none}.menuSub .menuBox{width:min(660px,95vw);max-height:88vh;overflow:auto;background:#f2f0e6;color:#263a35;padding:26px;border:1px solid #b3bdac;border-radius:5px;box-shadow:0 24px 60px #0007}
+.menuBox h2{margin:0 0 14px}.menuBox .menuBack{margin-top:16px}.slotList{display:grid;gap:9px}.slotRow{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid #bec9bb;padding:12px;border-radius:4px;background:#fff}.slotRow small{display:block;margin-top:5px;color:#60766b}
+.bindRow{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #d6dacf;padding:7px 0;gap:10px}.bindRow button{min-width:110px;background:#e2e8db;border:1px solid #9daea0;border-radius:4px;color:#253d34}
+#gameSavedIcon{position:fixed;z-index:18;right:20px;top:80px;padding:12px 19px;background:#173e32;color:#e8f5e4;border:1px solid #71aa80;box-shadow:0 5px 20px #0004;border-radius:5px;font-weight:700;pointer-events:none}
+#gameSavedIcon[hidden]{display:none}#titleLegacy{margin-top:12px;font-size:12px}#titleLegacy summary{cursor:pointer}.menuBox #saveTransfer{margin-top:12px;text-align:left}#intro #devControls{margin-top:10px;background:none}#intro #devControls[hidden]{display:none}
+@media(max-width:700px){#intro .panel{grid-template-columns:1fr}.titleArt{position:absolute;inset:0;opacity:.24}.titleLeft{background:linear-gradient(90deg,#122728e8,#142a2bb0);padding:25px}.titleNav{max-width:none}.titleArt:after{display:none}}
+
+
+/* V6: restrained industrial HUD, explicit save dialog and audio controls. */
+#stats{gap:0;flex-wrap:wrap;background:#192b29ed;border:1px solid #5c7268;border-radius:4px;box-shadow:0 3px 12px #0002;padding:5px 3px;max-width:94vw}
+#stats .hudStat{background:none;border:0;border-radius:0;box-shadow:none;min-height:36px;padding:5px 13px;gap:0;border-right:1px solid #62726977}
+#stats .hudStat:last-child{border-right:0}#stats .hudStat:first-child{display:none}#stats .hudIcon{display:none}
+#stats .statReading small{font:500 10px Arial,sans-serif;text-transform:none;letter-spacing:.03em;color:#b9c7bf}
+#stats .statReading>span{font:600 16px Arial,sans-serif;color:#f7f4e8;font-variant-numeric:tabular-nums}
+#objective[hidden],#firstShiftTip[hidden]{display:none!important}
+#firstShiftTip{position:fixed;z-index:3;left:50%;top:28%;transform:translateX(-50%);width:min(480px,86vw);padding:23px 28px;background:#142927f2;border:1px solid #a1b3a3;color:#f6f0df;border-radius:4px;text-align:left;pointer-events:none;opacity:1;transition:opacity .55s}
+#firstShiftTip.fading{opacity:0}#firstShiftTip strong{font-size:23px}#firstShiftTip p{line-height:1.5;margin:12px 0}#firstShiftTip small{color:#d7b577;font-weight:700}
+#audioSettings{display:grid;gap:10px;margin-bottom:20px}.audioRow{display:grid;grid-template-columns:minmax(110px,1fr) minmax(95px,1.5fr) 45px;align-items:center;gap:12px}.audioRow input{width:100%;accent-color:#51785e}.audioRow output{text-align:right;font-variant-numeric:tabular-nums}
+.confirmActions{display:flex;gap:12px;justify-content:flex-end}.confirmActions button{min-width:84px}#overwriteYes{background:#9c3f30;color:#fff}
+@media(max-width:600px){#stats .hudStat{padding:3px 8px}#stats .statReading>span{font-size:13px}}
+#graffiti .graffitiPanel{width:min(850px,93vw);max-height:94vh;overflow:auto;background:#eae7da;border:1px solid #596b63;color:#273b34;padding:20px;text-align:left}#graffitiCanvas{display:block;width:100%;height:auto;max-height:65vh;object-fit:contain;touch-action:none;cursor:crosshair;border:2px solid #64706a;background:#e7e3d5}#graffitiCanvas:focus{outline:2px solid #82988b;outline-offset:2px}.graffitiActions{display:flex;justify-content:space-between;gap:12px;margin-top:12px}#graffitiDelete{background:#a23f34;color:#fff}.titleNav #resumeShift:not([hidden]){background:#d5ad70;border-color:#d5ad70;color:#1b302c}.titleNav #resumeShift[hidden]+#play{background:#d5ad70;border-color:#d5ad70;color:#1b302c}
+
+/* R1 family: clean enamel panels, tangerine controls, softer rounded corners. */
+:root{--ink:#344449;--yellow:#f49c32;--paper:#f0eee8;--aqua:#98faff}
+button,.pill{border-radius:14px;box-shadow:0 3px 7px #15202730}
+.panel,#firstShiftTip,#toast{border-radius:20px;box-shadow:0 12px 38px #15202742}
+.titleNav #resumeShift:not([hidden]),.titleNav #resumeShift[hidden]+#play{background:#f49c32;border-color:#f49c32;color:#152027}
+#audioSettings input{accent-color:#f49c32}
+#stats .statReading>span{color:#f0eee8}#stats .statReading small{color:#c5d8db}
+#progress{border-radius:18px}
 </style>
+<link rel="stylesheet" href="./src/mm-r2-ui.css">
 </head>
 <body>
-<div id="loading"><div>🥸 Loading all 15 floors of Mustache Mart…</div></div>
+<div id="loading"><div class="r2LoadingMark"><svg viewBox="0 0 120 44" aria-hidden="true" focusable="false"><path d="M60 17C47-1 31 0 20 14C11 24 5 18 4 7C-5 37 19 48 39 39C49 35 56 30 60 26C64 30 71 35 81 39C101 48 125 37 116 7C115 18 109 24 100 14C89 0 73-1 60 17Z" fill="currentColor"/></svg><span>Mustache Mart</span><small>Loading the superstore…</small></div></div>
 <div id="hud" hidden>
   <div id="stats" aria-label="Game progress and resources">
-    <span class="pill hudStat"><svg class="hudIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><rect x=".45" y=".45" width="23.1" height="23.1" rx="6.3" class="iconPlate"/><g class="iconInk" fill="none" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10 6.4 4h11.2l2.4 6"/><path d="M3 10h18v3.5a2.3 2.3 0 0 1-4.5.65 2.3 2.3 0 0 1-4.5 0 2.3 2.3 0 0 1-4.5 0 2.3 2.3 0 0 1-4.5-.65Z"/><path d="M5.5 15.8V21h13v-5.2M10 21v-5.2h4V21"/></g></svg><span class="statReading"><small>FLOOR</small><span id="floorStat">F01 / F15</span></span></span>
+    <span class="pill hudStat"><svg class="hudIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><rect x=".45" y=".45" width="23.1" height="23.1" rx="6.3" class="iconPlate"/><g class="iconInk" fill="none" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10 6.4 4h11.2l2.4 6"/><path d="M3 10h18v3.5a2.3 2.3 0 0 1-4.5.65 2.3 2.3 0 0 1-4.5 0 2.3 2.3 0 0 1-4.5 0 2.3 2.3 0 0 1-4.5-.65Z"/><path d="M5.5 15.8V21h13v-5.2M10 21v-5.2h4V21"/></g></svg><span class="statReading"><small>FLOOR</small><span id="floorStat">SUPERSTORE / 1 FLOOR</span></span></span>
     <span class="pill hudStat"><svg class="hudIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><rect x=".45" y=".45" width="23.1" height="23.1" rx="6.3" class="iconPlate"/><g class="iconInk" fill="none" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="3.2"/><path d="M6 9h1.4M16.6 15H18M12 10v4M10.9 10.8h2.2"/></g></svg><span class="statReading"><small>BALANCE</small><span id="money">$0.00</span></span></span>
     <span class="pill hudStat"><svg class="hudIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><rect x=".45" y=".45" width="23.1" height="23.1" rx="6.3" class="iconPlate"/><g class="iconInk" fill="none" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v17l-3-1.5-3 1.5-3-1.5L6 20Z"/><path d="M9 8h6M9 11h6M9 14h2.5"/><circle cx="15.5" cy="15.1" r="1.7"/></g></svg><span class="statReading"><small>WAGES</small><span id="pending">$0.00</span></span></span>
     <span class="pill hudStat"><svg class="hudIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><rect x=".45" y=".45" width="23.1" height="23.1" rx="6.3" class="iconPlate"/><g class="iconInk" fill="none" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m3.4 8.4 8.6-4.5 8.6 4.5v8L12 21l-8.6-4.6Z"/><path d="M3.4 8.4 12 13l8.6-4.6M12 13v8M8 6.1l8.6 4.6M16.6 10.7v4"/></g></svg><span class="statReading"><small>CARRYING</small><span id="carry">0 / 1</span></span></span>
     <span class="pill hudStat"><svg class="hudIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><rect x=".45" y=".45" width="23.1" height="23.1" rx="6.3" class="iconPlate"/><g class="iconInk" fill="none" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="4.1" y="7.5" width="15.8" height="12" rx="3"/><path d="M12 4v3.5M9.7 4h4.6M7.2 20.5h9.6M2 12h2M20 12h2"/><rect x="6.8" y="10.1" width="10.4" height="5.8" rx="1.4"/><path d="M9.2 12.9h.2M14.6 12.9h.2M9.7 17.5c1 .9 3.6.9 4.6 0"/></g></svg><span class="statReading"><small>ROBOTS</small><span id="robots">0</span></span></span>
   </div>
-  <div class="pill" id="objective">Collect a can from the delivery dock, then stock the nearest shelf.</div>
+  <div id="objective" hidden></div><div id="firstShiftTip" hidden><strong>Welcome to Mustache Mart</strong><p>Go to the back to pick up stock to stock the shelves.</p><small id="tipConfirm">Press F to confirm</small></div>
   <div id="buildChip">UPDATED BUILD · 2026.11.06.2</div>
   <div id="devCrabPanel" hidden role="group" aria-label="Developer giant crab controls">
     <div class="devCrabTitle"><span>DEV / CRAB OVERRIDE</span><span id="devCrabState" aria-live="polite">NORMAL 7-FLOOR RULE</span></div>
@@ -445,31 +493,42 @@ button:active:not(:disabled){transform:translateY(1px)}
 
 
   <div id="crosshair"></div>
-  <div id="lookPrompt" hidden>CLICK ON THE GAME TO RESTORE MOUSE LOOK</div>
+  <div id="lookPrompt" hidden></div>
   <div id="prompt" class="pill" hidden></div>
-  <div id="toast"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
   <div id="payReceipt" role="status" aria-live="polite" aria-hidden="true"><div class="eyebrow">PAYROLL / TRANSACTION APPROVED</div><div class="amount" id="receiptAmount">$0.00</div><div class="line"><span>PAY WINDOW · STAFF WAGES</span><span id="receiptNumber">#0001</span></div><div class="foot">MUSTACHE MART · THANK YOU FOR YOUR SERVICE</div></div>
   <div id="routingStatus" hidden aria-live="polite">INVENTORY → CLAW → AISLE 01</div>
   <div id="pickupStatus" hidden>RECEIVING / PRODUCTS READY · HOLD E TO LOAD</div>
-  <div id="progress"><span id="progressText">0 / 144,000 stocked</span><div id="progress-track"><div id="progress-bar"></div></div></div>
-  <div class="pill" id="help">WASD move · Mouse look · G ride the King Crab · B place conveyor anywhere · Z rotate belt/direction · K attach item claw · X sell · Hold E 6 sec to repair robots · F ride platform · L ladder · C climb · Esc pause</div>
+  <div id="progress"><div class="r2ProgressCaption">STORE PROGRESS</div><span id="progressText">0 / 144,000 stocked</span><div id="progress-track"><div id="progress-bar"></div></div></div>
+  <div class="pill" id="help">WASD move · Mouse look · G ride the King Crab · B place conveyor anywhere · Z rotate belt/direction · J sorting junction · K attach item claw · X sell · Hold E 6 sec to repair robots · F ride platform · L ladder · C climb · Esc pause</div>
 </div>
 <div class="dialog open" id="intro">
-  <div class="panel">
-    <h1>MUSTACHE<br>MART 🥸</h1>
-    <div id="buildIntro">UPDATED EDITION · BUILD 2026.11.06.2
-      <small>Natural crab after 7 completed floors · Buy King of the Crab to tame and ride it · Stops raids permanently</small>
-    </div>
-    <div id="devBanner">DEVELOPMENT MODE · $1,000,000 in testing credit available</div>
+ <div class="panel">
+  <section class="titleLeft">
+   <div class="titleMark"><span class="r2LogoEmblem"><svg viewBox="0 0 120 44" aria-hidden="true" focusable="false"><path d="M60 17C47-1 31 0 20 14C11 24 5 18 4 7C-5 37 19 48 39 39C49 35 56 30 60 26C64 30 71 35 81 39C101 48 125 37 116 7C115 18 109 24 100 14C89 0 73-1 60 17Z" fill="currentColor"/></svg></span><span>RETAIL SIMULATION</span></div>
+   <h1>MUSTACHE<br><span>MART</span></h1>
+   <p class="titleTag">Your shift starts here.<br>One giant store. Build it one shelf at a time.</p>
+   <nav class="titleNav" aria-label="Main menu">
+    <button id="resumeShift" type="button" hidden>Continue game</button>
+    <button id="play" type="button">New play</button>
+    <button id="savedGames" type="button">Saved Games</button>
+    <button id="settings" type="button">Settings</button>
+    <button id="leaveGame" type="button">Leave Game</button>
+    <button id="pauseSave" type="button" hidden>Save Game</button>
+    
+   </nav>
+   <div id="devBanner">DEVELOPMENT MODE · $1,000,000 in testing credit available</div>
     <div id="devControls">
       <button type="button" id="devEnable">Enable $1,000,000 Developer Mode</button>
       <small id="devStatus" aria-live="polite">Developer Mode can be enabled here even if you forgot #dev in the address.</small>
     </div>
-    <div id="saveOriginStatus" role="status" aria-live="polite"></div>
-    <p><strong>15 floors. 144,000 products. One grand opening.</strong><br>The inventory warehouse is all the way at the BACK of the store. Begin by carrying a single can through long aisles. After completing seven floors, a giant robot crab patrols and attacks unfinished floors every 20 minutes of active gameplay. Earn 1¢ on lower racks, 2¢ using a step ladder and 3¢ with the telescopic ladder extension. Collect pay at the front window, then visit Mustache Mike for tools and economy contracts.</p>
-    <p class="hint">WASD to walk · E to collect / stock · HOLD E for 6 seconds near broken robots · F to ride the nearest purchased motorized platform · G to mount/dismount the tamed crab · mouse or arrow keys to aim · E near Mike for upgrades · R at elevator · B to place a free conveyor · Space to jump (upgrade) · L to place a ladder · C to climb, W/S to move up/down · X to sell equipment · Buy a stocker robot at Mike's to automatically deploy it. Reassign its floor and aisle in Mike's management panel.</p>
-    <button id="play">Start your shift</button> <button id="reset">Reset this game's saved progress</button>
-    <div id="saveTransfer"><strong>Save backup &amp; recovery</strong>
+    
+   <div class="titleFoot"><div id="buildIntro">UPDATED EDITION · BUILD V5 <small>Superstore</small></div><p>144,000 products · 30 aisles · 1 superstore</p></div>
+  </section>
+  <section class="titleArt" id="titleArt" aria-label="Mustache Mike artwork"><div class="artCaption">MUSTACHE MART / STAFF OF THE MONTH<strong>Mustache Mike</strong></div></section>
+  <div id="savedPanel" class="menuSub" hidden><section class="menuBox"><h2>Saved Games</h2><p>Choose a saved shift. Press Command + S (Ctrl + S on Windows) while playing to save.</p><div id="shiftSlots" class="slotList"></div>
+   <details id="titleLegacy"><summary>Backup and recovery tools</summary><div id="saveOriginStatus" role="status" aria-live="polite"></div>
+    <button id="reset" type="button">Reset current save</button><div id="saveTransfer"><strong>Save backup &amp; recovery</strong>
       <p class="hint">Missing skills after switching ports? Check <a href="http://127.0.0.1:8000/#dev" target="_blank" rel="noopener">port 8000</a> or <a href="http://127.0.0.1:8011/#dev" target="_blank" rel="noopener">port 8011</a> in the SAME browser; whichever one holds your original save is the correct one. If needed, export there, then import here. Your old save is not deleted.</p>
       <div class="saveActions"><button type="button" id="saveNow">Save progress now</button><button type="button" id="saveExport">Download save backup</button>
         <label for="saveImportFile" class="saveFileLabel">Import save backup
@@ -492,13 +551,18 @@ button:active:not(:disabled){transform:translateY(1px)}
         <div id="saveRecoveryList" role="status" aria-live="polite"></div>
       </div>
     </div>
-    <p class="hint">Your saved progress, including purchased skill levels, is stored in your browser at its original address and port. If your skills look reset, STOP and use the original browser and port (often 8000 instead of 8011). Do NOT click Reset. Import a backup here if you have one. Enable Developer Mode with the button above for $1,000,000 testing funds. No Electron needed.</p>
-  </div>
+    </details>
+   <button class="menuBack" id="savedBack">Back</button></section></div>
+  <div id="savePicker" class="menuSub" hidden><section class="menuBox" aria-label="Save game"><h2>Save Game</h2><p>Choose an existing file or create a new one.</p><div id="saveTargets" class="slotList"></div><button id="savePickerBack" class="menuBack" type="button">Back</button></section></div>
+  <div id="overwritePanel" class="menuSub" hidden><section class="menuBox" role="alertdialog" aria-modal="true" aria-labelledby="overwriteTitle"><h2 id="overwriteTitle">Are you sure? This will delete all prior data in this save file.</h2><p id="overwriteDetail"></p><div class="confirmActions"><button id="overwriteNo" type="button">No</button><button id="overwriteYes" type="button">Yes</button></div></section></div>
+  <div id="settingsPanel" class="menuSub" hidden><section class="menuBox"><h2>Settings</h2><h3>Audio</h3><div id="audioSettings"></div><h3>Key bindings</h3><p>Select a control, then press its new key. Conflicting keys swap automatically.</p><div id="bindingList"></div><button id="bindingsReset">Restore defaults</button> <button class="menuBack" id="settingsBack">Back</button></section></div>
+ </div>
 </div>
+<div id="gameSavedIcon" role="status" aria-live="polite" hidden>✓ Game Saved</div>
 <div class="dialog" id="shop" role="dialog" aria-modal="true" aria-labelledby="shopTitle">
- <div class="panel"><div class="shopHeader"><div class="mikePortrait" aria-hidden="true"><div class="eyes"><i></i><i></i></div><div class="moustache">⌣</div></div><div class="shopIdentity"><div class="shopEyebrow">MUSTACHE MART · CUSTOMER SERVICE</div><h2 id="shopTitle">Mustache Mike</h2><p>Concierge robotics · Equipment, automation and economy contracts</p></div></div>
+ <div class="panel"><div class="shopHeader"><div class="mikePortrait" aria-hidden="true"><svg class="r2MikeAvatar" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="r2MikeShell" x2=".8" y2="1"><stop stop-color="#fff"/><stop offset=".65" stop-color="#e6e1e7"/><stop offset="1" stop-color="#aeb5c5"/></linearGradient><linearGradient id="r2MikeVisor" x2="0" y2="1"><stop stop-color="#344454"/><stop offset=".6" stop-color="#121b2a"/><stop offset="1" stop-color="#080d15"/></linearGradient></defs><rect x="1" y="1" width="118" height="118" rx="23" fill="#245b80"/><path d="M19 120V102Q19 85 40 82H80Q101 85 101 102V120" fill="url(#r2MikeShell)"/><path d="M34 120V98Q34 90 43 90H77Q86 90 86 98V120" fill="#24589c"/><rect x="44" y="99" width="32" height="13" rx="4" fill="#ffcf62"/><text x="60" y="108" text-anchor="middle" font-size="8" font-weight="bold" fill="#20384a">MIKE</text><rect x="12" y="43" width="18" height="31" rx="9" fill="#ff9828"/><rect x="90" y="43" width="18" height="31" rx="9" fill="#ff9828"/><rect x="21" y="25" width="78" height="63" rx="28" fill="url(#r2MikeShell)" stroke="#fff" stroke-width="2"/><rect x="29" y="33" width="62" height="47" rx="21" fill="url(#r2MikeVisor)"/><path d="M40 53Q46 43 52 53M68 53Q74 43 80 53" fill="none" stroke="#67f4ff" stroke-width="5" stroke-linecap="round"/><path d="M60 65C51 55 45 59 40 65Q34 69 32 61Q31 78 47 76Q54 76 60 70Q66 76 73 76Q89 78 88 61Q86 69 80 65C75 59 69 55 60 65Z" fill="#fff6ef"/><path d="M28 32Q25 11 47 8H73Q95 11 92 32Z" fill="#f9f5f0"/><path d="M36 30Q61 22 93 30L100 35Q80 39 54 35L35 37Z" fill="#285a9b"/><path d="M60 19Q53 12 48 19Q44 22 42 17Q41 27 51 26L60 23L69 26Q79 27 78 17Q76 22 72 19Q67 12 60 19Z" fill="#293449"/></svg></div><div class="shopIdentity"><div class="shopEyebrow">MUSTACHE MART · CUSTOMER SERVICE</div><h2 id="shopTitle">Mustache Mike</h2><p>Concierge robotics · Equipment, automation and economy contracts</p></div></div>
   <p>Available funds: <strong id="shopMoney">$0.00</strong> · Collect manual wages at the payroll counter to fund upgrades.</p>
-  <div id="shopTabs" role="group" aria-label="Upgrade categories"><button id="tab-tools" type="button" aria-pressed="true" class="selected">Equipment &amp; automation</button><button id="tab-skills" type="button" aria-pressed="false">Skill tree</button><button id="tab-economy" type="button" aria-pressed="false">Economy contracts</button></div><div id="shopitems"></div><button id="shopClose">Back to work (E / Click)</button>
+  <div id="shopTabs" role="group" aria-label="Upgrade categories"><button id="tab-tools" type="button" aria-pressed="true" class="selected">Equipment &amp; automation</button><button id="tab-skills" type="button" aria-pressed="false">Skill tree</button><button id="tab-economy" type="button" aria-pressed="false">Economy contracts</button></div><div id="shopitems"></div><button id="shopClose">Back to work (E)</button>
  </div>
 </div>
 <div class="dialog" id="coinflip" role="dialog" aria-modal="true" aria-labelledby="coinTitle" aria-describedby="coinDescription">
@@ -526,19 +590,20 @@ button:active:not(:disabled){transform:translateY(1px)}
      <path d="M26 13L32 9L38 13M26 53L32 57L38 53" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
     </svg>
    </div>
-   <div class="elevatorHeading"><small>MUSTACHE MART / LIFT CONTROL 01</small><h2 id="elevatorTitle">Select your floor</h2><p>Fifteen levels of retail inventory. Select a lit floor number to travel.</p></div>
-   <div class="elevatorCurrent" id="elevatorCurrent">CURRENT FLOOR <strong>01</strong></div>
+   <div class="elevatorHeading"><small>MUSTACHE MART / FAST TRAVEL</small><h2 id="elevatorTitle">Choose your destination</h2><p>Travel directly between the six stations on the same floor.</p></div>
+   <div class="elevatorCurrent" id="elevatorCurrent">CURRENT STATION</div>
   </header>
   <div class="elevatorOverview">
    <div><span>BUILDING PROGRESS</span><strong id="elevatorProgress">0% complete</strong></div>
-   <div><span>FLOORS COMPLETE</span><strong id="elevatorComplete">0 / 15</strong></div>
-   <div><span>OPEN FLOORS</span><strong>15 accessible</strong></div>
+   <div><span>PRODUCTS STOCKED</span><strong id="elevatorComplete">0 / 144,000</strong></div>
+   <div><span>STORE LAYOUT</span><strong>30 aisles</strong></div>
   </div>
-  <div class="elevatorDirectoryLabel"><span><span class="elevatorPulse"></span> READY FOR DESTINATION</span><span id="elevatorDestination">F01 · CURRENT LANDING</span></div>
-  <div id="elevatorlist" aria-label="Elevator floor destinations"></div>
-  <div class="elevatorFooter"><span><span class="elevatorPulse"></span> DOORS OPEN · AUTOMATIC SERVICE</span><button id="elevatorClose" type="button">Close panel</button></div>
+  <div class="elevatorDirectoryLabel"><span><span class="elevatorPulse"></span> READY FOR DESTINATION</span><span id="elevatorDestination">SUPERSTORE · CURRENT STATION</span></div>
+  <div id="elevatorlist" aria-label="Fast Travel destinations"></div>
+  <div class="elevatorFooter"><span><span class="elevatorPulse"></span> READY · SAME FLOOR</span><button id="elevatorClose" type="button">Close panel</button></div>
  </div>
 </div>
+<div class="dialog" id="graffiti" role="dialog" aria-modal="true" aria-labelledby="graffitiTitle"><section class="panel graffitiPanel"><h2 id="graffitiTitle">Bathroom marker</h2><p>Draw on the second stall with your mouse. Press Delete to erase the drawing, or E to put the marker back.</p><canvas id="graffitiCanvas" width="1024" height="640" tabindex="0" aria-label="Draw on the bathroom stall"></canvas><div class="graffitiActions"><button id="graffitiDelete" type="button">Delete</button><button id="graffitiClose" type="button">Put marker back</button></div></section></div>
 <div class="dialog" id="end"><div class="panel">
  <h2>GRAND OPENING 🎉</h2><p>Every shelf is full. Surely the customers will come…</p>
  <div id="endingDay">Day 1 · Customers: 0</div>

@@ -1,6 +1,7 @@
 // Pure, deterministic first-person collision model (world units are metres).
 // Player radius is shared by player movement and automated collision regression tests.
 import {AISLES,BAYS,DOCK,aisleX,bayZ,WAREHOUSE_CRATE_SOURCES,WAREHOUSE_STORAGE_LAYOUT} from './rules.mjs';
+import {MEGA,REAR_SHIFT,LAST_BAY,rackBlocked,EXPRESS_STATIONS,BATHROOM_WALLS,bathroomDoorBox} from './mega-layout.mjs';
 export const PLAYER_RADIUS=.34;
 // One shared layout contract for the payroll window, its physical solid,
 // the renderer, and the E interaction. Back faces deliberately intersect the
@@ -19,27 +20,23 @@ export const PAYROLL_LAYOUT=Object.freeze({
  interactionRadius:3.4
 });
 const boxes=[
+ ...BATHROOM_WALLS,
  // Front-of-store physical customer service and payroll counters.
  {name:'Mike service counter',x:1.5,z:-8.65,hx:2.37,hz:1.07},
  {name:'Mike concierge chassis',x:1.5,z:-10.48,hx:.53,hz:.51},
  {name:'Payroll counter',x:PAYROLL_LAYOUT.x,z:PAYROLL_LAYOUT.counterZ,hx:2.75,hz:PAYROLL_LAYOUT.counterDepth/2},
  {name:'Payroll wall-mounted facade',x:PAYROLL_LAYOUT.x,z:PAYROLL_LAYOUT.fasciaZ,hx:2.85,hz:PAYROLL_LAYOUT.fasciaDepth/2},
- {name:'Elevator housing',x:23,z:-11.4,hx:2.75,hz:.47},
+ ...EXPRESS_STATIONS.flatMap(e=>{const sign=e.angle===0?1:-1;return [{name:'Fast travel back wall '+e.id,x:e.x,z:e.z-sign*.55,hx:6.75/3.2,hz:.12},...[-1,1].flatMap(side=>[{name:'Fast travel side wall '+e.id,x:e.x+side*2.05,z:e.z+sign*1.25,hx:.075,hz:1.75},{name:'Fast travel front pier '+e.id,x:e.x+side*2.90/1.6,z:e.z+sign*2.88,hx:.78/3.2,hz:.12}])];}),
  // Receiving desk, terminal, racking and pallets are solid.
  {name:'Receiving loading counter',x:DOCK.x,z:DOCK.z,hx:2.35,hz:1.47},
- {name:'Receiving terminal',x:DOCK.x+2.2,z:95.8,hx:.5,hz:.4},
- {name:'Receiving rotated warehouse divider',x:WAREHOUSE_STORAGE_LAYOUT.divider.x,z:WAREHOUSE_STORAGE_LAYOUT.divider.z,hx:.38,hz:2.55},
- {name:'Receiving shutter',x:WAREHOUSE_STORAGE_LAYOUT.shutter.x,z:WAREHOUSE_STORAGE_LAYOUT.shutter.z,hx:5.6,hz:.24}
+ {name:'Receiving terminal',x:DOCK.x+2.2,z:95.8+REAR_SHIFT,hx:.5,hz:.4}
 ];
 // Real cashier lanes: grounded POS counter, belt housing and bagging areas.
 for(const x of [32,57,70,83]){
  boxes.push({name:'Cashier checkout lane',x,z:1.7,hx:1.73,hz:3.7,floor:0});
 }
-// Replace the old invisible stock-pallet blockers with precisely visible crates.
-for(const crate of WAREHOUSE_CRATE_SOURCES){
- boxes.push({name:'Warehouse inventory pallet '+crate.id,x:crate.x,z:crate.z,hx:1.11,hz:1.05});
-}
-for(let z=6;z<98;z+=20)for(const x of [-9.44,102.48]){
+// All inventory cartons and floor stock piles are intentionally non-solid.
+for(let z=6;z<MEGA.back-2;z+=20)for(const x of [-9.44,MEGA.right-.52]){
  // The fire exit at z=85 must never be obstructed by a phantom upright.
  if(x<0&&z===86)continue;
  boxes.push({name:'Structural wall column',x,z,hx:.29,hz:.29});
@@ -49,14 +46,9 @@ const overlaps=(x,z,b,r)=>Math.abs(x-b.x)<b.hx+r&&Math.abs(z-b.z)<b.hz+r;
 export function isBlocked(x,z,floor=0,radius=PLAYER_RADIUS){
  if(!Number.isFinite(x)||!Number.isFinite(z)||radius<0)return true;
  // Building walls: no physical access outside the supermarket.
- if(x-radius< -9.73||x+radius>102.72||z-radius< -12.36||z+radius>100.42)return true;
+ if(x-radius< -9.73||x+radius>MEGA.right-.28||z-radius< -12.36||z+radius>MEGA.back-.28)return true;
  // High-bay shelving is continuous along every rack, not just at one bay center.
- if(z+radius>11.75&&z-radius<91.25){
-   for(let a=0;a<AISLES;a++){
-     const dx=Math.abs(x-aisleX(a));
-     if(dx+radius>2.56&&dx-radius<4.25)return true;
-   }
- }
+ if(rackBlocked(x,z,radius))return true;
  for(const b of boxes)if((b.floor===undefined||b.floor===floor)&&overlaps(x,z,b,radius))return true;
  // Sliding entrance glass is a physical boundary before or after opening.
  // Do not let the player walk outside before the game ends.
@@ -65,9 +57,10 @@ export function isBlocked(x,z,floor=0,radius=PLAYER_RADIUS){
 }
 // Moving machines and built conveyor segments are collidable as well.
 // The world state comes from the caller, so the module stays renderer-independent.
-export function blockedEquipment(s,x,z,radius=PLAYER_RADIUS){
+export function blockedEquipment(s,x,z,radius=PLAYER_RADIUS,options={}){
  if(!s)return false;
  const floor=s.floor;
+ if(overlaps(x,z,bathroomDoorBox(!!s.bathroomOpen),radius))return true;
  for(let a=0;a<AISLES;a++){
    const built=s.belts?.[floor]?.[a]||0;
    for(let segment=0;segment<built;segment++){
@@ -78,17 +71,21 @@ export function blockedEquipment(s,x,z,radius=PLAYER_RADIUS){
  for(const belt of s.freeBelts||[]){
   if(belt.floor!==floor)continue;
   const alongX=belt.dir%2===1;
-  if(Math.abs(x-belt.x)<(alongX?1.33:.63)+radius&&Math.abs(z-belt.z)<(alongX?.63:1.33)+radius)return true;
+  if(Math.abs(x-belt.x)<(belt.junctionMode||alongX?1.33:.63)+radius&&Math.abs(z-belt.z)<(belt.junctionMode||!alongX?1.33:.63)+radius)return true;
  }
+ // Claw supports are solid (the attached belt is already checked above).
+ for(const c of s.claws||[]){if(c.floor===floor&&Math.abs(x-c.x)<.49+radius&&Math.abs(z-c.z-.31)<.27+radius)return true;}
  // Pallet jack is a moving solid for pedestrians, but drivers can exit freely.
  if(s.pallet&&s.pallet.floor===floor&&!s.pallet.driving&&Math.hypot(x-s.pallet.x,z-s.pallet.z)<.65+radius)return true;
- for(const bot of s.robots||[]){
+ if(!options.ignoreRobots)for(const bot of s.robots||[]){
    if(bot.placed&&bot.floor===floor&&Math.hypot(x-bot.x,z-bot.z)<.61+radius)return true;
  }
+ // A robot can board the particular ladder assigned to its current shelf.
+ if(options.ignoreRobots)for(const l of s.ladders||[]){if(l.id!==options.boardLadderId&&l.floor===floor&&Math.abs(x-l.x)<.39+radius&&Math.abs(z-l.z)<.37+radius)return true;}
  // Every purchased lift occupies physical space; active drivers are not
  // blocked by their own platform when calculating navigation.
  for(const c of (s.platforms?.length?s.platforms:(s.levels?.cart?[s.cart]:[]))){
-   if(c.floor===floor&&!c.mounted&&Math.hypot(x-(c.x??aisleX(c.aisle)),z-c.z)<.84+radius)return true;
+   if(c.id!==options.boardPlatformId&&c.floor===floor&&!c.mounted&&Math.hypot(x-(c.x??aisleX(c.aisle)),z-c.z)<.84+radius)return true;
  }
  return false;
 }

@@ -1,34 +1,50 @@
 import * as THREE from 'three';
+import {moldedGeometry,softFinish} from './mm-r1-world.js';
+import {mountFixturePallet} from './mm-fixtures.js';
+import {mountR2} from './mm-r2-models.js';
+import {shippingLabelTexture} from './textures.js';
 
+// Fixed, bounded caches for geometry and exact shipping-label variants.
+// Shared resources are session-owned and must not be disposed on world rebuild.
+const cartonGeometry=new Map(),labelMaterials=new Map();
+const own=resource=>{resource.userData.mmSessionShared=true;return resource;};
+const labelPlane=own(new THREE.PlaneGeometry(.30,.21));
+let sharedCartonMaterials=null;
+function labelMaterial(variant){
+ if(labelMaterials.has(variant))return labelMaterials.get(variant);
+ const t=shippingLabelTexture(variant),m=new THREE.MeshStandardMaterial({map:t,roughness:.88,side:THREE.FrontSide});
+ // Bound retained memory. Overflow is world-owned and follows ordinary disposal.
+ if(labelMaterials.size<256){own(t);own(m);labelMaterials.set(variant,m);}return m;
+}
+export function cartonCacheStats(){return {geometry:cartonGeometry.size,labels:labelMaterials.size,maxLabels:256};}
 // Single packing-carton model shared by pickup inventory and backroom props.
 // Presentation-only; there is no item creation or transfer logic in this file.
 export function cartonMaterials(){
- return {
-  cardboard:new THREE.MeshStandardMaterial({color:'#b9976b',roughness:.91}),
-  light:new THREE.MeshStandardMaterial({color:'#d7b98e',roughness:.9}),
-  tape:new THREE.MeshStandardMaterial({color:'#e9dfc9',roughness:.77}),
+ if(sharedCartonMaterials)return sharedCartonMaterials;
+ sharedCartonMaterials={
+  cardboard:softFinish('#cb9659',0,.80),
+  light:softFinish('#deb57d',0,.82),
+  tape:softFinish('#f0c58c',0,.64),
   label:new THREE.MeshStandardMaterial({color:'#f5f0dc',roughness:.95}),
   ink:new THREE.MeshStandardMaterial({color:'#46504c',roughness:.77}),
   wood:new THREE.MeshStandardMaterial({color:'#98734b',roughness:.91}),
   slat:new THREE.MeshStandardMaterial({color:'#694c36',roughness:.91})
  };
+ for(const material of Object.values(sharedCartonMaterials))own(material);return sharedCartonMaterials;
 }
 export function addPackedCarton({round,parent,x,y,z,materials,variant=0,scale=1}){
  const g=new THREE.Group();g.name='boxedInventoryCarton';g.position.set(x,y,z);g.scale.setScalar(scale);parent.add(g);
  // Treat all six cardboard faces, tape and labels as ONE proportional object.
  // The wide-store transform cannot stretch their offsets apart.
  g.userData.keepProportion=true;g.userData.cartonDimensions={width:1.02,height:.67,depth:.94};
- const R=(w,h,d,material,px,py,pz)=>{
-  const mesh=round(w,h,d,material,g);mesh.position.set(px,py,pz);return mesh;
- };
- R(1.02,.67,.94,variant%3===0?materials.light:materials.cardboard,0,0,0);
- R(.11,.682,.95,materials.tape,0,.005,0);
- R(.90,.027,.16,materials.tape,0,.346,.0);
- R(.30,.21,.018,materials.label,-.20,-.06,-.479);
- for(let i=0;i<6;i++){
-  R(.009+(i%2)*.012,.13,.021,materials.ink,-.31+i*.040,-.075,-.493);
- }
- for(let i=0;i<2;i++)R(.13,.03,.018,materials.ink,.15+i*.10,-.15,-.49);
+ const source=mountR2(g,'ProductShippingCarton');
+ // Keep the individual shared material meshes directly under the original
+ // carton group, so proportional transforms and resource ownership stay intact.
+ for(const mesh of [...source.children])g.add(mesh);g.remove(source);
+ g.userData.r2Authored='ProductShippingCarton';
+ const label=new THREE.Mesh(labelPlane,labelMaterial(variant));
+ label.name='blenderShippingLabel';label.position.set(-.20,-.005,-.479);label.rotation.y=Math.PI;g.add(label);
+ g.userData.blenderCarton=true;
  return g;
 }
 export function addInventoryPallet({round,parent,materials,x=0,z=0,width=2.1,depth=1.82}){
@@ -37,10 +53,13 @@ export function addInventoryPallet({round,parent,materials,x=0,z=0,width=2.1,dep
  // Without this, widened aisles shrink each individual face but move boxes
  // apart, leaving malformed gaps and stretched inventory pallets.
  g.userData.keepProportion=true;g.userData.palletDimensions={width,depth};
- const deck=round(width,.16,depth,materials.wood,g);deck.position.y=.20;
- for(const xx of [-width*.38,0,width*.38]){
-  const foot=round(.20,.21,depth*.86,materials.slat,g);
-  foot.position.set(xx,.10,0);
- }
+ mountFixturePallet(g,width,depth);
  return g;
+}
+
+// Unlabeled moving cargo uses the same authored carton scaled to the
+// original load envelope. The outer group retains existing animation transforms.
+export function addCargoCarton(parent,w,h,d,x,y,z,name='conveyorInventoryCarton'){
+ const root=new THREE.Group();root.name=name;root.position.set(x,y,z);parent.add(root);
+ mountR2(root,'ProductShippingCarton',{sx:w/1.02,sy:h/.674,sz:d/.9455});return root;
 }

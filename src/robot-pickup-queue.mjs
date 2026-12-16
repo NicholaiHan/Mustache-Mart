@@ -1,6 +1,7 @@
 // Deterministic FIFO service at each actual warehouse dock, boxed crate,
 // conveyor, free belt and stock pile. No rendering dependencies.
 // Tickets are stored on the robot, so a save/reload preserves order.
+import {LAST_BAY} from './mega-layout.mjs';
 import {ROBOT_CLEARANCE} from './robot-traffic.mjs';
 export const TEN_INCHES_METERS=.254;
 export const ROBOT_SPAWN_PITCH=ROBOT_CLEARANCE+TEN_INCHES_METERS;
@@ -28,16 +29,18 @@ export function queueWaitingPoint(bot,rank){
  const src=bot.source;
  if(!src)return null;
  const n=Math.max(0,rank);
+ if(n===0)return {x:src.x,z:src.z};
  // The front position is the true pickup point. Behind it, a *single-file*
  // line stands at least 10 inches clear of the next physical robot body.
  // Main warehouse sources queue along the open rear crosswalk, avoiding shelves.
  if(src.type==='dock'||src.type==='crate'){
-  const direction=src.type==='dock'?-1:src.crateId===1?-1:1;
+  if(src.type==='crate'&&src.crateId===1)return {x:src.x,z:src.z-Math.min(n,ACTIVE_QUEUE_SLOTS)*ROBOT_SPAWN_PITCH};
+  const direction=src.type==='dock'?-1:1;
   return {x:src.x+direction*Math.min(n,ACTIVE_QUEUE_SLOTS)*ROBOT_SPAWN_PITCH,
    z:src.z};
  }
  // Belt and pile queues run along the length of their working aisle.
- return {x:src.x,z:Math.max(11.2,Math.min(90.2,src.z+n*ROBOT_SPAWN_PITCH))};
+ return {x:src.x,z:Math.max(11.2,Math.min(LAST_BAY+9,src.z+n*ROBOT_SPAWN_PITCH))};
 }
 export function pickupAvailable(s,source,floor){
  if(!source)return false;

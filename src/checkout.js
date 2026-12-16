@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import {mountR2} from './mm-r2-models.js';
+import {r1Finish,softFinish} from './mm-r1-world.js';
 // Floor 1: four grounded, operational-looking point-of-sale lanes.
 // A separate loop animates checkout belts; checkout inventory is deliberately
 // independent from the warehouse delivery system.
@@ -7,12 +9,12 @@ export const CHECKOUT_Z=1.8;
 export function createCheckout({getWorld,getFloor,round,textLabel}){
  let carriers=[],laneRoots=[];
  const steel=new THREE.MeshStandardMaterial({color:'#899c9b',metalness:.65,roughness:.28});
- const body=new THREE.MeshStandardMaterial({color:'#e3e4dd',metalness:.16,roughness:.46});
+ const body=r1Finish('enamel');
  const dark=new THREE.MeshStandardMaterial({color:'#303c40',roughness:.82});
- const black=new THREE.MeshStandardMaterial({color:'#202a2d',roughness:.4});
- const gold=new THREE.MeshStandardMaterial({color:'#c08b50',metalness:.34,roughness:.48});
+ const black=r1Finish('glass');
+ const gold=r1Finish('orange');
  const paper=new THREE.MeshStandardMaterial({color:'#d6c6a9',roughness:.85});
- const display=new THREE.MeshBasicMaterial({color:'#9bd8c6'});
+ const display=new THREE.MeshBasicMaterial({color:'#98faff'});
  const mustache=new THREE.MeshStandardMaterial({color:'#f1f0e8',metalness:.12,roughness:.52});
  function fixture(parent,w,h,d,mat,x,y,z){
   const obj=round(w,h,d,mat,parent);obj.position.set(x,y,z);return obj;
@@ -50,11 +52,10 @@ export function createCheckout({getWorld,getFloor,round,textLabel}){
     }
    }
    // POS console and scanner at the customer-facing end.
-   fixture(lane,1.85,1.15,1.23,body,.1,.65,-3.23);
+   mountR2(lane,'CheckoutCabinet',{x:.1,y:.075,z:-3.23,sx:1.85/1.82,sy:1.15/1.18,sz:1.23/1.27});
    fixture(lane,2.05,.12,1.48,steel,.1,1.27,-3.23);
    fixture(lane,.63,.14,.5,dark,-.45,1.39,-3.32); // scanner
-   fixture(lane,.52,.7,.13,black,.39,1.79,-3.46); // angled payment screen
-   fixture(lane,.43,.46,.038,display,.39,1.82,-3.548);
+   mountR2(lane,'CheckoutTerminal',{x:.39,y:1.79,z:-3.46,sx:.52/.528,sy:.7/.348,sz:.13/.24});
    fixture(lane,.12,.23,.18,black,-.46,1.54,-2.89); // handheld scanner cradle
    const keypad=fixture(lane,.32,.07,.39,black,-.46,1.41,-2.83);
    fixture(lane,.26,.038,.09,display,-.46,1.47,-2.94);
@@ -64,20 +65,6 @@ export function createCheckout({getWorld,getFloor,round,textLabel}){
    }
    const scannerGlass=fixture(lane,.41,.02,.28,black,-.45,1.472,-3.34);
    const scanLight=fixture(lane,.26,.02,.03,display,-.45,1.493,-3.38);
-   for(let row=0;row<3;row++)
-    fixture(lane,.27,.016,.012,paper,.39,1.83+row*.086,-3.577);
-   // Actual flat mustache silhouette on the cash register: not two bulbs.
-   const moustachePath=new THREE.Shape();
-   moustachePath.moveTo(-.17,.025);
-   moustachePath.bezierCurveTo(-.09,.095,-.04,.066,0,.028);
-   moustachePath.bezierCurveTo(.04,.066,.09,.095,.17,.025);
-   moustachePath.bezierCurveTo(.13,-.04,.06,-.05,0,.0);
-   moustachePath.bezierCurveTo(-.06,-.05,-.13,-.04,-.17,.025);
-   const moustacheBadge=new THREE.Mesh(new THREE.ShapeGeometry(moustachePath),mustache);
-   moustacheBadge.position.set(.39,1.59,-3.535);lane.add(moustacheBadge);
-   for(const dx of [-.256,.256])fixture(lane,.035,.69,.035,steel,.39+dx,1.81,-3.561);
-   for(const dy of [-.32,.32])fixture(lane,.53,.034,.035,steel,.39,1.81+dy,-3.561);
-   moustacheBadge.position.set(.39,1.57,-3.588);
    // Bagging/receipt and checkout light supported by actual hardware.
    fixture(lane,1.3,.11,.87,steel,1.04,1.26,-3.35);
    fixture(lane,.52,.37,.33,body,1.02,1.48,-3.3);

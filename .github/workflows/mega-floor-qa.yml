@@ -1,0 +1,44 @@
+name: Mega floor browser QA
+on:
+  push:
+    branches: [mega-floor-core, visual-overhaul-v2, visual-structural-v3, robot-access-visual-v4, v5-menu-logistics, v6-save-audio-hud, v7-bathroom-architecture, blender-v8-environment, blender-v8-fixtures, blender-v8-bathroom, blender-v8-robots, blender-v8-mike, blender-v8-crab, blender-v8-final, rounded-r1-stocker, r1-full-style-overhaul]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix .qa playwright@1.51.1
+      - run: .qa/node_modules/.bin/playwright install --with-deps chromium
+      - run: node tests/r1-world-style.qa.mjs
+      - run: node tests/r1-stocker.qa.mjs
+      - run: node tests/mega-routing.qa.mjs
+      - run: node tests/visual-v2.qa.mjs
+      - run: node tests/visual-v3.qa.mjs
+      - run: node tests/robot-v4.qa.mjs
+      - run: node tests/movement-v5.qa.mjs
+      - run: node tests/session-v6.qa.mjs
+      - run: node tests/bathroom-v7.qa.mjs
+      - run: node tests/blender-stage1.qa.mjs
+      - run: node tests/blender-stage2.qa.mjs
+      - run: node tests/blender-stage3.qa.mjs
+      - run: node tests/blender-stage4.qa.mjs
+      - run: node tests/blender-stage5.qa.mjs
+      - run: node tests/blender-stage6.qa.mjs
+      - run: node tests/blender-stage7.qa.mjs
+      - run: node tests/blender-stage8.qa.mjs
+      - run: node tests/mega-browser.qa.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mega-floor-preview
+          path: |
+            mega-floor-preview.png
+            visual-v3-previews/*.png
+          if-no-files-found: ignore

@@ -1,9 +1,13 @@
 import * as THREE from 'three';
+import {mountR2} from './mm-r2-models.js';
+import {softFinish} from './mm-r1-world.js';
+import {mountArchitecture} from './mm-architecture.js';
+import {brushedMetalTexture} from './textures.js';
 // Interactive fire exit and grand opening doors. Both are built on Floor 1 only.
 // Fire exit intentionally reveals a blocked brick service wall; not an actual egress route.
 export function createDoors({getWorld,getFloor,round,cube,textLabel}){
  let firePivot=null,fireOpen=false,entryLeft=null,entryRight=null,entryOpen=false,entryTriggered=false;
- const mat=(color,metalness=.12,roughness=.62)=>new THREE.MeshStandardMaterial({color,metalness,roughness});
+ const mat=(color,metalness=.12,roughness=.62)=>softFinish(color,metalness,roughness);
  function build(){
    firePivot=entryLeft=entryRight=null;fireOpen=entryOpen=entryTriggered=false;
    if(getFloor()!==0)return;
@@ -118,25 +122,27 @@ export function createDoors({getWorld,getFloor,round,cube,textLabel}){
    label.rotation.y=Math.PI/2;label.position.set(.195,3.48,1.49);firePivot.add(label);
    const warning=textLabel('PUSH BAR TO OPEN',1.66,.23,'#e4e5df','#3c514c',29,'interior');
    warning.rotation.y=Math.PI/2;warning.position.set(.19,2.39,1.49);firePivot.add(warning);
+   mountArchitecture(firePivot,'FireDoorHardware');
    const emergency=round(.095,.16,.14,new THREE.MeshBasicMaterial({color:'#f5d382'}),firePivot);
    emergency.position.set(.19,3.77,2.67);
    // Double-panel front entrance with inset panes, metal rails, and sliding mechanism.
-   const frameMat=mat('#59686a',.67,.31);
-   const glazing=new THREE.MeshStandardMaterial({color:'#b8ebff',emissive:'#77c6ff',emissiveIntensity:.32,metalness:.04,roughness:.08,transparent:true,opacity:.61,depthWrite:false});
-   const leftPost=round(.22,5.58,.42,frameMat);leftPost.position.set(42.6,2.79,-12.33);
-   const rightPost=round(.22,5.58,.42,frameMat);rightPost.position.set(50.4,2.79,-12.33);
-   const track=round(7.91,.21,.52,frameMat);track.position.set(46.5,5.57,-12.31);
-   const threshold=round(7.9,.12,.61,mat('#abb1ae',.65,.32));threshold.position.set(46.5,.06,-12.31);
+   const entranceFirst=world.children.length;
+   const brushMap=brushedMetalTexture();const frameMat=mat('#667580',.76,.30);frameMat.map=brushMap;frameMat.bumpMap=brushMap;frameMat.bumpScale=.002;
+   const glazing=new THREE.MeshStandardMaterial({color:'#d1e6ef',emissive:'#9ab8c8',emissiveIntensity:.10,metalness:.04,roughness:.08,transparent:true,opacity:.61,depthWrite:false});
+   mountArchitecture(world,'EntranceFrame',46.5,0,-12.33);
    entryLeft=new THREE.Group();entryRight=new THREE.Group();world.add(entryLeft,entryRight);
    for(const [g,side] of [[entryLeft,-1],[entryRight,1]]){
-     g.position.set(46.5+side*1.86,0,-11.91);
-     const pane=round(3.5,4.65,.055,glazing,g);pane.position.y=2.45;
-     for(const xx of [-1.73,1.73]){const rail=round(.11,4.65,.16,mat('#8d999a',.62,.27),g);rail.position.set(xx,2.45,.035);}
-     for(const yy of [.17,4.78]){const rail=round(3.6,.13,.16,mat('#829093',.62,.31),g);rail.position.set(0,yy,.035);}
+     g.position.set(46.5+side*1.90,0,-11.91);
+     const pane=round(3.70,4.65,.055,glazing,g);pane.position.y=2.45;
+     mountR2(g,'InteriorEntranceLeaf',{displayName:'r2SlidingDoorLeaf'});
      const handle=round(.12,1.15,.15,mat('#d2d7d5',.65,.22),g);handle.position.set(-side*.37,2.25,.15);
    }
+   const transom=round(7.6,.62,.12,glazing);transom.position.set(46.5,5.12,-12.02);
+   const transomRail=round(7.75,.12,.25,frameMat);transomRail.position.set(46.5,4.86,-12.02);
    const title=textLabel('GRAND OPENING  •  KEEP CLOSED',7.2,.67,'#e6e9e3','#364744',41,'interior');
    title.position.set(46.5,6.25,-12.05);world.add(title);
+   // Entrance spans must match the actual widened masonry aperture.
+   for(const obj of world.children.slice(entranceFirst))obj.userData.proportionFixed=true;
  }
  function nearFire(x,z){return getFloor()===0&&Math.hypot(x+6.5,z-85)<4.8;}
  function nearEntrance(x,z){return getFloor()===0&&Math.hypot(x-46.5,z+8.3)<5.2;}
@@ -146,8 +152,8 @@ export function createDoors({getWorld,getFloor,round,cube,textLabel}){
    const k=Math.min(1,dt*5.5);
    if(firePivot)firePivot.rotation.y+=((fireOpen?1.35:0)-firePivot.rotation.y)*k; // positive rotation swings left-wall door INTO shop (+X)
    if(entryLeft&&entryRight){
-     entryLeft.position.x+=((46.5-1.86-(entryOpen?1.76:0))-entryLeft.position.x)*k;
-     entryRight.position.x+=((46.5+1.86+(entryOpen?1.76:0))-entryRight.position.x)*k;
+     entryLeft.position.x+=((46.5-1.90-(entryOpen?1.76:0))-entryLeft.position.x)*k;
+     entryRight.position.x+=((46.5+1.90+(entryOpen?1.76:0))-entryRight.position.x)*k;
    }
  }
  return {build,update,nearFire,nearEntrance,toggleFire,openEntrance,isEntranceOpen:()=>entryOpen,isFireOpen:()=>fireOpen};

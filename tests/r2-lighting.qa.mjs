@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import {registerHooks} from 'node:module';
+import {R2_LIGHTING as L,lightingWeights,shadowRefresh,r2FinishCalibration} from '../src/mm-r2-lighting-profile.mjs';
+import {POLISH_PROFILE as P} from '../src/mm-polish-profile.mjs';
+import {BATHROOM as B,REAR_WALK} from '../src/mega-layout.mjs';
+assert.deepEqual(lightingWeights(8,20),{retail:1,receiving:0,bathroom:0});
+assert.deepEqual(lightingWeights(40,418),{retail:0,receiving:1,bathroom:0});
+assert.deepEqual(lightingWeights(298,415),{retail:0,receiving:0,bathroom:1});
+for(let x=-10;x<=303;x+=3)for(let z=-12;z<=419;z+=4){const w=Object.values(lightingWeights(x,z));assert(w.every(v=>v>=0&&v<=1));assert(Math.abs(w.reduce((a,b)=>a+b,0)-1)<1e-10);}
+for(let z=REAR_WALK-10;z<REAR_WALK+10;z+=.1)assert(Math.abs(lightingWeights(40,z+.1).receiving-lightingWeights(40,z).receiving)<.01);
+assert(P.shadowMapSize===1024&&P.shadowRadius===28&&P.exposure===1.04);
+const timing={minInterval:P.shadowMinIntervalMs,idleInterval:P.shadowIdleIntervalMs};
+assert(!shadowRefresh({...timing,elapsed:100,travel:1}));
+assert(shadowRefresh({...timing,elapsed:150,travel:.31}));
+assert(!shadowRefresh({...timing,elapsed:160,travel:.01}));
+assert(shadowRefresh({...timing,elapsed:360,travel:0}));
+assert(shadowRefresh({...timing,elapsed:1,travel:15}));
+assert(shadowRefresh({...timing,dirty:true,elapsed:0,travel:0}));
+assert(r2FinishCalibration(.8,0,0).envMapIntensity<r2FinishCalibration(.25,.7,.1).envMapIntensity);
+assert.equal(r2FinishCalibration(.3,.1,.4,10).emissiveIntensity,2.4);
+const vendor=new URL('../vendor/three.module.js',import.meta.url).href;
+registerHooks({resolve(specifier,context,nextResolve){return nextResolve(specifier==='three'?vendor:specifier,context);}});
+const THREE=await import(vendor);
+const {createStudioLighting}=await import('../src/studio-lighting.js');
+const scene=new THREE.Scene(),key=new THREE.DirectionalLight(),sky=new THREE.HemisphereLight();
+scene.add(key,sky);const renderer={shadowMap:{}};
+const warn=console.warn;console.warn=()=>{};let lighting;try{lighting=createStudioLighting(renderer,scene,key,sky);}finally{console.warn=warn;}
+lighting.update(8,20,1,{logicalX:8,immediate:true});
+assert.equal(lighting.stats().weights.retail,1);assert.equal(lighting.stats().shadowRefreshes,1);
+lighting.update(8,20,100,{logicalX:8});assert.equal(lighting.stats().shadowRefreshes,1);
+lighting.update(400,415,101,{logicalX:298,immediate:true});
+assert.equal(lighting.stats().weights.bathroom,1);assert.equal(lighting.stats().shadowRefreshes,2);
+assert.equal(lighting.stats().ambient,L.bathroom.ambient);assert(!lighting.stats().fillShadow&&!lighting.stats().shadowAutoUpdate);
+key.intensity=.41;lighting.update(400,415,102,{logicalX:298,ending:true});assert.equal(key.intensity,.41,'preserve ending light animation');
+lighting.update(8,20,103,{logicalX:8,immediate:true});assert.equal(key.intensity,L.retail.direct);
+lighting.dispose();
+console.log('PASS R2 zone blends, material calibration, throttled single shadow map, teleport refresh, ending light preservation and fallback');

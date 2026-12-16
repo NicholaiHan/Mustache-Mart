@@ -1,0 +1,276 @@
+/* R2 reference-sheet interface: welcoming cream, tangerine, slate blue and cyan.
+   Presentation only: original controls, IDs, bindings and save/economy logic stay intact. */
+:root {
+ --r2-deep:#17354b;--r2-blue:#245b80;--r2-blue-bright:#286a91;--r2-cream:#fff3df;
+ --r2-gold:#ffc34a;--r2-orange:#f69b29;--r2-cyan:#59e9ff;--r2-ivory:#fffaf4;
+ --r2-muted:#53677a;--r2-line:#e5d9c3;--ink:#233444;--yellow:var(--r2-gold);--paper:#fdfcfa;
+ --r2-shadow:0 8px 24px #15253530,0 2px 4px #15253520;
+}
+body{font-family:"Helvetica Neue",Arial,sans-serif}
+button{border:1px solid #b97512;border-radius:13px;background:linear-gradient(180deg,#ffe18a,#ffc24a 55%,#f3a432);color:#213446;box-shadow:inset 0 1px 1px #fff9,0 3px 0 #a96619,0 5px 10px #21324320;font-weight:800}
+button:hover:not(:disabled){filter:brightness(1.06)}
+button:active:not(:disabled){transform:translateY(2px)}
+button:disabled{background:#f4efe6;color:#617283;border-color:#bdc9d5;box-shadow:none}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #13b9d9;outline-offset:3px}
+.panel{background:linear-gradient(150deg,#fffdf9,#fdfbf9);border:2px solid #a3bfdb;border-radius:23px;box-shadow:0 25px 80px #0d1b29b0,inset 0 1px 0 #fff;padding:26px;color:var(--ink)}
+.panel h2,.panel h3,.menuBox h2,.menuBox h3{color:#243b52;font-weight:850}
+.hint,.shopHeader p{color:#53677a}
+.dialog{background:#142637b8;backdrop-filter:blur(5px)}
+#loading{background:radial-gradient(ellipse at center,#487199,#1b2f42 75%);color:white}
+.r2LoadingMark{display:grid;justify-items:center;gap:10px;font-size:30px;text-shadow:0 3px #172d42;font-weight:900}
+.r2LoadingMark svg{width:94px;color:var(--r2-gold);filter:drop-shadow(0 4px 0 #b56722)}
+.r2LoadingMark small{font-size:13px;color:#f6f1e9;font-weight:650}
+#stats{background:none;border:0;box-shadow:none;padding:0;gap:7px;max-width:calc(100vw - 28px);flex-wrap:wrap}
+#stats .hudStat{background:linear-gradient(165deg,#446d95f5,#22384ef5);border:1px solid #90b2d4;border-radius:16px;box-shadow:inset 0 1px 0 #f1eade66,0 3px 8px #15283b55;gap:8px;padding:6px 11px;min-height:46px}
+#stats .hudStat:first-child{display:none}
+#stats .hudStat:last-child{border-right:1px solid #90b2d4}
+#stats .hudIcon{display:block;width:31px;height:31px}
+.hudIcon .iconPlate{fill:#5f8bb8;stroke:#e7dcc8}
+.hudIcon .iconInk{stroke:#fff}
+.hudStat:nth-child(2) .iconPlate{fill:#ffcc57;stroke:#fff0aa}
+.hudStat:nth-child(2) .iconInk{stroke:#693900}
+.hudStat:nth-child(3) .iconPlate{fill:#527aa2;stroke:#ece3d3}
+.hudStat:nth-child(3) .iconInk{stroke:#fff}
+.hudStat:nth-child(4) .iconPlate{fill:#5889b9;stroke:#ebe1cf}
+.hudStat:nth-child(4) .iconInk{stroke:#fff}
+.hudStat:nth-child(5) .iconPlate{fill:#214e72;stroke:#79deee}
+.hudStat:nth-child(5) .iconInk{stroke:#aaf7ff}
+#stats .statReading small{font:700 10px "Helvetica Neue",Arial,sans-serif;letter-spacing:.06em;color:#f9f6f0}
+#stats .statReading>span{font:850 16px "Helvetica Neue",Arial,sans-serif;color:#fff;letter-spacing:.005em}
+#buildChip{background:#27415ae8;color:#fdfbf9;border:1px solid #9ebddc;border-radius:13px;font-size:11px}
+#progress{width:330px;max-width:54vw;background:linear-gradient(160deg,#fffdf9f5,#faf7f3f5);border:1px solid #9abada;border-radius:16px;padding:10px 13px;color:#293e53;box-shadow:var(--r2-shadow)}
+.r2ProgressCaption{font-size:9px;font-weight:900;letter-spacing:.13em;color:#496a8b;margin-bottom:4px}
+#progress-track{height:9px;background:#ede5d6;border:1px solid #b6cade;border-radius:10px}
+#progress-bar{background:linear-gradient(90deg,#4c7fb2,#37d9f3);border-radius:10px;box-shadow:0 0 7px #42dfff80}
+#prompt,#lookPrompt,#help,#routingStatus,#pickupStatus{background:#fffaf5f2;color:#293f54;border:1px solid #abc8e4;border-radius:12px;box-shadow:var(--r2-shadow)}
+#routingStatus,#pickupStatus{border-left:4px solid #ffb936}
+#lookPrompt{font-weight:850}
+#toast{background:linear-gradient(150deg,#fffefb,#faf7f2);color:#22374c;border:2px solid #709dca;border-top:5px solid #5486b8;box-shadow:var(--r2-shadow);font-weight:850;border-radius:16px}
+#crosshair{border:2px solid #fff;box-shadow:0 0 0 1px #25394c,0 0 7px #47e4f8}
+#firstShiftTip{background:linear-gradient(140deg,#2d5072,#21384e);color:#fff;border:1px solid #9fc0e1;border-radius:19px}
+#firstShiftTip small{color:#ffdb85}
+#payReceipt{background:linear-gradient(160deg,#fffdf8,#fcfbf9);border:1px solid #9dbcdb;border-top:5px solid #5383b2;color:#263b50;border-radius:17px}
+#payReceipt .amount{color:#386088}
+#payReceipt .eyebrow,#payReceipt .foot{color:#516981}
+#payReceipt .line{border-color:#e5d8c1}
+#intro,#intro .panel{background:#1b2e41;color:#fff}
+.titleLeft{background:radial-gradient(ellipse at 0 0,#4773a0,transparent 65%),linear-gradient(150deg,#264360,#172838)}
+.titleLeft:before{background:radial-gradient(circle,#fff2 1px,transparent 1.4px);background-size:34px 34px;opacity:.2}
+.titleMark{display:flex;align-items:center;gap:14px;color:#f4efe6;font-size:10px;letter-spacing:.17em;margin-bottom:18px}
+.r2LogoEmblem{display:grid;place-items:center;width:72px;height:48px;color:#ffc94e;filter:drop-shadow(0 3px 0 #a76416)}
+.r2LogoEmblem svg{width:65px}
+#intro .titleLeft h1{font-family:"Helvetica Neue",Arial,sans-serif;font-size:clamp(42px,6.2vw,98px);line-height:.9;letter-spacing:-.055em;color:#fdfcfa;text-shadow:0 4px 0 #2f5274,0 7px 0 #142535,0 12px 25px #0d1a2660;font-weight:950}
+#intro .titleLeft h1 span{color:#ffce53;text-shadow:0 4px 0 #b8781f,0 7px 0 #162738}
+.titleTag{color:#f6f1ea;line-height:1.55}
+.titleNav button{border-radius:14px;background:linear-gradient(180deg,#4b759e,#305274);border:1px solid #87acd1;color:#fff;box-shadow:inset 0 1px 0 #f0e8db66,0 3px 0 #1a2e41;font-weight:800}
+.titleNav button:hover{background:#5684b2;color:#fff}
+.titleNav #resumeShift:not([hidden]),.titleNav #resumeShift[hidden]+#play,.titleNav button:first-child{background:linear-gradient(180deg,#ffe18a,#ffbf45);border-color:#ffdb8c;color:#24374a;box-shadow:0 4px 0 #ab681e}
+.titleNav #resumeShift:not([hidden]):hover,.titleNav #resumeShift[hidden]+#play:hover,.titleNav button:first-child:hover{background:#ffdb77;color:#24374a}
+.titleFoot,.titleFoot #buildIntro{color:#ece3d3}
+.titleArt{background:radial-gradient(ellipse at 50% 50%,#7aa1c8,#213243)}
+.titleArt canvas{filter:saturate(1.04) contrast(1.02)}
+.titleArt:after{background:linear-gradient(90deg,#213243 0%,transparent 23%),linear-gradient(0deg,#16222e 0%,transparent 27%)}
+.artCaption{color:#fff5df}
+.menuSub{background:#182b3de8}
+.menuSub .menuBox{background:linear-gradient(150deg,#fffdfb,#fbfaf6);color:#293f54;border:2px solid #a6c3df;border-radius:23px;box-shadow:0 24px 60px #0b1723aa}
+.slotRow{border:1px solid #eae0ce;background:#fff;border-radius:12px}
+.slotRow small,.saveRecoveryEntry small{color:#576f87}
+.bindRow{border-color:#f0e8db}
+.bindRow button{border-radius:10px;background:#f9f6f0;border:1px solid #9fbcd8;color:#294561}
+#audioSettings input{accent-color:#4e7eae}
+#saveTransfer,#saveRecoveryArea{background:#fdfcfa;border-color:#e7dbc7;color:#344c64;border-radius:13px}
+#saveTransfer>strong,#saveTransfer a,.saveRecoveryLinks a{color:#335a80}
+#saveTransfer button,#saveTransfer .saveFileLabel,.saveRecoveryLinks a,.saveRecoveryEntry button{border:1px solid #9dbbd8;background:#fdfcfa;color:#2f4f6f;border-radius:10px}
+#saveOriginStatus{background:#fdfbf9;border-color:#6c9ac7;color:#375068}
+#saveTransfer .saveFileLabel:focus-within{outline-color:#13b9d9}
+#gameSavedIcon{border-radius:13px;background:#32506d;border:1px solid #93b3d3;color:#fff}
+#shop .panel,#shop.skillTreeMode .panel,#shop.toolShopMode .panel{border-top:6px solid #6092c3}
+.shopHeader{border-color:#eae0cf}
+.shopEyebrow{color:#527ba5}
+.mikePortrait{width:92px;height:92px;background:#365f88;border:3px solid #ece3d3;border-radius:23px;box-shadow:0 5px 12px #24446333;overflow:hidden;display:block}
+.r2MikeAvatar{display:block;width:100%;height:100%}
+#shopMoney{color:#3d6e9f}
+#shopTabs button{background:#faf7f2;border:1px solid #9dbad6;color:#345473;border-radius:12px;font-weight:850}
+#shopTabs button.selected{background:linear-gradient(180deg,#598abb,#39638c);border-color:#4c79a5;color:white;box-shadow:inset 0 1px #eee5d777,0 2px 0 #254360}
+#shopTabs button:hover{border-color:#6c9bca}
+.upgrade,#shopitems .toolUpgrade,#shopitems .toolManagement{background:linear-gradient(155deg,#fff,#fdfcfa);border:1px solid #e6d9c4;border-radius:16px;box-shadow:0 4px 11px #23426012}
+.upgrade strong,#shopitems .toolUpgrade strong{color:#28435d}
+.upgrade small,#shopitems .toolUpgrade small{color:#52697f}
+.upgrade button,#shopitems .toolUpgrade button,#shopitems .skillNode button{background:linear-gradient(180deg,#5889b9,#3b658e);color:#fff;border:1px solid #4773a0;border-radius:10px;box-shadow:inset 0 1px #f0e8db60,0 2px 0 #264665}
+.upgrade button:disabled,#shopitems .toolUpgrade button:disabled,#shopitems .skillNode button:disabled{background:#f4efe6;color:#637587;border-color:#bccad8;box-shadow:none}
+#shopitems .toolUpgrade:hover{border-color:#7ea8d1;box-shadow:0 9px 25px #2e4f6f30}
+#shopitems .toolUpgrade::before{background:linear-gradient(90deg,#5688b9,#6ae9fa)}
+.toolsHeading,.skillTreeSummary{background:linear-gradient(125deg,#274767,#4574a2);border-color:#87acd1;border-radius:18px;color:#fff}
+.toolsHeading span,.toolsHeading small,.skillTreeSummary small{color:#f6f2eb}
+.toolsGroupTitle{color:#365574;border-color:#e6d9c4}
+#shopitems .upgradeFamily,#shopitems .upgradeStatus{color:#4c749b}
+#shopitems .upgradeRank,.skillTreeCount{background:#f8f4ee;color:#345372;border:1px solid #acc8e4;border-radius:9px}
+#shopitems .toolUpgrade .upgradeFooter{border-color:#efe8da}
+#shopitems .state-maxed .upgradeStatus{color:#8e6319}
+#shopitems .state-unaffordable .upgradeStatus{color:#9d692d}
+.skillLegend,.skillGraphFoot{color:#46627d}
+.skillViewport,.skillBoard{background-color:#192b3c;border-color:#799dc1}
+.skillBoard{background-image:radial-gradient(circle,#90b0cf3b 1px,transparent 1.3px),linear-gradient(90deg,transparent 49%,#90b0cf22 50%,transparent 51%)}
+.skillLane{background:linear-gradient(180deg,#7ba7d21e,transparent 50%);border-color:#7ba7d244}
+.skillLane h3,.skillLane small{color:#f7f3ec}
+.skillWire.wireActive{stroke:#59e9ff;filter:drop-shadow(0 0 4px #59e9ff99)}
+.skillWire.wireLocked{stroke:#849cb4}
+#shopitems .skillFoundation{background:linear-gradient(150deg,#35506b,#273b4f);border-color:#9bb7d3}
+#shopitems .skillFoundation.foundationActive{background:linear-gradient(150deg,#4a77a3,#325577);border-color:#78dce9}
+.skillFoundation span,.skillFoundation small{color:#f5f0e8}
+#shopitems .skillNode{background:linear-gradient(150deg,#fff,#f8f5ef);border-color:#85aad0}
+#shopitems .skillNode.state-locked{background:linear-gradient(150deg,#ebe1d1,#b2c0ce);border-color:#94a3b3;opacity:.88}
+#shopitems .skillNode.state-maxed{background:linear-gradient(150deg,#fff3c7,#f5deb0);border-color:#e1ac47}
+#shopitems .skillNode.state-maxed button:disabled{background:#f4dc9f;color:#75521c;border-color:#d7ae53}
+#elevator{background:#162738d9}
+#elevator .panel{background:#fdfbf9;border:3px solid #9ebddb;border-radius:22px;box-shadow:0 24px 80px #0d1a27bb}
+#elevator .elevatorHeader{background:linear-gradient(150deg,#284765,#45719d);border-bottom:4px solid #e7dbc7}
+#elevator .elevatorSymbol,#elevator .elevatorCurrent{background:#1f354a;border-color:#94b6d8;border-radius:14px;color:#79f1ff}
+#elevator .elevatorHeading small,#elevator .elevatorHeading p{color:#f7f3ed}
+#elevator .elevatorCurrent strong{color:#79f1ff}
+#elevator .elevatorOverview,#elevator .elevatorFooter{background:#f9f6f0;border-color:#e8dcc9;color:#395877}
+#elevator .elevatorOverview>div{border-color:#e8dcc9}
+#elevator .elevatorOverview span,#elevator .elevatorOverview strong,.elevatorFooter span{color:#395877}
+#elevator .elevatorDirectoryLabel,#elevatorlist{background:#fdfcfa;color:#42607e}
+#elevatorlist .elevatorFloor{background:linear-gradient(150deg,#fff,#faf7f2);border:1px solid #acc8e4;border-radius:15px;color:#33506d;box-shadow:inset 0 1px #fff,0 3px 0 #adc5dd,0 6px 12px #25466618}
+#elevatorlist .elevatorFloor:hover:not(:disabled){background:#fcfbf9;border-color:#6d99c5}
+#elevatorlist .elevatorFloor .floorNumber,#elevatorlist .elevatorFloor .floorState,#elevatorlist .elevatorFloor .floorPercent{color:#385470}
+#elevatorlist .elevatorFloor .floorBar{background:#ece3d3}
+#elevatorlist .elevatorFloor .floorBar i{background:#46cee6}
+#elevatorlist .elevatorFloor.isCurrent{background:linear-gradient(150deg,#476f97,#26425d);border-color:#84a9cd}
+#elevatorlist .elevatorFloor.isCurrent .floorNumber{color:#88f4ff}
+#elevatorlist .elevatorFloor.isCurrent .floorState,#elevatorlist .elevatorFloor.isCurrent .floorPercent{color:#fbf9f5}
+#elevatorClose{background:linear-gradient(180deg,#5788b9,#39628a);border-color:#4977a5;box-shadow:0 3px 0 #274562;border-radius:12px}
+#graffiti .graffitiPanel{background:#fdfcfa;color:#2b445c;border:2px solid #9ebcda;border-radius:20px}
+#graffitiCanvas{border:2px solid #789abb;border-radius:8px}
+#coinflip .panel{border-radius:24px}
+@media(max-width:900px){#intro .titleLeft{padding:clamp(19px,4vw,36px)}#stats .hudStat{gap:5px;padding:5px 8px;min-height:39px}#stats .hudIcon{width:26px;height:26px}#stats .statReading>span{font-size:13px}#stats .statReading small{font-size:9px}}
+@media(max-width:700px){#intro .titleLeft{background:linear-gradient(90deg,#1f354ae8,#24384bb8);padding:24px}.titleArt{opacity:.28}.titleLeft{justify-content:safe center}#intro .titleLeft h1{font-size:clamp(42px,10vw,66px)}.titleMark{margin-bottom:12px}.titleTag{margin-bottom:15px}.titleNav button{padding:11px 15px;font-size:15px}.titleFoot{margin-top:15px}.panel{padding:17px}.mikePortrait{width:64px;height:64px;border-radius:17px}#stats{top:9px;left:9px;gap:4px;max-width:calc(100vw - 18px)}#stats .hudStat{padding:4px 6px;border-radius:12px}#stats .hudIcon{width:24px;height:24px}#progress{left:9px;bottom:10px;max-width:46vw;width:260px;padding:7px 9px;font-size:10px}#help{right:9px;bottom:10px;max-width:49vw;font-size:9px}#buildChip{right:9px;top:101px;font-size:9px}#prompt{bottom:100px}#toast{top:130px;max-width:92vw}#elevator .elevatorHeader{padding:15px}#elevatorlist .elevatorFloor{min-height:98px}}
+@media(max-height:560px){.titleLeft{justify-content:safe center}.titleTag{margin-bottom:12px}.titleMark{margin-bottom:8px}.titleNav{gap:5px}.titleNav button{padding:8px 12px;font-size:15px}.titleFoot{margin-top:12px}#intro .titleLeft h1{font-size:clamp(38px,7vw,65px)}}
+@media(prefers-reduced-motion:reduce){button,#toast,#firstShiftTip{transition:none!important}.justPurchased{animation:none!important}}
+
+/* Screenshot review: prevent dark text on colored banners and inaccessible
+   top-of-menu content when developer controls make the column taller. */
+#shopitems .toolsHeading h3,#elevator .elevatorHeading h2{color:#fff}
+#intro .titleLeft{justify-content:safe center}
+#intro #devControls button{background:#446f99;border-color:#8eb0d2;color:#fff}
+#intro #devControls small{color:#f0e8db}
+@media(min-width:701px) and (max-height:800px){#intro .titleLeft{padding:24px 36px}.titleMark{margin-bottom:12px}.titleTag{margin-bottom:15px}.titleNav{gap:6px}.titleNav button{padding:10px 14px;font-size:16px}.titleFoot{margin-top:12px}#intro .titleLeft h1{font-size:clamp(44px,5.6vw,78px)}}
+
+/* R2 welcoming storefront palette. Solid reading surfaces prevent text
+   contrast from varying with the 3D background; orange is an accent, not body text. */
+:root{--ink:#20384a;--paper:#fffaf1;--r2-muted:#435967;--r2-line:#d5c7b3;--r2-shadow:0 8px 24px #17354b29,0 2px 4px #17354b1a}
+body{color:var(--ink)}
+.panel,.menuSub .menuBox{background:linear-gradient(150deg,#fffdfa,#fff3df);color:#20384a;border-color:#c9b89e}
+.panel h2,.panel h3,.menuBox h2,.menuBox h3{color:#20384a}
+.hint,.shopHeader p,.slotRow small,.saveRecoveryEntry small{color:#435967}
+#intro,#intro .panel{background:#fff3df;color:#20384a}
+#intro .titleLeft{background:radial-gradient(ellipse at 0 0,#fffefa,transparent 75%),linear-gradient(145deg,#fff7e8,#f5dec0);color:#20384a;justify-content:safe center}
+.titleLeft:before{background:radial-gradient(circle,#bb986830 1px,transparent 1.4px);opacity:.25}
+.titleMark,.titleTag,.titleFoot,.titleFoot #buildIntro{color:#344e5e}
+.titleMark{letter-spacing:.13em}
+#intro .titleLeft h1{color:#203e54;text-shadow:0 2px 0 #fff;line-height:1.02;letter-spacing:-.045em}
+#intro .titleLeft h1 span{color:#9a470b;text-shadow:0 2px 0 #fff}
+.r2LogoEmblem{color:#bc5d13;filter:drop-shadow(0 2px 0 #f8cf88)}
+.titleNav button{background:#fffdf8;border:1px solid #b6c3c8;color:#20384a;box-shadow:0 3px 0 #b9c5c9;line-height:1.3}
+.titleNav button:hover{background:#e3f2f6;color:#17354b}
+.titleNav button span{opacity:1;color:inherit}
+.titleNav #resumeShift:not([hidden]),.titleNav #resumeShift[hidden]+#play,.titleNav button:first-child{background:linear-gradient(180deg,#ffdc8e,#ffb64a);color:#263747;border-color:#c27b20;box-shadow:0 3px 0 #b87523}
+.titleNav #resumeShift:not([hidden]):hover,.titleNav #resumeShift[hidden]+#play:hover,.titleNav button:first-child:hover{background:#ffcf75;color:#263747}
+.titleArt{background:#27546b}
+.titleArt:after{background:linear-gradient(90deg,#244657 0%,transparent 17%),linear-gradient(0deg,#142e40 0%,transparent 35%)}
+.artCaption{color:#fff9ef;text-shadow:0 2px 5px #122c3f}
+#intro #devControls{background:#fffaf1;border-color:#d3bfa2;width:100%;box-sizing:border-box}
+#intro #devControls button{background:#245b80;border-color:#174667;color:#fff}
+#intro #devControls small{color:#435967}
+#titleLegacy,#titleLegacy summary{color:#344e5e}
+#stats .hudStat{background:#23475e;border-color:#7599a9;color:white}
+#stats .statReading small{color:#e6f3f7;font-size:11px}
+#stats .statReading>span{color:#fff;font-size:16px;line-height:1.15}
+#stats .hudIcon{flex-shrink:0}
+#buildChip{background:#23475e;color:#fff;border-color:#8ba7b5}
+#progress,#prompt,#lookPrompt,#help,#routingStatus,#pickupStatus,#objective{background:#fffaf1;color:#20384a;border:1px solid #c7b79f;border-radius:12px;box-shadow:var(--r2-shadow);line-height:1.45}
+#objective{padding:8px 12px}
+#progress{border-radius:16px}
+.r2ProgressCaption{color:#435967;font-size:11px}
+#progress-track{background:#d5e0e4;border-color:#a5b7bf}
+#progress-bar{background:linear-gradient(90deg,#237d9a,#59e9ff)}
+#toast{background:#fffaf1;color:#20384a;border-color:#c4b69d;border-top-color:#e89836;line-height:1.4}
+#firstShiftTip{background:#23475e;border-color:#7296a7;color:#fff}
+#payReceipt{background:#fffaf1;color:#20384a;border-color:#c7b79f;border-top-color:#e89836}
+#payReceipt .amount{color:#174d70}
+#payReceipt .eyebrow,#payReceipt .foot{color:#435967}
+#loading{background:radial-gradient(ellipse at center,#3d7894,#17354b 80%)}
+.r2LoadingMark small{color:#edf6f8}
+#shop .panel,#shop.skillTreeMode .panel,#shop.toolShopMode .panel{border-top-color:#eb9d3b}
+.shopEyebrow,#shopMoney{color:#245b80}
+.mikePortrait{background:#245b80;border-color:#b6d3dc}
+#shopTabs button{background:#fffdf8;color:#254559;border-color:#aebec6}
+#shopTabs button.selected{background:#245b80;color:white;border-color:#174667;box-shadow:inset 0 1px #ffffff60,0 2px 0 #17354b}
+.upgrade,#shopitems .toolUpgrade,#shopitems .toolManagement{background:linear-gradient(150deg,#fff,#fff7e8);border-color:#d2c5b0}
+.upgrade strong,#shopitems .toolUpgrade strong,#shopitems .skillNode strong{color:#20384a}
+.upgrade small,#shopitems .toolUpgrade small,#shopitems .skillNode small{color:#435967}
+.upgrade button,#shopitems .toolUpgrade button,#shopitems .skillNode button{background:#245b80;color:#fff;border-color:#174667;box-shadow:0 2px 0 #17354b;line-height:1.25}
+#shopitems .toolUpgrade button:hover:not(:disabled),#shopitems .skillNode button:hover:not(:disabled){background:#1b4b6b;color:#fff}
+button:disabled,.upgrade button:disabled,#shopitems .toolUpgrade button:disabled,#shopitems .skillNode button:disabled{background:#e3e8e8;color:#4b5b62;border-color:#aab8be;opacity:1}
+.toolsHeading,.skillTreeSummary{background:linear-gradient(125deg,#23475e,#245b80);color:#fff;border-color:#7499ac}
+#shopitems .toolsHeading h3,.skillTreeSummary strong,#elevator .elevatorHeading h2{color:white}
+.toolsHeading span,.toolsHeading small,.skillTreeSummary small{color:#edf6f8}
+.toolsGroupTitle{color:#254559;border-color:#d2c5b0}
+#shopitems .upgradeFamily,#shopitems .upgradeStatus,#shopitems .skillNode .upgradeFamily{color:#245b80}
+#shopitems .upgradeRank{background:#e6f0f4;color:#23475e;border-color:#b2c5cd}
+.skillTreeCount{background:#fff3d9;color:#513513;border-color:#e0b56b}
+#shopitems .state-maxed .upgradeStatus,#shopitems .state-unaffordable .upgradeStatus{color:#78501a}
+#shopitems .upgradeFooter{flex-wrap:wrap;align-items:center}
+#shopitems .toolUpgrade .upgradeInfo{min-width:0}
+#shopitems .upgradeInfo strong,#shopitems .upgradeInfo small{overflow-wrap:anywhere}
+.skillViewport,.skillBoard{background-color:#203d50;border-color:#7395a4}
+.skillBoard{height:2800px;background-image:radial-gradient(circle,#a6c4d33b 1px,transparent 1.3px),linear-gradient(90deg,transparent 49%,#a6c4d322 50%,transparent 51%)}
+.skillLane{height:2760px;background:linear-gradient(180deg,#83adbe20,transparent 50%);border-color:#8caebc66}
+.skillLane h3,.skillLane small{color:#eef8fa}
+#shopitems .skillFoundation{background:#294e65;color:#fff;border-color:#a8c2d0}
+#shopitems .skillFoundation.foundationActive{background:#245b80;border-color:#8be6ee}
+.skillFoundation span,.skillFoundation small,.skillFoundation strong{color:#fff}
+#shopitems .skillNode{height:248px;background:#fffaf1;border-color:#c2b49b;overflow:visible;gap:7px;padding:12px}
+#shopitems .skillNode.state-locked{background:#e8edf0;border-color:#a0b4be;opacity:1}
+#shopitems .skillNode.state-unaffordable{background:#fff3e0;border-color:#cfac72}
+#shopitems .skillNode.state-maxed{background:#fff0c2;border-color:#d7a94d}
+#shopitems .skillNode .upgradeInfo{gap:5px;flex:1;min-height:0;overflow:auto}
+#shopitems .skillNode strong{font-size:15px;line-height:1.25;max-height:none;overflow:visible;flex:none}
+#shopitems .skillNode small{font-size:12px;line-height:1.35;display:block;-webkit-line-clamp:unset;overflow:visible;flex:none}
+#shopitems .skillNode .upgradeMeta{font-size:10px;flex:none}
+#shopitems .skillNeeds{max-height:none;overflow:visible;flex:none}
+.skillRequirement{color:#694716;background:#f5e4c7;font-size:10px;white-space:normal}
+.skillRequirement.met{color:#20573d;background:#dcefe4}
+#shopitems .skillNode .upgradeFooter{flex:none;border-color:#c9d5db;min-height:32px}
+#shopitems .skillNode .upgradeStatus{font-size:10px}
+#shopitems .skillNode button{font-size:12px}
+#shopitems .skillNode.state-maxed button:disabled{color:#624415;background:#f7dea1;border-color:#d4ae56}
+.skillLegend,.skillGraphFoot{color:#435967}
+#elevator .panel{background:#fffaf1;border-color:#b8c5c9}
+#elevator .elevatorHeader{background:linear-gradient(150deg,#203f56,#245b80);border-bottom-color:#e8a141}
+#elevator .elevatorHeading small,#elevator .elevatorHeading p{color:#edf6f8}
+#elevator .elevatorOverview,#elevator .elevatorFooter,#elevator .elevatorDirectoryLabel,#elevatorlist{background:#fff6e7;color:#20384a}
+#elevator .elevatorOverview span,#elevator .elevatorOverview strong,.elevatorFooter span{color:#29495b}
+#elevatorlist .elevatorFloor{background:#fffdf8;color:#20384a;border-color:#b7c6cc}
+#elevatorlist .elevatorFloor:hover:not(:disabled){background:#e8f5f8;border-color:#749cad}
+#elevatorlist .elevatorFloor .floorNumber,#elevatorlist .elevatorFloor .floorState,#elevatorlist .elevatorFloor .floorPercent{color:#284b60}
+#elevatorlist .elevatorFloor.isCurrent{background:#245b80;border-color:#92b6c5}
+#elevatorlist .elevatorFloor.isCurrent .floorNumber{color:#b6f5ff}
+#elevatorlist .elevatorFloor.isCurrent .floorState,#elevatorlist .elevatorFloor.isCurrent .floorPercent{color:#fff}
+#elevatorClose{background:#245b80;color:white;border-color:#174667}
+#graffiti .graffitiPanel{background:#fffaf1;color:#20384a;border-color:#b7c6cc}
+#coinflip .panel{background:linear-gradient(150deg,#17354b,#23475e);color:#fff}
+#coinflip h2{color:#ffdf96}
+#end .panel{color:#fff}
+.menuSub .menuBox{max-height:90vh;overflow:auto}
+#saveTransfer,#saveRecoveryArea,#saveOriginStatus{background:#fff5e3;color:#20384a;border-color:#d4b88d}
+#saveTransfer>strong,#saveTransfer a,.saveRecoveryLinks a{color:#174d70}
+#saveTransfer button,#saveTransfer .saveFileLabel,.saveRecoveryLinks a,.saveRecoveryEntry button{background:#fffdf8;color:#20384a;border-color:#aebec6}
+@media(max-width:900px){#stats .statReading>span{font-size:13px}#stats .statReading small{font-size:10px}}
+@media(max-width:700px){#intro .titleLeft{background:#fff3df;padding:20px;justify-content:safe flex-start}.titleArt{opacity:0}.titleNav{max-width:none}.titleTag{font-size:14px}#intro .titleLeft h1{font-size:clamp(38px,9vw,62px);line-height:1.02}#stats .statReading>span{font-size:12px}#stats .statReading small{font-size:10px}#objective{max-width:70vw;top:110px}#help{font-size:10px;max-width:46vw}#prompt{font-size:13px;padding:9px 14px}#shopitems .upgradeFooter{gap:7px}}
+@media(max-height:560px){#intro .titleLeft{justify-content:safe flex-start}#intro .titleLeft h1{font-size:clamp(38px,6vw,60px)}}
+
+#shopitems .skillNode .upgradeInfo:focus-visible{outline:2px solid #237d9a;outline-offset:2px}
+#shopitems .toolManagement select{color:#20384a;background:#fffdf8;border-color:#aebec6}
+#intro .titleLeft{scroll-padding-block:16px}
