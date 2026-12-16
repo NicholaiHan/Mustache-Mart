@@ -15,6 +15,7 @@ const PUBLIC_FILES = new Map([
   ['/src/store-music.js', ['src/store-music.js', 'text/javascript; charset=utf-8']],
   ['/src/session-menu.mjs', ['src/session-menu.mjs', 'text/javascript; charset=utf-8']],
   ['/src/game.js', ['src/game.js', 'text/javascript; charset=utf-8']],
+  ['/src/coin-timeline.mjs', ['src/coin-timeline.mjs', 'text/javascript; charset=utf-8']],
   ['/src/coin-cinema.js', ['src/coin-cinema.js', 'text/javascript; charset=utf-8']],
   ['/src/mm-r3-blender-art.mjs', ['src/mm-r3-blender-art.mjs', 'text/javascript; charset=utf-8']],
   ['/src/r3-art/title.png', ['src/r3-art/title.png', 'image/png']],

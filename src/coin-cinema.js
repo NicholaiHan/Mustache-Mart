@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {R3_ART} from './mm-r3-blender-art.mjs';
-export const COIN_TIMING=Object.freeze({black:4.8,fall:1.65,hold:10,cameraHold:1.6});
+import {COIN_TIMING,advanceCoinClock,coinPhase} from './coin-timeline.mjs';
+export {COIN_TIMING};
 const gold=0xe9bd62;
 function faceTexture(heads){
  const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d'),g=x.createRadialGradient(170,130,20,256,256,280);g.addColorStop(0,'#fff1b6');g.addColorStop(.6,'#d1a048');g.addColorStop(1,'#8b5b1b');x.fillStyle=g;x.fillRect(0,0,512,512);
@@ -27,26 +28,26 @@ function sparks(){
 }
 export function createCoinCinema({renderer,worldScene,playerCamera,onLand,onResume,onFinish}){
  let active=null,last=null;
- function clear(){if(!active)return;active.studioCoin.userData.dispose();active.floorCoin.userData.dispose();active.sparks.dispose();active=null;document.body.classList.remove('coinCinematic');document.getElementById('coinCinemaOverlay').hidden=true;document.getElementById('coinFloorResult').hidden=true;}
+ function clear(){if(!active)return;renderer.shadowMap.autoUpdate=active.originalShadowAuto;active.studioCoin.userData.dispose();active.floorCoin.userData.dispose();active.sparks.dispose();active=null;document.body.classList.remove('coinCinematic');document.getElementById('coinCinemaOverlay').hidden=true;document.getElementById('coinFloorResult').hidden=true;}
  function start(result,point,now=performance.now()){
   clear();const stage=new THREE.Scene();stage.background=new THREE.Color(0x000000);const lens=new THREE.PerspectiveCamera(35,playerCamera.aspect,.1,30);lens.position.set(0,.1,5.5);lens.lookAt(0,.1,0);
   stage.add(new THREE.HemisphereLight('#fff6dc','#72501e',1.5));for(const [x,y,z,power,color] of [[-3,4,4,5,'#fff2c6'],[3,1,-2,5,'#f9a73a'],[0,-3,2,1.5,'#ffffff']]){const l=new THREE.DirectionalLight(color,power);l.position.set(x,y,z);stage.add(l);}
   const studioCoin=makeCoin(.8),floorCoin=makeCoin(.35),spark=sparks();stage.add(studioCoin,spark.mesh);worldScene.add(floorCoin);floorCoin.visible=false;
-  const shot=new THREE.PerspectiveCamera(54,playerCamera.aspect,.1,255);
+  const shot=new THREE.PerspectiveCamera(54,playerCamera.aspect,.2,55);
   const heading=new THREE.Vector3(point.x-playerCamera.position.x,0,point.z-playerCamera.position.z);if(heading.lengthSq()<.01)heading.set(0,0,-1);heading.normalize();
-  active={result,point,start:now,lastFrame:now,animationTime:0,landTime:null,stage,lens,studioCoin,floorCoin,sparks:spark,shot,heading,landed:false,resumed:false,phase:'black'};last={landed:result.landed,phase:'black',removed:false};
+  active={result,point,start:now,lastFrame:now,animationTime:0,landTime:null,originalShadowAuto:renderer.shadowMap.autoUpdate,stage,lens,studioCoin,floorCoin,sparks:spark,shot,heading,landed:false,resumed:false,phase:'black'};last={landed:result.landed,phase:'black',removed:false,blackFrames:0,floorFrames:0,landingRendered:false,landedFace:null,holdSeconds:null,blender:!!floorCoin.userData.blenderR3};renderer.shadowMap.autoUpdate=false;
   document.body.classList.add('coinCinematic');document.getElementById('coinCinemaOverlay').hidden=false;document.getElementById('coinCinemaCaption').textContent='THE SECRET FLIP';document.getElementById('coinFloorResult').hidden=true;
  }
  function render(now){
-  const a=active;if(!a)return false;a.animationTime+=Math.min(.5,Math.max(0,(now-a.lastFrame)/1000));a.lastFrame=now;const t=a.animationTime,B=COIN_TIMING.black,F=COIN_TIMING.fall;
-  if(t<B){const u=t/B;a.phase='black';a.studioCoin.position.set(0,-.75+1.65*Math.sin(Math.PI*u),0);a.studioCoin.rotation.set(Math.PI/2+u*10*Math.PI,.18+u*4*Math.PI,.15*Math.sin(u*4));a.sparks.update(t);a.lens.aspect=playerCamera.aspect;a.lens.updateProjectionMatrix();renderer.render(a.stage,a.lens);return true;}
+  const a=active;if(!a)return false;advanceCoinClock(a,now);const t=a.animationTime,B=COIN_TIMING.black,F=COIN_TIMING.fall;
+  if(coinPhase(t)==='black'){const u=t/B;a.phase='black';a.studioCoin.position.set(0,-.75+1.65*Math.sin(Math.PI*u),0);a.studioCoin.rotation.set(Math.PI/2+u*10*Math.PI,.18+u*4*Math.PI,.15*Math.sin(u*4));a.sparks.update(t);a.lens.aspect=playerCamera.aspect;a.lens.updateProjectionMatrix();renderer.render(a.stage,a.lens);last.blackFrames++;return true;}
   const q=Math.min(1,(t-B)/F);a.phase=q<1?'fall':'result';a.floorCoin.visible=true;const heads=a.result.landed==='heads';const finalX=heads?0:Math.PI;
   const restY=a.floorCoin.userData.blenderR3?.061:.031;const y=q<.72?2.9*(1-(q/.72)**2)+restY:restY+.33*Math.abs(Math.sin((q-.72)/.28*2*Math.PI))*(1-q)/.28;
   a.floorCoin.position.set(a.point.x,y,a.point.z);a.floorCoin.rotation.set(finalX+(1-q)*8*Math.PI,0,(1-q)*1.2);a.shot.aspect=playerCamera.aspect;a.shot.updateProjectionMatrix();a.shot.position.set(a.point.x-a.heading.x*2.35,1.65,a.point.z-a.heading.z*2.35);a.shot.lookAt(a.point.x,Math.min(1.45,y+.15),a.point.z);
-  if(q>=1&&!a.landed){a.landed=true;a.landTime=now;a.floorCoin.position.y=restY;a.floorCoin.rotation.set(finalX,0,0);last.phase='result';document.getElementById('coinCinemaOverlay').hidden=true;document.body.classList.remove('coinCinematic');document.getElementById('coinFloorFace').textContent=a.result.landed.toUpperCase();document.getElementById('coinFloorAmount').textContent=(a.result.won?'Won ':'Lost ')+new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(a.result.stake/100);document.getElementById('coinFloorResult').hidden=false;onLand?.(a.result);}
-  if(a.landed&&(now-a.landTime)/1000>=COIN_TIMING.cameraHold&&!a.resumed){a.resumed=true;onResume?.();}
-  if(a.landed&&(now-a.landTime)/1000>=COIN_TIMING.hold){last.phase='finished';last.removed=true;clear();onFinish?.();return false;}
-  if(!a.resumed){renderer.render(worldScene,a.shot);return true;}return false;
+  if(q>=1&&!a.landed){a.landed=true;a.landTime=now;a.floorCoin.position.y=restY;a.floorCoin.rotation.set(finalX,0,0);last.phase='result';document.getElementById('coinCinemaOverlay').hidden=true;document.body.classList.remove('coinCinematic');document.getElementById('coinFloorFace').textContent=a.result.landed.toUpperCase();document.getElementById('coinFloorAmount').textContent=(a.result.won?'Won ':'Lost ')+new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(a.result.stake/100);document.getElementById('coinFloorResult').hidden=false;last.landedFace=document.getElementById('coinFloorFace').textContent;onLand?.(a.result);}
+  if(a.landed&&(now-a.landTime)/1000>=COIN_TIMING.cameraHold&&!a.resumed&&last.landingRendered){a.resumed=true;renderer.shadowMap.autoUpdate=a.originalShadowAuto;onResume?.();}
+  if(a.landed&&(now-a.landTime)/1000>=COIN_TIMING.hold&&last.landingRendered){last.phase='finished';last.removed=true;last.holdSeconds=(now-a.landTime)/1000;clear();onFinish?.();return false;}
+  if(!a.resumed){renderer.render(worldScene,a.shot);last.floorFrames++;if(a.landed&&!last.landingRendered){last.landingRendered=true;a.landTime=performance.now();}return true;}return false;
  }
- return {start,render,clear,isActive:()=>!!active,stats:()=>({phase:active?.phase||last?.phase||'idle',landed:last?.landed||null,coinVisible:!!active?.floorCoin.visible,hasLanded:!!active?.landed||last?.phase==='finished',removed:!!last?.removed,active:!!active})};
+ return {start,render,clear,isActive:()=>!!active,stats:()=>({...last,phase:active?.phase||last?.phase||'idle',landed:last?.landed||null,coinVisible:!!active?.floorCoin.visible,hasLanded:!!active?.landed||last?.phase==='finished',removed:!!last?.removed,active:!!active})};
 }

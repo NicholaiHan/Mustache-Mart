@@ -67,7 +67,7 @@ def camera(loc,target,lens=48,ortho=None):
     bpy.context.scene.camera=o
 def studio(bg=(.10,.045,.16),transparent=False):
     sc=bpy.context.scene;sc.world=bpy.data.worlds.new('Studio world');sc.world.use_nodes=True;sc.world.node_tree.nodes['Background'].inputs[0].default_value=(*bg,1);sc.world.node_tree.nodes['Background'].inputs[1].default_value=.45
-    sc.render.engine='CYCLES';sc.cycles.samples=16;sc.cycles.use_denoising=True;sc.render.film_transparent=transparent
+    sc.render.engine='CYCLES';sc.cycles.samples=32;sc.cycles.use_denoising=False;sc.render.film_transparent=transparent
     sc.render.image_settings.file_format='PNG';sc.render.image_settings.color_mode='RGBA' if transparent else 'RGB'
     try:sc.view_settings.view_transform='AgX'
     except:sc.view_settings.view_transform='Filmic'
@@ -126,12 +126,13 @@ def coin_body():
     for i in range(80):
         a=i*math.tau/80;o=cube('Reeded edge',(math.cos(a)*.993,math.sin(a)*.993,0),(.022,.038,.118),gold,.004);o.rotation_euler.z=a
     mustache('Heads relief',(0,0,.102),.52,cream)
-    textobj('Heads mint lettering','HEADS',(0,-.60,.102),.18,gold,extrude=.012)
+    textobj('Heads mint lettering','HEADS',(0,-.60,.102),.18,cream,extrude=.012)
+    textobj('Mint brand','MUSTACHE MART',(0,.60,.102),.125,cream,extrude=.009)
     # Tails face uses the carton emblem and is physically modeled on the reverse.
     rot=(math.pi,0,0)
     cube('Tails carton relief',(0,0,-.115),(.69,.58,.07),gold,.035)
     mustache('Tails carton mark',(0,0,-.16),.26,cream,rot)
-    textobj('Tails mint lettering','TAILS',(0,.60,-.102),.18,gold,rot,.012)
+    textobj('Tails mint lettering','TAILS',(0,.60,-.102),.18,cream,rot,.012)
 def export_coin():
     # Evaluated, triangulated meshes transformed from Blender Z-up to Three Y-up.
     bpy.context.view_layer.update();deps=bpy.context.evaluated_depsgraph_get()
@@ -149,7 +150,7 @@ def export_coin():
     return list(batches.values())
 def icon_scene(name,setup):
     clean();palette();setup();studio(transparent=True);camera((3,-5,3.4),(0,0,.25),ortho=2.8);light_scene();render(name,160,160)
-clean();palette();grocery();import_robot('Hero manager',(0,-1.5,0),2.55,True,-.10);import_robot('Stocker left',(-2.4,1.9,0),1.9,False,.15);import_robot('Stocker right',(2.7,2.5,0),1.8,False,-.26);studio();camera((4.1,-8.2,3.2),(0,1,2.0),44);light_scene();render('title.png',820,900)
+clean();palette();grocery();import_robot('Hero manager',(0,-1.5,0),2.55,True,-.10);import_robot('Stocker left',(-2.4,1.9,0),1.9,False,.15);import_robot('Stocker right',(2.7,2.5,0),1.8,False,-.26);studio();camera((4.1,-8.2,3.2),(0,1,2.0),44);light_scene();render('title.png',720,790)
 clean();palette();import_robot('Loading stocker',(0,0,0),2.4,False,-.1);studio(transparent=True);camera((3,-6,2.8),(0,0,1.15),ortho=3.3);light_scene();render('loading.png',420,420)
 clean();palette();cube('Logo plaque',(0,0,0),(4.7,2.2,.22),purple,.20);mustache('Logo mustache',(0,.72,.19),.85,gold);textobj('Mustache','Mustache',(0,.05,.19),.73,white);textobj('Mart','Mart',(0,-.62,.19),.73,gold);studio(transparent=True);camera((0,0,8),(0,0,0),ortho=5.2);area('Logo key',(-3,4,6),(0,0,0),500,(1,.8,.48),4);area('Logo fill',(3,-2,4),(0,0,0),250,(.8,.8,1),3);render('logo.png',640,350)
 clean();palette();coin_body();coin=export_coin();assert sum(len(b['positions']) for b in coin)>1000

@@ -756,10 +756,10 @@ function buildShelves(){
  }
  refreshStock();
 }
-function updateDetail(x,z){
+function updateDetail(x,z,maxDistance=245){
  for(const entry of detailChunks){
   const distance=Math.hypot((entry.center.x-x)*MAP_WIDTH_MULTIPLIER,entry.center.z-z)-entry.radius;
-  entry.chunk.visible=distance<245;
+  entry.chunk.visible=distance<maxDistance;
   const near=entry.near?distance<58:distance<46;
   if(near===entry.near)continue;entry.near=near;
   for(const [mesh,full,coarse] of entry.swaps)mesh.geometry=near?full:coarse;

@@ -1142,7 +1142,7 @@ hand.visible=false;
 function animate(now){
  requestAnimationFrame(animate);const elapsed=Math.max(0,(now-last)/1000),dt=Math.min(.06,elapsed);last=now;
  // Black-stage rendering must not traverse the million-slot supermarket each frame.
- if(modal==='coinCinema'&&coinCinema.render(now))return;
+ if(modal==='coinCinema'){updateDetail(V.x,V.z,75);if(coinCinema.render(now))return;}
  if(running&&!ending){
   const turn=(held.ArrowLeft?1:0)-(held.ArrowRight?1:0);
   V.yaw+=turn*dt*1.7;V.pitch=Math.max(-1.25,Math.min(1.25,V.pitch+((held.ArrowUp?1:0)-(held.ArrowDown?1:0))*dt));

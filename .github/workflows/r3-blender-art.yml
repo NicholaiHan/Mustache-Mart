@@ -19,6 +19,7 @@ jobs:
           blender -b -t 4 --python-exit-code 1 --python scripts/r3_blender_art.py
       - run: |
           node --check src/mm-r3-blender-art.mjs
+          node tests/r3-coin-timeline.qa.mjs
           test -s src/r3-art/title.png
           test -s src/r3-art/cinematic-coin.glb
           git config user.name "Mustache Mart asset builder"
@@ -26,6 +27,7 @@ jobs:
           git add src/mm-r3-blender-art.mjs src/r3-art
           git commit -m "Integrate rendered Blender R3 artwork and evaluated coin geometry"
           git push origin HEAD:r2-manual-giants-travel
+          echo "Blender asset commit $(git rev-parse HEAD)"
       - uses: actions/upload-artifact@v4
         with:
           name: r3-blender-rendered-assets
