@@ -1,11 +1,11 @@
 // Shared physical layout for the proposed single-storey supermarket.
-// 30 aisles x 50 physical modules x 2 sides x 4 tiers x 3 rows x 4 items = 144,000.
+// 210 equal aisles x 50 physical modules x 2 sides x 4 tiers x 3 rows x 4 items = 1,008,000. Existing first 30 aisles retain cell IDs.
 // The 150 logical bay IDs and old floor footprint remain unchanged for V5 saves and equipment.
 export const LEGACY = Object.freeze({floors:15,aisles:10,bays:30,tiers:4,slots:4});
 export const MEGA = Object.freeze({
- floors:1,aisles:30,bays:150,tiers:4,slots:4,
+ floors:1,aisles:210,bays:150,tiers:4,slots:4,
  aisleStart:8,aislePitch:10,bayStart:13,bayPitch:2.65,
- left:-10,right:303,front:-12.7,back:418.7,
+ left:-10,right:2103,front:-12.7,back:418.7,
  rackHeight:15.5,ceilingHeight:18.5,
  tierY:Object.freeze([.65,2.65,7.5,12.6]),
  crabUnlockItems:67200,coinUnlockItems:28800
@@ -21,9 +21,9 @@ export const LAST_BAY=MEGA.bayStart+(MEGA.bays-1)*MEGA.bayPitch;
 export const REAR_SHIFT=(MEGA.bays-LEGACY.bays)*MEGA.bayPitch;
 export const REAR_WALK=92.35+REAR_SHIFT;
 // Six same-level express stations, at real locations along both crosswalks.
-export const EXPRESS_STATIONS=Object.freeze([0,1,2].flatMap(i=>[
- Object.freeze({id:'front-'+i,label:['WEST FRONT','CENTRAL FRONT','EAST FRONT'][i],x:23+100*i,z:MEGA.front+1.3,arrivalZ:MEGA.front+6.1,angle:0}),
- Object.freeze({id:'rear-'+i,label:['WEST RECEIVING','CENTRAL REAR','EAST REAR'][i],x:33+100*i,z:MEGA.back-1.3,arrivalZ:MEGA.back-6.0,angle:Math.PI})
+export const EXPRESS_STATIONS=Object.freeze(Array.from({length:21},(_,i)=>i).flatMap(i=>[
+ Object.freeze({id:'front-'+i,label:['WEST FRONT','CENTRAL FRONT','EAST FRONT'][i]||'FRONT ZONE '+(i+1),x:23+100*i,z:MEGA.front+1.3,arrivalZ:MEGA.front+6.1,angle:0}),
+ Object.freeze({id:'rear-'+i,label:['WEST RECEIVING','CENTRAL REAR','EAST REAR'][i]||'REAR ZONE '+(i+1),x:33+100*i,z:MEGA.back-1.3,arrivalZ:MEGA.back-6.0,angle:Math.PI})
 ]));
 export const aisleCenter=a=>MEGA.aisleStart+a*MEGA.aislePitch;
 export const bayCenter=b=>MEGA.bayStart+b*MEGA.bayPitch;
@@ -85,13 +85,18 @@ export const BATHROOM_WALLS=Object.freeze([
  ...[295.3,297.8,300.3].flatMap((x,i)=>[
   box('stall front left '+i,x-.87,414.55,.38,.075),
   box('stall front right '+i,x+.87,414.55,.38,.075),
-  box('toilet '+i,x,417.49,.39,.48),
-  box('open stall door '+i,x-.47,415.03,.0375,.41)
+  box('toilet '+i,x,417.49,.39,.48)
  ]),
  box('sink counter',294.65,412.25,.37,.80)
 ]);
 export function bathroomDoorBox(open){return open?box('bathroom door open',Q.doorX-Q.doorHalf,Q.front+Q.doorHalf,.075,Q.doorHalf):box('bathroom door closed',Q.doorX,Q.front,Q.doorHalf,.075);}
 export const nearBathroomDoor=(x,z)=>Math.hypot((x-Q.doorX)*1.6,z-Q.front)<2.15;
+export const STALL_CENTERS=Object.freeze([295.3,297.8,300.3]);
+export const normalizeStallDoors=value=>STALL_CENTERS.map((_,i)=>value?.[i]!==false);
+export function stallDoorBox(i,open){const x=STALL_CENTERS[i];return open?box('open stall door '+i,x-.47,415.02,.055,.43):box('closed stall door '+i,x,414.55,.47,.055);}
+export function nearStallDoor(x,z){let best=-1,d=1.1;STALL_CENTERS.forEach((c,i)=>{const n=Math.hypot((x-c)*1.6,z-414.55);if(n<d){best=i;d=n;}});return best;}
+export function nearToilet(x,z){let best=-1,d=.90;STALL_CENTERS.forEach((c,i)=>{const n=Math.hypot((x-c)*1.6,z-416.70);if(n<d&&z>415.95&&z<417.1){best=i;d=n;}});return best;}
+export function canToggleStallDoor(i,open,x,z,r=.34){const b=stallDoorBox(i,!open);return !(Math.abs(x-b.x)<b.hx+r&&Math.abs(z-b.z)<b.hz+r)&&!(x>STALL_CENTERS[i]-.47-r&&x<STALL_CENTERS[i]+.47+r&&z>414.55-r&&z<415.49+r);}
 export const nearBathroomMarker=(x,z)=>Math.hypot((x-Q.markerX)*1.6,z-Q.markerZ)<1.35&&x<299.05&&z>414.62;
 export function canToggleBathroomDoor(open,x,z,r=.34){const b=bathroomDoorBox(!open);return !(Math.abs(x-b.x)<b.hx+r&&Math.abs(z-b.z)<b.hz+r);}
 export const MAX_GRAFFITI_SEGMENTS=3500;

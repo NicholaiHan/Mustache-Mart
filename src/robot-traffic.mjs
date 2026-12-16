@@ -20,7 +20,7 @@ export function robotWalkable(x,z){
 export function robotBlocker(s,bot,x,z,radius=ROBOT_CLEARANCE){
  for(const other of s.robots){
   if(other===bot||!other.placed||other.floor!==bot.floor)continue;
-  if(Math.hypot(x-other.x,z-other.z)<radius-1e-5)return other;
+  if(Math.hypot(x-other.x,z-other.z)<radius+(bot.giant?1.1:0)+(other.giant?1.1:0)-1e-5)return other;
  }
  return null;
 }

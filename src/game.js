@@ -15,7 +15,7 @@ import {normalizeRobotSpawns} from './robot-traffic.mjs';
 import {renderElevatorDirectory} from './elevator-ui.js';
 import {createStoreMusic} from './store-music.js';
 import {DEFAULT_BINDINGS,BINDING_LABELS,BINDINGS_KEY,readBindings,bindKey,canonicalKey,listSlots,writeSlot,readAudio,storeAudio,slotStatus,commitSelectedSlot,nextPortrait} from './session-menu.mjs';
-import {MEGA,REAR_SHIFT,REAR_WALK,LAST_BAY,crabEligible,EXPRESS_STATIONS,BATHROOM,nearBathroomDoor,nearBathroomMarker,canToggleBathroomDoor,appendGraffiti,fastTravelUnlocked} from './mega-layout.mjs';
+import {MEGA,REAR_SHIFT,REAR_WALK,LAST_BAY,crabEligible,EXPRESS_STATIONS,BATHROOM,nearBathroomDoor,nearBathroomMarker,canToggleBathroomDoor,appendGraffiti,fastTravelUnlocked,nearStallDoor,nearToilet,canToggleStallDoor,STALL_CENTERS,normalizeStallDoors} from './mega-layout.mjs';
 import {ladderHeight,ladderTop,stackedLadderTop,ROBOT_BODY_EXTENSION,canStockFromHeight} from './ladder.mjs';
 import {moveWithCollisions,isBlocked,blockedEquipment,PAYROLL_LAYOUT as PAY} from './collision.mjs';
 import {cartonTexture} from './textures.js';
@@ -25,7 +25,7 @@ import {
  FLOORS,AISLES,BAYS,TIERS,SLOTS,CENTS,DOCK,WAREHOUSE_CRATE_SOURCES,nearestWarehouseCrate,CELLS_PER_FLOOR,TOTAL_ITEMS,SAVE_KEY,MAP_WIDTH_MULTIPLIER,MAP_WIDTH_CENTER,toWideX,fromWideX,
  aisleX,bayZ,floorLabel,centsText,UPGRADES,cellId,decode,newState,loadState,serialize,
  capacity,walkSpeed,playerMoveMultiplier,tryPlayerJump,price,skillAvailable,purchase,autoPlaceRobot,moveRobotFromMike,chooseRobotSpawnAisle,refreshCoinOffers,coinFlipStake,markCoinOfferSeen,declineCoinFlip,acceptCoinFlip,COIN_FLIP_FIRST_STAKE,payOut,place,earnings,buildBelt,beltCost,incomplete,
- floorStocked,itemsPerFloor,remaining,canOpenStore,hireRobot,FREE_BELT_PITCH,FREE_BELT_VECTORS,snapFreeCoordinate,freeBeltAt,placeFreeBelt,turnFreeBelt,takeFreeBelt,sellFreeBelt,deployFreeClaw,freeBeltConnected,nextFreeBelt,isTransferBridge,toggleFreeBeltJunction,completedFloors,crabEnabled,crabTamed,moveTamedCrab,setDeveloperCrab,advanceCrab,performCrabSwing,CRAB_UNLOCK_FLOORS,CRAB_ATTACK_SECONDS,botStep,cartStep,drivePlatform,liftPlatform,platformsOnFloor,closestPlatform,selectPlatform,loadPallet,unloadPallet,drivePallet,palletCapacity,palletSpeed,assignRobot,setRobotAisle,repairRobot,resetRobotRepair,repairRange,ROBOT_REPAIR_SECONDS,robotPlatformFor,robotAccessFor,sellRobot,deployLadder,stackLadder,sellLadder,sellBelt,sellClaw,advanceBelts,takeBelt,beltInput,clawReceivingSegment,beltPickupSegment,BELT_CAPACITY,BELT_MOVE_SECONDS,deployClaw,rotateBelt,nearestClawSource,takePile
+ floorStocked,itemsPerFloor,remaining,canOpenStore,hireRobot,FREE_BELT_PITCH,FREE_BELT_VECTORS,snapFreeCoordinate,freeBeltAt,placeFreeBelt,turnFreeBelt,takeFreeBelt,sellFreeBelt,deployFreeClaw,freeBeltConnected,nextFreeBelt,isTransferBridge,toggleFreeBeltJunction,completedFloors,crabEnabled,crabTamed,moveTamedCrab,setDeveloperCrab,advanceCrab,performCrabSwing,CRAB_UNLOCK_FLOORS,CRAB_ATTACK_SECONDS,botStep,giantStep,cartStep,drivePlatform,liftPlatform,platformsOnFloor,closestPlatform,selectPlatform,loadPallet,unloadPallet,drivePallet,palletCapacity,palletSpeed,assignRobot,setRobotAisle,repairRobot,resetRobotRepair,repairRange,ROBOT_REPAIR_SECONDS,robotPlatformFor,robotAccessFor,sellRobot,deployLadder,stackLadder,sellLadder,sellBelt,sellClaw,advanceBelts,takeBelt,beltInput,clawReceivingSegment,beltPickupSegment,BELT_CAPACITY,BELT_MOVE_SECONDS,deployClaw,rotateBelt,nearestClawSource,takePile
 } from './rules.mjs';
 
 const $=id=>document.getElementById(id);
@@ -89,6 +89,8 @@ fetch('./build.json',{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject(ne
 }).catch(()=>{const chip=document.getElementById('buildChip');if(chip)chip.textContent='BUILD MANIFEST NOT FOUND';});
 const TEST_ENDING=location.hash==='#ending-test', PREVIEW_ENDING=location.hash==='#ending'||TEST_ENDING;
 const V={x:33,z:-3,y:0,vy:0,yaw:Math.PI,pitch:0,carry:0,walked:0,jumpCount:0};
+let seatedStall=-1;
+function standFromToilet(){if(seatedStall<0)return;V.x=STALL_CENTERS[seatedStall];V.z=416.68;V.y=0;V.vy=0;seatedStall=-1;held={};}
 let audioLevels=readAudio(localStorage);const music=createStoreMusic(audioLevels);let sessionStarted=false,bindings=readBindings(localStorage),captureBinding=null,devCursorFree=false,savedIconTimer=0;
 let tutorialSeen=validSave(ORIGINAL_SAVE_DATA)&&JSON.parse(ORIGINAL_SAVE_DATA).tutorialSeen!==false,tipTimer=0,portraitIndex=-1,pendingOverwrite=null;
 const freshShiftId=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
@@ -194,6 +196,7 @@ const bathroom=createBathroom({state:s});
 const checkout=createCheckout({getWorld:()=>world,getFloor:()=>s.floor,round,textLabel});
 let staticWorld=null;
 function buildWorld(){
+ if(seatedStall>=0)standFromToilet();
  // Saved overlapping robot placements are repaired before meshes spawn.
  // Do not relocate passing or queued robots during equipment rebuilds.
  if(world&&staticWorld)world.remove(staticWorld);
@@ -369,7 +372,9 @@ function tickRobotRepair(dt){
 function act(source='keyboard'){
  if(modal||ending||placementRobotId!==null)return;
  if(source==='keyboard'&&!s.pallet.driving&&!s.cart.mounted&&!crabRiding&&climbingLadderId===null){
-  if(nearBathroomMarker(V.x,V.z)){if(!doorInteractionHeld){doorInteractionHeld=true;openGraffiti();}return;}
+  if(seatedStall>=0){if(doorInteractionHeld)return;doorInteractionHeld=true;if(seatedStall===1)openGraffiti();else standFromToilet();return;}
+  const toilet=nearToilet(V.x,V.z);if(toilet>=0&&V.y<=.05){if(doorInteractionHeld)return;doorInteractionHeld=true;seatedStall=toilet;V.x=STALL_CENTERS[toilet];V.z=417.25;V.y=-.65;V.vy=0;V.yaw=Math.PI;return;}
+  const stall=nearStallDoor(V.x,V.z);if(stall>=0){if(doorInteractionHeld)return;doorInteractionHeld=true;s.stallDoors=normalizeStallDoors(s.stallDoors);if(!canToggleStallDoor(stall,s.stallDoors[stall],V.x,V.z)){notify('Stand clear of the swinging stall door.');return;}s.stallDoors[stall]=!s.stallDoors[stall];bathroom.sync();save();return;}
   if(nearBathroomDoor(V.x,V.z)){if(doorInteractionHeld)return;doorInteractionHeld=true;if(!canToggleBathroomDoor(s.bathroomOpen,V.x,V.z)){notify('Move away from the door before closing or opening it.');return;}s.bathroomOpen=!s.bathroomOpen;bathroom.sync();save();notify(s.bathroomOpen?'Bathroom door opened.':'Bathroom door closed.');return;}
  }
  if(doors.nearFire(V.x,V.z)){
@@ -704,7 +709,7 @@ const SKILL_BRANCHES=['Handling','Automation','Maintenance','Retail'];
 const SKILL_X=[28,328,628,928];
 function makeUpgradeCard(u,view='economy'){
  const lv=s.levels[u.id],cost=price(u,lv),max=lv>=u.max;
- const scrapRequired=u.id==='robot'&&s.robots.some(r=>r.wrecked);
+ const scrapRequired=(u.id==='robot'||u.id==='giantRobot')&&s.robots.some(r=>r.wrecked&&!!r.giant===(u.id==='giantRobot'));
  const unlocked=skillAvailable(s,u)&&(u.id!=='crabKing'||crabEligible(s.stocked,s.crab.unlocked));
  const state=max?'maxed':scrapRequired?'locked':!unlocked?'locked':s.money<cost?'unaffordable':'ready';
  const row=document.createElement('div');
@@ -744,7 +749,7 @@ function makeUpgradeCard(u,view='economy'){
  btn.disabled=max||scrapRequired||s.money<cost||!unlocked||(['cart','ladderPlus'].includes(u.id)&&!s.levels.ladder&&!s.levels.ladderUnit);
  btn.addEventListener('click',()=>{
   if(!purchase(s,u.id))return;
-  if(u.id==='robot'){
+  if(u.id==='robot'||u.id==='giantRobot'){
    const bot=s.robots[s.robots.length-1];
    buildWorld();save();renderShop();uiUpdate();
    notify(bot.variant==='gold'?'LEGENDARY GOLD STOCKER #'+bot.id+' · 1 in 4,000 · DOUBLE STOCKING PROFIT!':'STOCKER #'+bot.id+' · '+(bot.variant||'orange').toUpperCase()+' · '+floorLabel(bot.floor)+' / AISLE '+(bot.aisle+1));
@@ -867,7 +872,7 @@ function renderShop(){
    for(const r of s.robots){
     const item=document.createElement('div');item.className='upgrade toolManagement';
     const name=document.createElement('strong');
-    name.textContent='Stocker #'+r.id+' · '+(r.variant==='gold'?'GOLD · 2× PROFIT':(r.variant||'orange').toUpperCase())+' · '+(r.wrecked?'CRAB DESTROYED · SELL REQUIRED · ':r.broken?'REPAIR NEEDED · ':'')+(r.placed?floorLabel(r.floor)+' / Aisle '+(r.aisle+1):'Pending placement')+' · '+(r.stockedSinceService||0)+' stocked since service';
+    name.textContent=(r.giant?'Giant stocker #':'Stocker #')+r.id+' · '+(r.variant==='gold'?'GOLD · 2× PROFIT':(r.variant||'orange').toUpperCase())+' · '+(r.wrecked?'CRAB DESTROYED · SELL REQUIRED · ':r.broken?'REPAIR NEEDED · ':'')+(r.placed?floorLabel(r.floor)+' / Aisle '+(r.aisle+1):'Pending placement')+' · '+(r.stockedSinceService||0)+' stocked since service';
     item.append(name);const buttons=document.createElement('div');buttons.className='robotActions';
     const relocate=document.createElement('button');relocate.textContent='Move to chosen floor / aisle';
     relocate.disabled=!!r.wrecked;
@@ -969,7 +974,9 @@ function updatePrompt(){
  let msg='';
  const wreckNearby=s.robots.find(r=>r.wrecked&&r.placed&&r.floor===s.floor&&nearby(r.x,r.z,3.3));
  const brokenNearby=nearestBrokenRobot();
- if(!crabRiding&&!s.pallet.driving&&!s.cart.mounted&&nearBathroomMarker(V.x,V.z))msg='E · Use marker on second stall';
+ if(seatedStall>=0)msg=seatedStall===1?'E · Draw on stall wall · F · Stand up':'E or F · Stand up';
+ else if(!crabRiding&&!s.pallet.driving&&!s.cart.mounted&&nearToilet(V.x,V.z)>=0)msg='E · Sit on toilet';
+ else if(!crabRiding&&!s.pallet.driving&&!s.cart.mounted&&nearStallDoor(V.x,V.z)>=0)msg='E · Open / close stall door';
  else if(!crabRiding&&!s.pallet.driving&&!s.cart.mounted&&nearBathroomDoor(V.x,V.z))msg=s.bathroomOpen?'E · Close bathroom door':'E · Open bathroom door';
  else if(crabRiding)msg='KING OF THE CRAB · WASD RIDE · MOUSE LOOK · G DISMOUNT · NO MORE SWIPES';
  else if(crabTamed(s)&&crabModel&&Math.hypot(V.x-s.crab.patrol[s.floor].x,V.z-s.crab.patrol[s.floor].z)<6.5)msg='G · MOUNT YOUR TAMED CRAB · NO DAMAGE TO STOCK OR ROBOTS';
@@ -1126,7 +1133,8 @@ function animate(now){
   const turn=(held.ArrowLeft?1:0)-(held.ArrowRight?1:0);
   V.yaw+=turn*dt*1.7;V.pitch=Math.max(-1.25,Math.min(1.25,V.pitch+((held.ArrowUp?1:0)-(held.ArrowDown?1:0))*dt));
   const forward=(held.KeyW?1:0)-(held.KeyS?1:0),side=(held.KeyD?1:0)-(held.KeyA?1:0);
-  if(crabRiding){
+  if(seatedStall>=0){V.y=-.65;V.vy=0;}
+  else if(crabRiding){
    moveTamedCrab(s,s.floor,forward,side,dt,V.yaw);
    const p=s.crab.patrol[s.floor];V.x=p.x;V.z=p.z;V.y=2.35;V.vy=0;
   }else if(s.pallet.driving){
@@ -1149,7 +1157,7 @@ function animate(now){
    const next=moveWithCollisions(V.x,V.z,dx,dz,s.floor,(x,z)=>blockedEquipment(s,x,z));
    V.x=next.x;V.z=next.z;
   }
-  if(!crabRiding&&climbingLadderId===null&&!s.pallet.driving&&!s.cart.mounted){V.vy-=13*dt;V.y=Math.max(0,V.y+V.vy*dt);if(V.y===0&&V.vy<0){V.vy=0;V.jumpCount=0;}}
+  if(seatedStall<0&&!crabRiding&&climbingLadderId===null&&!s.pallet.driving&&!s.cart.mounted){V.vy-=13*dt;V.y=Math.max(0,V.y+V.vy*dt);if(V.y===0&&V.vy<0){V.vy=0;V.jumpCount=0;}}
   // Repair time tracks elapsed real seconds, not the capped movement timestep.
   const repairing=tickRobotRepair(Math.min(elapsed,.25));
   if(!repairing&&!crabRiding&&!s.pallet.driving&&(held.KeyE||mouseDown)){actionClock+=dt;while(actionClock>=.32){actionClock-=.32;act(held.KeyE?'keyboard':'mouse');if(modal)break;}}else actionClock=0;
@@ -1165,6 +1173,7 @@ function animate(now){
   advanceBelts(s,Math.min(elapsed,2),enqueueBeltVisualTransfer);
   for(const r of s.robots){
    const oldX=r.x,oldZ=r.z;
+   if(r.giant){const count=giantStep(s,r,Math.min(elapsed,.25),id=>{if(decode(id).floor===s.floor)drawProduct(id,s.fill[id]-1);});if(count)nearbyStock=Math.max(nearbyStock,.35);continue;}
    const id=botStep(s,r,dt,(x,z,platformId,ladderId)=>!isBlocked(x,z,r.floor,.34)&&!blockedEquipment(s,x,z,.34,{ignoreRobots:true,boardPlatformId:platformId,boardLadderId:ladderId}),Math.min(elapsed,.25));
    if(id>=0&&decode(id).floor===s.floor)drawProduct(id,s.fill[id]-1);
    if(r.placed&&r.floor===s.floor){const dist=Math.hypot(toWideX(r.x)-toWideX(V.x),r.z-V.z),gain=Math.max(0,1-dist/24)**2;
@@ -1282,6 +1291,7 @@ window.addEventListener('keydown',e=>{
   e.preventDefault();resume();return;
  }
  if(modal||ending)return;
+ if(seatedStall>=0){if(code==='KeyF'&&!e.repeat){e.preventDefault();standFromToilet();return;}if(code!=='KeyE')return;}
  if(code==='KeyF'&&!tutorialSeen){tutorialSeen=true;$('firstShiftTip').classList.add('fading');clearTimeout(tipTimer);tipTimer=setTimeout(()=>$('firstShiftTip').hidden=true,600);save();return;}
  // Developer cursor toggle: release mouse look with Tab to click debug HUD
  // buttons, then click on the canvas to resume normal first-person look.
@@ -1490,12 +1500,12 @@ function renderBindings(){
 }
 let lastInk=null;
 function syncGraffiti(){paintGraffiti($('graffitiCanvas'),s.graffiti);bathroom.sync();}
-function openGraffiti(){held={};mouseDown=false;lastInk=null;show('graffiti');syncGraffiti();$('graffitiCanvas').focus();}
+function openGraffiti(){if(seatedStall!==1)return;held={};mouseDown=false;lastInk=null;show('graffiti');syncGraffiti();$('graffitiCanvas').focus();}
 function closeGraffiti(){lastInk=null;save();resume();}
-function clearGraffiti(){s.graffiti=[];lastInk=null;syncGraffiti();save();}
+function clearGraffiti(){if(seatedStall!==1)return;s.graffiti=[];lastInk=null;syncGraffiti();save();}
 const graffitiCanvas=$('graffitiCanvas');
 function inkPoint(e){const b=graffitiCanvas.getBoundingClientRect();return [Math.max(0,Math.min(1,(e.clientX-b.left)/Math.max(1,b.width))),Math.max(0,Math.min(1,(e.clientY-b.top)/Math.max(1,b.height)))];}
-function inkTo(p){if(lastInk&&appendGraffiti(s,[...lastInk,...p]))syncGraffiti();lastInk=p;}
+function inkTo(p){if(seatedStall!==1)return;if(lastInk&&appendGraffiti(s,[...lastInk,...p]))syncGraffiti();lastInk=p;}
 graffitiCanvas.addEventListener('pointerdown',e=>{if(modal!=='graffiti'||e.button!==0)return;e.preventDefault();if(e.isTrusted)graffitiCanvas.setPointerCapture?.(e.pointerId);lastInk=inkPoint(e);inkTo([Math.min(1,lastInk[0]+.001),lastInk[1]]);});
 graffitiCanvas.addEventListener('pointermove',e=>{if(modal==='graffiti'&&lastInk&&(e.buttons&1))inkTo(inkPoint(e));});
 function finishInk(){if(lastInk){lastInk=null;save();}}

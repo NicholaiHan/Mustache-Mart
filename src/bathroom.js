@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {moldedGeometry,softFinish} from './mm-r1-world.js';
 import {mountR2} from './mm-r2-models.js';
 import {mountBathroomAsset,bathroomTileMap} from './mm-bathroom-fixtures.js';
-import {BATHROOM as B,BATHROOM_WALLS,cleanGraffiti} from './mega-layout.mjs';
+import {BATHROOM as B,BATHROOM_WALLS,cleanGraffiti,STALL_CENTERS,normalizeStallDoors} from './mega-layout.mjs';
 // Actual room and functional collision geometry use the same logical coordinates.
 // The parent remains unnormalized so door frames and partitions never separate.
 export function paintGraffiti(canvas,strokes){
@@ -11,15 +11,15 @@ export function paintGraffiti(canvas,strokes){
  c.beginPath();for(const [x,y,u,v] of cleanGraffiti(strokes)){c.moveTo(x*w,y*h);c.lineTo(u*w,v*h);}c.stroke();
 }
 export function createBathroom({state}){
- let door=null,texture=null,art=null;
+ let door=null,texture=null,art=null,stallPivots=[];
  const mat=(color,roughness=.65,metalness=0)=>softFinish(color,metalness,roughness);
  const wall=mat('#e1e4de'),partition=mat('#f0eee8',.36),porcelain=mat('#f0eee5',.27),steel=mat('#b7c2c3',.32,.45),dark=mat('#344449'),doorMat=mat('#e6a657',.39),rubber=mat('#353c39');
  function build(parent){
-  const room=new THREE.Group();room.name='robotBathroom';room.userData.proportionFixed=true;parent.add(room);
+  stallPivots=[];const room=new THREE.Group();room.name='robotBathroom';room.userData.proportionFixed=true;parent.add(room);
   const mesh=(name,geo,material,x,y,z,p=room)=>{const m=new THREE.Mesh(geo,material);m.name=name;m.position.set(x,y,z);m.receiveShadow=true;p.add(m);return m;};
   const box=(name,w,h,d,x,y,z,material,p=room)=>mesh(name,moldedGeometry(w,h,d,Math.min(.08,Math.min(w,h,d)*.20),'far'),material,x,y,z,p);
   const cylinder=(name,top,bottom,h,x,y,z,material,p=room)=>mesh(name,new THREE.CylinderGeometry(top,bottom,h,24),material,x,y,z,p);
-  const tileFace=(name,width,height,x,y,z,angle)=>{const tex=bathroomTileMap(width*(angle===0||angle===Math.PI?1.6:1),height);const m=mesh(name,new THREE.PlaneGeometry(width,height),new THREE.MeshStandardMaterial({map:tex,roughness:.59}),x,y,z);m.rotation.y=angle;return m;};
+  const tileFace=(name,width,height,x,y,z,angle)=>{const tex=bathroomTileMap(width*(angle===0||angle===Math.PI?1.6:1),height);const m=mesh(name,new THREE.PlaneGeometry(width,height),new THREE.MeshStandardMaterial({map:tex,roughness:.59,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}),x,y,z);m.rotation.y=angle;return m;};
   for(const b of BATHROOM_WALLS){
    if(b.name.startsWith('toilet')||b.name.startsWith('open stall door')||b.name==='sink counter')continue;
    const stall=b.name.startsWith('stall'),height=stall?2.18:B.height;
@@ -30,16 +30,16 @@ export function createBathroom({state}){
     box('bathroom skirting',b.hx*2+.02,.15,b.hz*2+.02,b.x,.075,b.z,dark);
     // Tile cladding only on the room-facing wall; keep all navigation envelopes.
     const h=2.42,y=.15+h/2;
-    if(b.name==='bathroom left wall')tileFace('blenderBathroomWallTiles',b.hz*2,h,b.x+.102,y,b.z,Math.PI/2);
-    else if(b.name==='bathroom right wall')tileFace('blenderBathroomWallTiles',b.hz*2,h,b.x-.102,y,b.z,-Math.PI/2);
-    else if(b.name==='bathroom rear wall')tileFace('blenderBathroomWallTiles',b.hx*2,h,b.x,y,b.z-.102,Math.PI);
-    else tileFace('blenderBathroomWallTiles',b.hx*2,h,b.x,y,b.z+.102,0);
+    if(b.name==='bathroom left wall')tileFace('blenderBathroomWallTiles',b.hz*2,h,b.x+.12,y,b.z,Math.PI/2);
+    else if(b.name==='bathroom right wall')tileFace('blenderBathroomWallTiles',b.hz*2,h,b.x-.12,y,b.z,-Math.PI/2);
+    else if(b.name==='bathroom rear wall')tileFace('blenderBathroomWallTiles',b.hx*2,h,b.x,y,b.z-.12,Math.PI);
+    else tileFace('blenderBathroomWallTiles',b.hx*2,h,b.x,y,b.z+.12,0);
    }
   }
   const span=B.right-B.left,depth=B.back-B.front,cx=(B.left+B.right)/2,cz=(B.front+B.back)/2;
   box('bathroom ceiling',span,.16,depth,cx,B.height,cz,wall);
   const tileTex=bathroomTileMap(span*1.6,depth,.65,.65);
-  const floor=mesh('bathroom ceramic tile',new THREE.PlaneGeometry(span,depth),new THREE.MeshStandardMaterial({map:tileTex,roughness:.63}),cx,.018,cz);floor.rotation.x=-Math.PI/2;
+  const floor=mesh('bathroom ceramic tile',new THREE.PlaneGeometry(span,depth),new THREE.MeshStandardMaterial({map:tileTex,roughness:.63,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}),cx,.035,cz);floor.rotation.x=-Math.PI/2;
   const lightMat=new THREE.MeshStandardMaterial({color:'#f5fff3',emissive:'#eaf6eb',emissiveIntensity:2});
   for(const z of [412.4,416.3]){mountBathroomAsset(room,'BathroomLightKit',cx,B.height-.10,z,0,lightMat);const l=new THREE.PointLight('#f5f6e8',26,12,2);l.position.set(cx,B.height-.45,z);room.add(l);}
   // Full height door aperture is clear and its header meets the wall jambs.
@@ -57,25 +57,26 @@ export function createBathroom({state}){
   // Three independent ceramic assemblies, with the original toilet collision centers.
   for(const [i,x] of [295.3,297.8,300.3].entries()){
    const toilet=mountBathroomAsset(room,'BathroomToiletKit',x,0,417.49);toilet.name='bathroomToilet'+(i+1);toilet.userData.blenderBathroomKit=true;
-   mountBathroomAsset(room,'BathroomStallHardware',x,0,415.44);
+   const pivot=new THREE.Group();pivot.name='bathroomStallDoorPivot'+i;pivot.position.set(x-.47,0,414.55);room.add(pivot);stallPivots.push(pivot);
+   mountR2(pivot,'BathR2StallDoor',{x:.47,displayName:'blenderBathroom:BathroomStallHardware'});
   }
   mountBathroomAsset(room,'BathroomSinkKit',294.65,0,412.25);
   mountBathroomAsset(room,'BathroomAccessoryKit',294.21,1.40,413.45);
   for(const x of [294.11,296.63,299.13])mountR2(room,'BathR2ToiletPaper',{x,y:1.06,z:417.12,angle:Math.PI/2});
   mountR2(room,'BathR2HandDryer',{x:301.49,y:1.28,z:412.25,angle:-Math.PI/2});
   mountR2(room,'BathR2WallHook',{x:301.49,y:1.78,z:413.35,angle:-Math.PI/2});
-  mountR2(room,'BathR2FloorDrain',{x:297.8,y:.018,z:412.6});
+  mountR2(room,'BathR2FloorDrain',{x:297.8,y:.045,z:412.6});
   // Compact, noninteractive props are tucked beside the walls, away from door and marker.
   mountR2(room,'DecorTrashBin',{x:301.26,z:411.05,angle:-Math.PI/2});
   mountR2(room,'DecorPlunger',{x:294.36,z:418.05});
   mountR2(room,'DecorBrushHolder',{x:294.62,z:418.05});
   // Second stall's right divider carries the player's exact drawing.
   art=document.createElement('canvas');art.width=1024;art.height=640;texture=new THREE.CanvasTexture(art);texture.colorSpace=THREE.SRGBColorSpace;
-  const panel=mesh('secondStallGraffitiSurface',new THREE.PlaneGeometry(2.25,1.40),new THREE.MeshStandardMaterial({map:texture,roughness:.83}),298.971,1.35,B.markerZ);panel.rotation.y=-Math.PI/2;
+  const panel=mesh('secondStallGraffitiSurface',new THREE.PlaneGeometry(2.25,1.40),new THREE.MeshStandardMaterial({map:texture,roughness:.70,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}),298.955,1.35,B.markerZ);panel.rotation.y=-Math.PI/2;
   box('marker tray',.16,.06,.30,298.88,.58,B.markerZ,rubber);
   const marker=cylinder('interactableGraffitiMarker',.04,.04,.24,298.88,.645,B.markerZ,mat('#242724'));marker.rotation.x=Math.PI/2;
   sync();
  }
- function sync(){if(door)door.rotation.y=state.bathroomOpen?-Math.PI/2:0;if(art&&texture){paintGraffiti(art,state.graffiti);texture.needsUpdate=true;}}
+ function sync(){normalizeStallDoors(state.stallDoors).forEach((open,i)=>{if(stallPivots[i])stallPivots[i].rotation.y=open?-Math.PI/2:0;});if(door)door.rotation.y=state.bathroomOpen?-Math.PI/2:0;if(art&&texture){paintGraffiti(art,state.graffiti);texture.needsUpdate=true;}}
  return {build,sync};
 }

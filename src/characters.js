@@ -71,8 +71,9 @@ function wreckedBotAppearance(robot){
 }
 
 function botAppearance(r){
- if(r.wrecked)return wreckedBotAppearance(r);
- return makeReferenceStocker(getWorld(),r);
+ const model=r.wrecked?wreckedBotAppearance(r):makeReferenceStocker(getWorld(),r);
+ if(r.giant){model.scale.setScalar(4.4);model.userData.giantStocker=true;}
+ return model;
 }
 
 return {makeMike,botAppearance,makeMegaCrab};
