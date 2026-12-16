@@ -52,9 +52,9 @@ export const UPGRADES=[
 {id:'palletCapacity',name:'Pallet Jack Capacity',detail:'Increase carrying from 1/20 aisle through 1/16, 1/8, 1/4, 1/2, up to ONE whole aisle. Expensive logistics investment.',base:10000,factor:5,max:5},
 {id:'itemClaw',name:'Automated Item Claw',detail:'One placeable claw picks from the nearest stocked inventory source and feeds a connected conveyor. Use K to deploy.',base:450,factor:1.35,max:40},
 {id:'robot',name:'Mustache Stocker Bot',detail:'Spawns immediately into the first unoccupied aisle on your working floor; if all aisles have bots, joins the nearest least-crowded aisle. Move robots from Mike’s management pad. Intact bots sell for 50%; crab wrecks for 25%.',base:250,factor:1.38,max:AISLES},
-{id:'giantRobot',name:'Giant R1 Stocker',detail:'Five heavy-duty stockers maximum. Load real inventory from a driven pallet jack using U. Starts at 50 products in 5 seconds and reaches all shelf tiers.',base:10000000,factor:2,max:5},
-{id:'giantStorage',name:'Giant Stocker Storage',detail:'All giant stockers hold 2, 4, then 8 current pallet-jack loads. Each delivery still transfers only actual cargo from the driven jack.',base:2500000,factor:3,max:3,requires:{giantRobot:1}},
-{id:'giantPlacement',name:'Giant Stocker Placement',detail:'Base: 50 in 5 sec. Rank 1: 100 in 7 sec. Rank 2: 200 in 10 sec. Applies to all giant stockers.',base:5000000,factor:3,max:2,requires:{giantRobot:1}},
+{id:'giantRobot',name:'Giant R1 Stocker',detail:'Five giant stockers maximum. Drive a loaded pallet jack up to the robot and press U yourself. Empty robots wait for delivery. Base: place a batch of 50 after each 5-second cycle.',base:10000000,factor:2,max:5},
+{id:'giantStorage',name:'Giant Robot Storage',detail:'Base: one current pallet-jack load. Upgrades: 2, 4, then 8 loads. Deliver each load manually; no automatic refill.',base:2500000,factor:3,max:3,requires:{giantRobot:1}},
+{id:'giantPlacement',name:'Giant Robot Placement Speed',detail:'Timed batches: 50 after 5 seconds; rank 1: 100 after 7 seconds; rank 2: 200 after 10 seconds. Applies to all giant robots.',base:5000000,factor:3,max:2,requires:{giantRobot:1}},
 {id:'robotLift',name:'Motorized Robot Ladder',detail:'Allows robots to use a deployed raised motorized platform for shelves 3 and 4. Without a physical ladder or platform, robots can stock only shelves 1 and 2.',base:850,factor:1,max:1},
 {id:'crabKing',name:'King of the Crab',detail:'Stock 67,200 products, then tame the giant crab permanently. Press G near its shell to ride; steer with WASD. It stops swiping inventory and destroying robots throughout the store.',base:2500000,factor:1,max:1,category:'skills',branch:'Crab Mastery'},
 {id:'robotSpeed',name:'Robot Espresso',detail:'Faster robot movement and stocking.',base:160,factor:1.52,max:12},
@@ -147,7 +147,7 @@ export function loadState(text){
   for(let i=0;i<s.levels.ladderUnit;i++)s.ladderInventory.push({kind:'ladderUnit',paid:price(UPGRADES.find(u=>u.id==='ladderUnit'),i)});
  }
  if(Array.isArray(d.robots))s.robots=d.robots.slice(0,AISLES+5).map((r,i)=>({
- id:limit(r.id,1000000)||i+1,giant:r.giant===true,giantCargo:r.giant===true?limit(r.giantCargo,giantCapacity(s)):0,giantCredit:r.giant===true?Math.max(0,Math.min(.999999999,Number(r.giantCredit)||0)):0,giantCursor:limit(r.giantCursor,itemsPerAisle/SLOTS),giantTransit:r.giantTransit&&Number.isInteger(r.giantTransit.aisle)&&r.giantTransit.aisle>=0&&r.giantTransit.aisle<AISLES?{aisle:r.giantTransit.aisle,stage:limit(r.giantTransit.stage,2)}:null,variant:normalizeRobotVariant(r.variant),floor:limit(r.floor,FLOORS-1),
+ id:limit(r.id,1000000)||i+1,giant:r.giant===true,giantCargo:r.giant===true?limit(r.giantCargo,giantCapacity(s)):0,giantCycle:r.giant===true?Math.max(0,Math.min(giantPlacement(s).seconds,Number(r.giantCycle)||0)):0,giantCursor:limit(r.giantCursor,itemsPerAisle/SLOTS),giantTransit:r.giantTransit&&Number.isInteger(r.giantTransit.aisle)&&r.giantTransit.aisle>=0&&r.giantTransit.aisle<AISLES?{aisle:r.giantTransit.aisle,stage:limit(r.giantTransit.stage,2)}:null,variant:normalizeRobotVariant(r.variant),floor:limit(r.floor,FLOORS-1),
  aisle:limit(r.aisle??Math.round(((Number(r.x)||8)-8)/10),AISLES-1),
  x:old?DOCK.x:(Number.isFinite(r.x)?r.x:DOCK.x),
  z:old||(r.phase==='supply'&&Math.abs(Number(r.x)-DOCK.x)<3&&Number(r.z)>93+REAR_SHIFT&&Number(r.z)<98+REAR_SHIFT)?REAR_CROSSWALK:(Number.isFinite(r.z)?r.z:REAR_CROSSWALK),
@@ -429,7 +429,7 @@ export function robotProfitMultiplier(robot){return robot?.variant==='gold'?2:1;
 export function hireRobot(s,paid=250,placed=false,random=Math.random,giant=false){
  if(s.robots.filter(r=>!!r.giant===giant).length>=(giant?5:AISLES))return null;
  const f=nextRobotFloor(s);if(f<0)return null;
- const r={id:s.robotNextId++,giant,giantCargo:0,giantCredit:0,giantCursor:0,variant:rollRobotVariant(random),floor:f,aisle:0,homeAisle:0,stockedSinceService:0,breakdowns:0,breakAt:0,broken:false,wrecked:false,repairProgress:0,x:DOCK.x,z:REAR_CROSSWALK,placed,paid,phase:'supply',target:-1,carry:0,acc:0,liftY:0,source:null,pickupWait:0};
+ const r={id:s.robotNextId++,giant,giantCargo:0,giantCycle:0,giantCursor:0,variant:rollRobotVariant(random),floor:f,aisle:0,homeAisle:0,stockedSinceService:0,breakdowns:0,breakAt:0,broken:false,wrecked:false,repairProgress:0,x:DOCK.x,z:REAR_CROSSWALK,placed,paid,phase:'supply',target:-1,carry:0,acc:0,liftY:0,source:null,pickupWait:0};
  s.robots.push(r);return r;
 }
 // Automatic stocking robot dispatch on purchase, analogous to an installed
@@ -463,7 +463,7 @@ export function moveRobotFromMike(s,id,floor,aisle){
  bot.x=aisleX(aisle)+offset;bot.z=bayZ(bay);bot.placed=true;
  // Reserve a distinct spawn berth, without re-spacing robots already working.
  if(robotBlocker(s,bot,bot.x,bot.z))rescueStackedRobot(s,bot);
- bot.target=-1;bot.acc=0;bot.giantCursor=0;bot.giantTransit=null;bot.liftY=0;bot.bodyLift=0;releasePickup(bot);
+ bot.target=-1;bot.acc=0;bot.giantCycle=0;bot.giantCursor=0;bot.giantTransit=null;bot.liftY=0;bot.bodyLift=0;releasePickup(bot);
  bot.phase=bot.carry>0?'shelf':'supply';
  return true;
 }
@@ -534,10 +534,11 @@ export function sellBelt(s,f,a,segment){
 export const itemsPerAisle=2*BAYS*TIERS*SLOTS;
 export const PALLET_FRACTIONS=[1/20,1/16,1/8,1/4,1/2,1];
 export const palletCapacity=s=>Math.min(itemsPerAisle,Math.ceil(itemsPerAisle*PALLET_FRACTIONS[Math.max(0,Math.min(5,s.levels.palletCapacity||0))])+4*(s.levels.warehouseLogistics||0));
+export function palletAtSupply(s){const p=s.pallet;return p.floor===s.floor&&(Math.hypot(p.x-DOCK.x,p.z-DOCK.z)<=9||!!nearestWarehouseCrate(p.x,p.z,4.8));}
 export function loadPallet(s){
  const p=s.pallet;
- // The traditional pickup desk and both real crate pallets supply the jack.
- if(Math.hypot(p.x-DOCK.x,p.z-DOCK.z)>9&&!nearestWarehouseCrate(p.x,p.z,4.8))return 0;
+ // Warehouse cargo is collected explicitly, never generated by a giant robot.
+ if(!palletAtSupply(s))return 0;
  const amount=palletCapacity(s)-p.load;if(amount<=0)return 0;
  p.load+=amount;return amount; // warehouse has an unlimited supply, not belts
 }
@@ -1085,12 +1086,16 @@ function botStepCore(s,r,dt,canMove=null){
 export const GIANT_PLACEMENT=Object.freeze([Object.freeze({amount:50,seconds:5}),Object.freeze({amount:100,seconds:7}),Object.freeze({amount:200,seconds:10})]);
 export const giantPlacement=s=>GIANT_PLACEMENT[Math.max(0,Math.min(2,s.levels.giantPlacement||0))];
 export const giantCapacity=s=>palletCapacity(s)*2**Math.max(0,Math.min(3,s.levels.giantStorage||0));
-export const GIANT_LOAD_RANGE=5;
-export function nearestGiantForPallet(s){const p=s.pallet;return s.robots.filter(r=>r.giant&&r.placed&&!r.wrecked&&r.floor===p.floor&&Math.hypot((p.x-r.x)*MAP_WIDTH_MULTIPLIER,p.z-r.z)<=GIANT_LOAD_RANGE).sort((a,b)=>Math.hypot((p.x-a.x)*MAP_WIDTH_MULTIPLIER,p.z-a.z)-Math.hypot((p.x-b.x)*MAP_WIDTH_MULTIPLIER,p.z-b.z))[0]||null;}
-export function loadGiantFromPallet(s,id){const p=s.pallet,r=nearestGiantForPallet(s);if(!p.driving||p.floor!==s.floor||!r||r.id!==id||r.giantTransit||p.load<=0)return 0;const n=Math.min(p.load,palletCapacity(s),Math.max(0,giantCapacity(s)-(r.giantCargo||0)));if(n<=0)return 0;p.load-=n;r.giantCargo=(r.giantCargo||0)+n;return n;}
-function dropGiantCargo(s,r){const n=r.giantCargo||0;if(n>0){const pile=s.stockPiles.find(p=>p.floor===r.floor&&p.aisle===r.aisle&&Math.hypot(p.x-r.x,p.z-r.z)<5);if(pile)pile.count+=n;else s.stockPiles.push({floor:r.floor,aisle:r.aisle,x:r.x,z:r.z,count:n});}r.giantCargo=0;r.giantCredit=0;}
+export const GIANT_LOAD_RANGE=6;
+export const giantDistance=(r,x,z)=>Math.hypot((x-r.x)*MAP_WIDTH_MULTIPLIER,z-r.z);
+export function nearestGiant(s,x,z,floor=s.floor,range=GIANT_LOAD_RANGE){return s.robots.filter(r=>r.giant&&r.placed&&!r.wrecked&&r.floor===floor&&giantDistance(r,x,z)<=range).sort((a,b)=>giantDistance(a,x,z)-giantDistance(b,x,z))[0]||null;}
+export function nearestGiantForPallet(s){const p=s.pallet;return nearestGiant(s,p.x,p.z,p.floor);}
+export function giantStatus(s,r){const rate=giantPlacement(s),cargo=r.giantCargo||0;return {cargo,capacity:giantCapacity(s),amount:rate.amount,seconds:rate.seconds,remaining:Math.max(0,rate.seconds-(r.giantCycle||0)),state:r.wrecked?'Destroyed':r.broken?'Needs repair':!cargo?'Waiting for manual delivery':r.giantTransit?'Moving to next aisle':'Stocking batch'};}
+export function loadGiantFromPallet(s,id){const p=s.pallet,r=nearestGiantForPallet(s);if(!p.driving||p.floor!==s.floor||!r||r.id!==id||r.giantTransit||p.load<=0)return 0;const n=Math.min(p.load,palletCapacity(s),Math.max(0,giantCapacity(s)-(r.giantCargo||0)));if(n<=0)return 0;if(!(r.giantCargo>0))r.giantCycle=0;p.load-=n;r.giantCargo=(r.giantCargo||0)+n;return n;}
+function dropGiantCargo(s,r){const n=r.giantCargo||0;if(n>0){const pile=s.stockPiles.find(p=>p.floor===r.floor&&p.aisle===r.aisle&&Math.hypot(p.x-r.x,p.z-r.z)<5);if(pile)pile.count+=n;else s.stockPiles.push({floor:r.floor,aisle:r.aisle,x:r.x,z:r.z,count:n});}r.giantCargo=0;r.giantCycle=0;}
 export function giantStep(s,r,dt,emit=()=>{}){
- if(!r.giant||!r.placed||r.broken||r.wrecked||!(dt>0)||s.stocked>=TOTAL_ITEMS||!(r.giantCargo>0)){r.giantCredit=0;return 0;}
+ if(!r.giant||!r.placed||!(dt>0)||s.stocked>=TOTAL_ITEMS)return 0;
+ if(r.broken||r.wrecked||!(r.giantCargo>0)){r.giantCycle=0;return 0;}
  const cells=2*BAYS*TIERS;let n=0;
  if(r.giantTransit){const t=r.giantTransit;const move=(v,to)=>v+Math.sign(to-v)*Math.min(Math.abs(to-v),dt*12);
   if(t.stage===0){r.z=move(r.z,REAR_CROSSWALK);if(Math.abs(r.z-REAR_CROSSWALK)<.001)t.stage=1;}
@@ -1098,14 +1103,20 @@ export function giantStep(s,r,dt,emit=()=>{}){
   else {r.z=move(r.z,bayZ(BAYS-1));if(Math.abs(r.z-bayZ(BAYS-1))<.001){r.aisle=t.aisle;r.homeAisle=t.aisle;r.giantCursor=0;r.giantTransit=null;}}
   return 0;
  }
- const rate=giantPlacement(s);const credit=(r.giantCredit||0)+dt*rate.amount/rate.seconds;const budget=Math.min(r.giantCargo,Math.floor(credit+1e-9));r.giantCredit=Math.max(0,credit-Math.floor(credit+1e-9));
- for(let i=0;i<budget;i++){
+ const rate=giantPlacement(s);r.giantCycle=(r.giantCycle||0)+dt;
+ // Products and earnings change only when a full placement cycle has elapsed.
+ // A short final load still takes one full cycle; never invent missing products.
+ while(r.giantCargo>0&&r.giantCycle+1e-8>=rate.seconds&&!r.giantTransit){
+  r.giantCycle=Math.max(0,r.giantCycle-rate.seconds);const budget=Math.min(r.giantCargo,rate.amount);
+  for(let i=0;i<budget;i++){
   let cursor=r.giantCursor||0,id=-1;
   while(cursor<cells){const bay=BAYS-1-Math.floor(cursor/(TIERS*2)),side=Math.floor(cursor/TIERS)%2,tier=cursor%TIERS;id=cellId(r.floor,r.aisle,side,bay,tier);if(s.fill[id]<SLOTS)break;cursor++;}
   r.giantCursor=cursor;
-  if(cursor>=cells){if(!aisleComplete(s,r.floor,r.aisle)){r.giantCursor=0;break;}const next=Array.from({length:AISLES-1},(_,k)=>(r.aisle+k+1)%AISLES).find(a=>!aisleComplete(s,r.floor,a));if(next!==undefined)r.giantTransit={aisle:next,stage:0};break;}
+  if(cursor>=cells){if(!aisleComplete(s,r.floor,r.aisle)){r.giantCursor=0;r.giantCycle=0;break;}const next=Array.from({length:AISLES-1},(_,k)=>(r.aisle+k+1)%AISLES).find(a=>!aisleComplete(s,r.floor,a));if(next!==undefined)r.giantTransit={aisle:next,stage:0};r.giantCycle=0;break;}
   if(place(s,id,true,r)){r.giantCargo--;r.x=aisleX(r.aisle);r.z=bayZ(decode(id).bay);r.stockedSinceService=(r.stockedSinceService||0)+1;emit(id);n++;if(s.fill[id]>=SLOTS)r.giantCursor++;}
+  }
  }
+ if(!r.giantCargo)r.giantCycle=0;
  return n;
 }
 
