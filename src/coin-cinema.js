@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {R3_ART} from './mm-r3-blender-art.mjs';
 export const COIN_TIMING=Object.freeze({black:4.8,fall:1.65,hold:10,cameraHold:1.6});
 const gold=0xe9bd62;
 function faceTexture(heads){
@@ -12,7 +13,7 @@ function faceTexture(heads){
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
 }
 function makeCoin(radius){
- const root=new THREE.Group();root.name='cinematicMustacheCoin';const edge=new THREE.MeshStandardMaterial({color:gold,metalness:.78,roughness:.27});const heads=faceTexture(true),tails=faceTexture(false);
+ const root=new THREE.Group();root.name='cinematicMustacheCoin';if(R3_ART?.coin?.length){for(const b of R3_ART.coin){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.positions,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(b.normals,3));g.scale(radius,radius,radius);g.computeBoundingSphere();const m=new THREE.MeshStandardMaterial({color:new THREE.Color().fromArray(b.color),metalness:b.metalness,roughness:b.roughness});root.add(new THREE.Mesh(g,m));}root.userData.radius=radius;root.userData.blenderR3=true;root.userData.dispose=()=>{root.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});root.removeFromParent();};return root;}const edge=new THREE.MeshStandardMaterial({color:gold,metalness:.78,roughness:.27});const heads=faceTexture(true),tails=faceTexture(false);
  const face=t=>new THREE.MeshStandardMaterial({map:t,color:0xffffff,metalness:.34,roughness:.35});
  const thickness=radius*.16;root.add(new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,thickness,96),[edge,face(heads),face(tails)]));
  const rimGeo=new THREE.TorusGeometry(radius*.91,radius*.025,8,96);for(const side of [-1,1]){const rim=new THREE.Mesh(rimGeo,edge);rim.rotation.x=Math.PI/2;rim.position.y=side*thickness*.53;root.add(rim);}
@@ -40,9 +41,9 @@ export function createCoinCinema({renderer,worldScene,playerCamera,onLand,onResu
   const a=active;if(!a)return false;a.animationTime+=Math.min(.15,Math.max(0,(now-a.lastFrame)/1000));a.lastFrame=now;const t=a.animationTime,B=COIN_TIMING.black,F=COIN_TIMING.fall;
   if(t<B){const u=t/B;a.phase='black';a.studioCoin.position.set(0,-.75+1.65*Math.sin(Math.PI*u),0);a.studioCoin.rotation.set(Math.PI/2+u*10*Math.PI,.18+u*4*Math.PI,.15*Math.sin(u*4));a.sparks.update(t);a.lens.aspect=playerCamera.aspect;a.lens.updateProjectionMatrix();renderer.render(a.stage,a.lens);return true;}
   const q=Math.min(1,(t-B)/F);a.phase=q<1?'fall':'result';a.floorCoin.visible=true;const heads=a.result.landed==='heads';const finalX=heads?0:Math.PI;
-  const y=q<.72?2.9*(1-(q/.72)**2)+.031:.031+.33*Math.abs(Math.sin((q-.72)/.28*2*Math.PI))*(1-q)/.28;
+  const restY=a.floorCoin.userData.blenderR3?.061:.031;const y=q<.72?2.9*(1-(q/.72)**2)+restY:restY+.33*Math.abs(Math.sin((q-.72)/.28*2*Math.PI))*(1-q)/.28;
   a.floorCoin.position.set(a.point.x,y,a.point.z);a.floorCoin.rotation.set(finalX+(1-q)*8*Math.PI,0,(1-q)*1.2);a.shot.aspect=playerCamera.aspect;a.shot.updateProjectionMatrix();a.shot.position.set(a.point.x-a.heading.x*2.35,1.65,a.point.z-a.heading.z*2.35);a.shot.lookAt(a.point.x,Math.min(1.45,y+.15),a.point.z);
-  if(q>=1&&!a.landed){a.landed=true;a.landTime=now;a.floorCoin.position.y=.031;a.floorCoin.rotation.set(finalX,0,0);last.phase='result';document.getElementById('coinCinemaOverlay').hidden=true;document.body.classList.remove('coinCinematic');document.getElementById('coinFloorFace').textContent=a.result.landed.toUpperCase();document.getElementById('coinFloorAmount').textContent=(a.result.won?'Won ':'Lost ')+new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(a.result.stake/100);document.getElementById('coinFloorResult').hidden=false;onLand?.(a.result);}
+  if(q>=1&&!a.landed){a.landed=true;a.landTime=now;a.floorCoin.position.y=restY;a.floorCoin.rotation.set(finalX,0,0);last.phase='result';document.getElementById('coinCinemaOverlay').hidden=true;document.body.classList.remove('coinCinematic');document.getElementById('coinFloorFace').textContent=a.result.landed.toUpperCase();document.getElementById('coinFloorAmount').textContent=(a.result.won?'Won ':'Lost ')+new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(a.result.stake/100);document.getElementById('coinFloorResult').hidden=false;onLand?.(a.result);}
   if(a.landed&&(now-a.landTime)/1000>=COIN_TIMING.cameraHold&&!a.resumed){a.resumed=true;onResume?.();}
   if(a.landed&&(now-a.landTime)/1000>=COIN_TIMING.hold){last.phase='finished';last.removed=true;clear();onFinish?.();return false;}
   if(!a.resumed){renderer.render(worldScene,a.shot);return true;}return false;

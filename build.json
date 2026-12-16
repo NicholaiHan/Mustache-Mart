@@ -3,6 +3,7 @@
   "name": "Mustache Mart — R3 cinematic interface",
   "build_date": "2026-12-15",
   "includes": [
+    "Headless Blender asset generation recipe: real R1 GLB-derived title and loading renders, custom logo and resource icons, evaluated coin mesh; generated assets gated separately",
     "Continue Game resumes existing state without requiring redundant save archives; confirmed permanent save deletion with same-shift recovery cleanup",
     "Approved purple and gold reference palette; title artwork rendered from existing Blender-authored Mike",
     "Professional consistent typography, original game resource icons and R1 robot loading mark, simplified title screen",
