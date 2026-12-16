@@ -1,1 +1,2 @@
-export const R4_ART=null;
+// Recovered verified Blender renders from Actions run 49739163940.
+export const R4_ART={"title":"src/r4-art/title.png","logo":"src/r4-art/logo.png","floor":"src/r4-art/floor.png","balance":"src/r4-art/balance.png","wages":"src/r4-art/wages.png","carrying":"src/r4-art/carrying.png","robots":"src/r4-art/robots.png","loading":"src/r4-art/loading.png","continue":"src/r4-art/continue.png","new":"src/r4-art/new.png","saved":"src/r4-art/saved.png","settings":"src/r4-art/settings.png","source":"Blender 4.0.2"};
