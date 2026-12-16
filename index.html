@@ -517,7 +517,7 @@ button,.pill{border-radius:14px;box-shadow:0 3px 7px #15202730}
     <button id="pauseSave" type="button" hidden>Save Game</button>
     
    </nav>
-   <div id="devBanner">DEVELOPMENT MODE · $1,000,000 in testing credit available</div>
+   <p id="menuStatus" role="status" aria-live="polite"></p><div id="devBanner">DEVELOPMENT MODE · $1,000,000 in testing credit available</div>
     <div id="devControls">
       <button type="button" id="devEnable">Enable $1,000,000 Developer Mode</button>
       <small id="devStatus" aria-live="polite">Developer Mode can be enabled here even if you forgot #dev in the address.</small>
@@ -526,7 +526,7 @@ button,.pill{border-radius:14px;box-shadow:0 3px 7px #15202730}
    <div class="titleFoot"><div id="buildIntro">UPDATED EDITION · BUILD V5 <small>Superstore</small></div><p>1,008,000 products · 210 aisles · 1 superstore</p></div>
   </section>
   <section class="titleArt" id="titleArt" aria-label="Mustache Mike artwork"><div class="artCaption">MUSTACHE MART / STAFF OF THE MONTH<strong>Mustache Mike</strong></div></section>
-  <div id="savedPanel" class="menuSub" hidden><section class="menuBox"><h2>Saved Games</h2><p>Choose a saved shift. Press Command + S (Ctrl + S on Windows) while playing to save.</p><div id="shiftSlots" class="slotList"></div>
+  <div id="savedPanel" class="menuSub" hidden><section class="menuBox"><h2>Saved Games</h2><p>Choose a saved shift. Press Command + S (Ctrl + S on Windows) while playing to save.</p><p id="savedStatus" role="status" aria-live="polite"></p><div id="shiftSlots" class="slotList"></div>
    <details id="titleLegacy"><summary>Backup and recovery tools</summary><div id="saveOriginStatus" role="status" aria-live="polite"></div>
     <button id="reset" type="button">Reset current save</button><div id="saveTransfer"><strong>Save backup &amp; recovery</strong>
       <p class="hint">Missing skills after switching ports? Check <a href="http://127.0.0.1:8000/#dev" target="_blank" rel="noopener">port 8000</a> or <a href="http://127.0.0.1:8011/#dev" target="_blank" rel="noopener">port 8011</a> in the SAME browser; whichever one holds your original save is the correct one. If needed, export there, then import here. Your old save is not deleted.</p>
@@ -555,6 +555,7 @@ button,.pill{border-radius:14px;box-shadow:0 3px 7px #15202730}
    <button class="menuBack" id="savedBack">Back</button></section></div>
   <div id="savePicker" class="menuSub" hidden><section class="menuBox" aria-label="Save game"><h2>Save Game</h2><p>Choose an existing file or create a new one.</p><div id="saveTargets" class="slotList"></div><button id="savePickerBack" class="menuBack" type="button">Back</button></section></div>
   <div id="overwritePanel" class="menuSub" hidden><section class="menuBox" role="alertdialog" aria-modal="true" aria-labelledby="overwriteTitle"><h2 id="overwriteTitle">Are you sure? This will delete all prior data in this save file.</h2><p id="overwriteDetail"></p><div class="confirmActions"><button id="overwriteNo" type="button">No</button><button id="overwriteYes" type="button">Yes</button></div></section></div>
+  <div id="deletePanel" class="menuSub" hidden><section class="menuBox" role="alertdialog" aria-modal="true" aria-labelledby="deleteTitle"><h2 id="deleteTitle">Are you sure?</h2><p>This will permanently remove this save file.</p><p id="deleteDetail"></p><div class="confirmActions"><button id="deleteNo" type="button">No</button><button id="deleteYes" type="button">Yes</button></div></section></div>
   <div id="settingsPanel" class="menuSub" hidden><section class="menuBox"><h2>Settings</h2><h3>Audio</h3><div id="audioSettings"></div><h3>Key bindings</h3><p>Select a control, then press its new key. Conflicting keys swap automatically.</p><div id="bindingList"></div><button id="bindingsReset">Restore defaults</button> <button class="menuBack" id="settingsBack">Back</button></section></div>
  </div>
 </div>
