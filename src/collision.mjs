@@ -78,7 +78,8 @@ export function blockedEquipment(s,x,z,radius=PLAYER_RADIUS,options={}){
  for(const c of s.claws||[]){if(c.floor===floor&&Math.abs(x-c.x)<.49+radius&&Math.abs(z-c.z-.31)<.27+radius)return true;}
  // Pallet jack is a moving solid for pedestrians, but drivers can exit freely.
  if(s.pallet&&s.pallet.floor===floor&&!s.pallet.driving&&Math.hypot(x-s.pallet.x,z-s.pallet.z)<.65+radius)return true;
- if(!options.ignoreRobots)for(const bot of s.robots||[]){
+ if(!options.ignoreRobots||options.collideGiants)for(const bot of s.robots||[]){
+   if(options.ignoreRobots&&!bot.giant)continue;
    if(bot.placed&&bot.floor===floor&&Math.hypot(x-bot.x,z-bot.z)<(bot.giant?1.65:.61)+radius)return true;
  }
  // A robot can board the particular ladder assigned to its current shelf.
