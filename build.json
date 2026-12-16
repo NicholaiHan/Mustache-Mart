@@ -1,8 +1,12 @@
 {
-  "version": "2026.12.14-r2-rc2",
-  "name": "Mustache Mart — R2 concept-style release candidate",
-  "build_date": "2026-12-14",
+  "version": "2026.12.15-r2-expanded-candidate",
+  "name": "Mustache Mart — expanded R2 superstore development candidate",
+  "build_date": "2026-12-15",
   "includes": [
+    "1,008,000 stock positions across 210 equal aisles; original 144,000 shelf IDs preserved",
+    "Five giant R1 stockers with 50 items/sec active stocking; small stocker cap matches aisle count",
+    "Individually interactive restroom stalls, seated-only graffiti, separated wall surfaces and fire-exit exterior cover",
+    "Development candidate: targeted QA and browser verification required before public release",
     "Welcoming cream, orange and slate-blue interface; higher contrast text and expanded skill graph cards",
     "82 evaluated Blender asset assemblies; approved R1 stocker retained",
     "R2 robot variants including gold 1/4000 spawn chance and 2x automatic profit",

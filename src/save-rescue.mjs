@@ -1,6 +1,6 @@
 // Pure save-recovery rules, usable in Node tests without a browser.
 // Neither a stale tab nor a broken primary key should silently roll back progress.
-export const MIRROR_SAVE_KEY='mustacheMartMegaV5LatestConfirmed';
+export const MIRROR_SAVE_KEY='mustacheMartMegaV5ExpandedLatestConfirmed';
 export const SAVE_NOTICE_KEY='mustacheMartSaveWriteStatusV1';
 export function readSaveRecord(raw){
  if(typeof raw!=='string'||!raw)return null;

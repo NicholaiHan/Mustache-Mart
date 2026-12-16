@@ -5,7 +5,7 @@ import {MEGA,REAR_SHIFT,REAR_WALK,LAST_BAY,crabEligible,shelfModule ,cleanGraffi
 // Pure rules for Mustache Mart. No rendering, network, or OS dependencies.
 export const FLOORS=MEGA.floors, AISLES=MEGA.aisles, BAYS=MEGA.bays, TIERS=MEGA.tiers, SLOTS=MEGA.slots;
 export const CELLS_PER_FLOOR=AISLES*2*BAYS*TIERS, TOTAL_CELLS=FLOORS*CELLS_PER_FLOOR, TOTAL_ITEMS=TOTAL_CELLS*SLOTS;
-export const CENTS=[1,1,2,3], SAVE_KEY='mustacheMartMegaV5';
+export const CENTS=[1,1,2,3], SAVE_KEY='mustacheMartMegaV5Expanded';
 export const BELT_CAPACITY=3, BELT_MOVE_SECONDS=.85, CLAW_PICK_SECONDS=1.45;
 export const CRAB_UNLOCK_ITEMS=MEGA.crabUnlockItems, CRAB_UNLOCK_FLOORS=7, CRAB_ATTACK_SECONDS=20*60;
 export const COIN_FLIP_FIRST_STAKE=300000; // $3,000 in stored cents
@@ -38,7 +38,7 @@ export function nearestWarehouseCrate(x,z,range=2.75){
 export const floorLabel=f=>'SUPERSTORE';
 export const centsText=c=>'$'+(Math.max(0,Math.floor(c))/100).toFixed(2);
 export const UPGRADES=[
- {id:'fastTravel',name:'Fast Travel Pass',detail:'Unlock all six Fast Travel stations. Press E or R at a station to choose a destination.',base:1500,factor:1,max:1},
+ {id:'fastTravel',name:'Fast Travel Pass',detail:'Unlock all 42 Fast Travel stations. Press E or R at a station to choose a destination.',base:1500,factor:1,max:1},
 {id:'capacity',name:'Double Grip',detail:'Carry one more product per trip (starts at one).',base:8,factor:1.22,max:18},
 {id:'speed',name:'Comfy Sneakers',detail:'Walk faster through the giant store.',base:12,factor:1.36,max:16},
 {id:'jump',name:'Spring-Loaded Shoes',detail:'Unlock Space to reach the second, 1-cent rack.',base:32,factor:1,max:1},
@@ -145,7 +145,7 @@ export function loadState(text){
   for(let i=0;i<s.levels.ladderUnit;i++)s.ladderInventory.push({kind:'ladderUnit',paid:price(UPGRADES.find(u=>u.id==='ladderUnit'),i)});
  }
  if(Array.isArray(d.robots))s.robots=d.robots.slice(0,AISLES+5).map((r,i)=>({
- id:limit(r.id,1000000)||i+1,giant:r.giant===true,giantCursor:limit(r.giantCursor,itemsPerAisle/SLOTS),variant:normalizeRobotVariant(r.variant),floor:limit(r.floor,FLOORS-1),
+ id:limit(r.id,1000000)||i+1,giant:r.giant===true,giantCursor:limit(r.giantCursor,itemsPerAisle/SLOTS),giantTransit:r.giantTransit&&Number.isInteger(r.giantTransit.aisle)&&r.giantTransit.aisle>=0&&r.giantTransit.aisle<AISLES?{aisle:r.giantTransit.aisle,stage:limit(r.giantTransit.stage,2)}:null,variant:normalizeRobotVariant(r.variant),floor:limit(r.floor,FLOORS-1),
  aisle:limit(r.aisle??Math.round(((Number(r.x)||8)-8)/10),AISLES-1),
  x:old?DOCK.x:(Number.isFinite(r.x)?r.x:DOCK.x),
  z:old||(r.phase==='supply'&&Math.abs(Number(r.x)-DOCK.x)<3&&Number(r.z)>93+REAR_SHIFT&&Number(r.z)<98+REAR_SHIFT)?REAR_CROSSWALK:(Number.isFinite(r.z)?r.z:REAR_CROSSWALK),

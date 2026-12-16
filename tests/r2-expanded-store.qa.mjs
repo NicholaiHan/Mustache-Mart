@@ -21,3 +21,5 @@ for(let trial=0;trial<30;trial++){
 const legacy=newState();legacy.fill[35999]=3;const raw=JSON.parse(serialize(legacy));raw.fill=raw.fill.slice(0,36000);delete raw.stallDoors;const migrated=loadState(JSON.stringify(raw));assert.equal(migrated.fill[35999],3);assert.equal(migrated.stocked,3);assert.deepEqual(migrated.stallDoors,[true,true,true]);
 const s=newState();s.money=1e9;for(let i=0;i<5;i++)assert(purchase(s,'giantRobot'));assert(!purchase(s,'giantRobot'));assert.equal(s.levels.robot,0);assert.equal(s.levels.giantRobot,5);assert(sellRobot(s,s.robots[0].id)>0);assert.equal(s.levels.giantRobot,4);
 console.log('PASS 30 scenarios and legacy preservation, five-unit purchase cap and resale');
+
+const {writeSlot,listSlots}=await import('../src/session-menu.mjs');const records=new Map();const storage={get length(){return records.size;},key:i=>[...records.keys()][i],setItem:(k,v)=>records.set(k,v),getItem:k=>records.get(k)??null};assert(writeSlot(storage,'old',JSON.stringify(raw)));assert(writeSlot(storage,'new',serialize(s)));assert.equal(listSlots(storage).length,2);console.log('PASS expanded and legacy named save slot validation');

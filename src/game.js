@@ -32,10 +32,10 @@ const $=id=>document.getElementById(id);
 // Protect original browser-local progress BEFORE any new version can write.
 // Historical localStorage keys and non-destructive rolling snapshots are
 // visible to the player in the Save Recovery section on the title screen.
-const SAVE_ARCHIVE_KEY='mustacheMartMegaSaveSnapshotsV1';
+const SAVE_ARCHIVE_KEY='mustacheMartMegaExpandedSnapshotsV1';
 const validSave=raw=>{
  if(!raw)return false;
- try{const d=JSON.parse(raw);return d.version===5&&Array.isArray(d.fill)&&d.fill.length===36000;}catch{return false;}
+ try{const d=JSON.parse(raw);return d.version===5&&Array.isArray(d.fill)&&[36000,CELLS_PER_FLOOR].includes(d.fill.length);}catch{return false;}
 };
 const progressSummary=raw=>{
  if(!validSave(raw))return null;
@@ -60,6 +60,7 @@ function archiveSave(raw,reason='AUTOMATIC'){
  catch{return false;} // Quota errors must never prevent writing the actual save.
 }
 const startup=bestStartupSave(localStorage.getItem(SAVE_KEY),localStorage.getItem(MIRROR_SAVE_KEY),readRecoveryArchives(),null);
+if(!startup.raw){const previous=bestStartupSave(localStorage.getItem('mustacheMartMegaV5'),localStorage.getItem('mustacheMartMegaV5LatestConfirmed'),[],null);if(previous.raw){startup.raw=previous.raw;startup.origin='original 144,000-item save (preserved)';}}
 let ORIGINAL_SAVE_DATA=startup.raw;
 let ORIGINAL_SAVE_SOURCE=startup.origin;
 let lastConfirmedRaw=localStorage.getItem(SAVE_KEY);
@@ -90,7 +91,7 @@ fetch('./build.json',{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject(ne
 const TEST_ENDING=location.hash==='#ending-test', PREVIEW_ENDING=location.hash==='#ending'||TEST_ENDING;
 const V={x:33,z:-3,y:0,vy:0,yaw:Math.PI,pitch:0,carry:0,walked:0,jumpCount:0};
 let seatedStall=-1;
-function standFromToilet(){if(seatedStall<0)return;V.x=STALL_CENTERS[seatedStall];V.z=416.68;V.y=0;V.vy=0;seatedStall=-1;held={};}
+function standFromToilet(){if(seatedStall<0)return;V.x=STALL_CENTERS[seatedStall];V.z=416.55;V.y=0;V.vy=0;seatedStall=-1;held={};}
 let audioLevels=readAudio(localStorage);const music=createStoreMusic(audioLevels);let sessionStarted=false,bindings=readBindings(localStorage),captureBinding=null,devCursorFree=false,savedIconTimer=0;
 let tutorialSeen=validSave(ORIGINAL_SAVE_DATA)&&JSON.parse(ORIGINAL_SAVE_DATA).tutorialSeen!==false,tipTimer=0,portraitIndex=-1,pendingOverwrite=null;
 const freshShiftId=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
@@ -1072,8 +1073,8 @@ function syncRobots(){
    const height=Math.max(0,Math.min(ROBOT_BODY_EXTENSION,r.bodyLift||0));
    const body=obj.getObjectByName('liftBody');if(body)body.position.y=height;
    const jack=obj.getObjectByName('liftingJack');if(jack){jack.scale.y=1+height;jack.position.y=.98+height*.5;}
-   const crate=obj.getObjectByName('crate');if(crate)crate.visible=r.carry>0;
-   for(const side of [-1,1]){const arm=obj.getObjectByName('stockerArm'+side);if(arm){const reach=obj.userData.referenceStocker?(r.carry>0?0:r.phase==='shelf'?-.14:.24):(r.carry>0?-.65:r.phase==='shelf'?-.4:-.08);arm.rotation.x+=(reach-arm.rotation.x)*.13;arm.rotation.z=obj.userData.referenceStocker?0:side*.10;}}
+   const crate=obj.getObjectByName('crate');if(crate)crate.visible=r.carry>0||r.giant&&!r.giantTransit&&!r.broken;
+   for(const side of [-1,1]){const arm=obj.getObjectByName('stockerArm'+side);if(arm){const reach=obj.userData.referenceStocker?(r.giant&&!r.giantTransit?-.2+Math.sin(performance.now()*.009+side)*.12:r.carry>0?0:r.phase==='shelf'?-.14:.24):(r.carry>0?-.65:r.phase==='shelf'?-.4:-.08);arm.rotation.x+=(reach-arm.rotation.x)*.13;arm.rotation.z=obj.userData.referenceStocker?0:side*.10;}}
    const beacon=obj.getObjectByName('repairBeacon');
    if(beacon){beacon.visible=true;beacon.material.color.set(r.broken?'#f04a3d':'#56e583');if(beacon.material.emissive)beacon.material.emissive.copy(beacon.material.color);beacon.position.y=(obj.userData.referenceStocker?2.04:2.07)+height;}
    if(r.broken)obj.rotation.y=Math.sin(performance.now()/600)*.06;
@@ -1585,7 +1586,7 @@ $('saveImportFile').addEventListener('change',async e=>{
   const raw=await file.text();const data=JSON.parse(raw);
   if(![3,4,5].includes(data?.version)||!Array.isArray(data.fill)||!Number.isFinite(data.money))throw Error('Invalid Mustache Mart backup.');
   const converted=data.version===5?raw:convertLegacySave(raw);
-  const parsed=JSON.parse(converted);if(parsed.fill.length!==36000||parsed.fill.some(v=>!Number.isInteger(v)||v<0||v>4))throw Error('Invalid shelf inventory.');
+  const parsed=JSON.parse(converted);if(![36000,CELLS_PER_FLOOR].includes(parsed.fill.length)||parsed.fill.some(v=>!Number.isInteger(v)||v<0||v>4))throw Error('Invalid shelf inventory.');
   const restored=loadState(converted);
   if(!confirm('Import this save? It will replace progress on this browser address only. Your backup file and any save on another port will not be deleted.')){status.textContent='Import canceled; progress unchanged.';return;}
   // Keep a recoverable copy of the current working save before importing.
@@ -1659,7 +1660,8 @@ if(DEV_MODE){
 // Local-only QA controls are enabled solely with the explicit #rich developer URL.
 if(DEV_MODE){
  window.__martTest={
-  teleport(x,z){V.x=x;V.z=z;V.y=0;V.vy=0;},
+  teleport(x,z){seatedStall=-1;V.x=x;V.z=z;V.y=0;V.vy=0;},
+  expandedStoreStats(){const room=world.getObjectByName('robotBathroom');return {capacity:TOTAL_ITEMS,aisles:AISLES,doors:normalizeStallDoors(s.stallDoors),doorAngles:STALL_CENTERS.map((_,i)=>room?.getObjectByName('bathroomStallDoorPivot'+i)?.rotation.y),seated:seatedStall,graffiti:s.graffiti.length,modal,playerY:V.y,cover:!!world.getObjectByName('fireExitExteriorCover'),giants:s.robots.filter(r=>r.giant).map(r=>({id:r.id,aisle:r.aisle,stocked:r.stockedSinceService,scale:robotModels.get(r.id)?.scale.y,variant:r.variant})),saved:validSave(localStorage.getItem(SAVE_KEY)),stocked:s.stocked};},
   setLook(yaw,pitch){V.yaw=yaw;V.pitch=pitch;},
   mountCrab(){return toggleCrabRide();},
   steerCrab(forward,side,seconds=0.1){return moveTamedCrab(s,s.floor,forward,side,seconds,V.yaw);},
@@ -1895,7 +1897,7 @@ if(DEV_MODE){
    auto(){return changeDevCrab('auto');},
    status(){return {unlocked:s.crab.unlocked,devOverride:s.crab.devOverride,elapsed:s.crab.elapsed.slice(),attacks:s.crab.attacks.slice(),recent:s.crab.recent.slice(),wrecked:s.robots.filter(r=>r.wrecked).map(r=>r.id),piles:s.stockPiles.filter(p=>p.crabDebris).map(p=>({...p})),visible:!!crabModel,wreckModels:world.children.filter(x=>x.name==='crabDestroyedStocker').length};},
    stockTarget(f,a,b,count=2){let inserted=0;for(let bb=b-1;bb<=b+1;bb++)for(let side=0;side<2;side++)for(let tier=0;tier<TIERS;tier++){const id=cellId(f,a,side,bb,tier);const n=Math.max(0,Math.min(SLOTS,count));inserted+=n-s.fill[id];s.fill[id]=n;}s.stocked+=inserted;buildWorld();return inserted;},
-   spawnBot(f,a,bay,paid=400){const bot={id:s.robotNextId++,floor:f,aisle:a,homeAisle:a,x:aisleX(a),z:bayZ(bay),placed:true,paid,phase:'supply',target:-1,carry:0,acc:0,liftY:0,source:null,broken:false,wrecked:false,stockedSinceService:0,breakdowns:0,breakAt:0,repairProgress:0};s.robots.push(bot);s.levels.robot=s.robots.length;buildWorld();return bot.id;},
+   spawnBot(f,a,bay,paid=400){const bot={id:s.robotNextId++,floor:f,aisle:a,homeAisle:a,x:aisleX(a),z:bayZ(bay),placed:true,paid,phase:'supply',target:-1,carry:0,acc:0,liftY:0,source:null,broken:false,wrecked:false,stockedSinceService:0,breakdowns:0,breakAt:0,repairProgress:0};s.robots.push(bot);s.levels.robot=s.robots.filter(r=>!r.giant).length;buildWorld();return bot.id;},
    crowdPreview(n=16,ticks=420){
     // QA-only: put workers at the same exact coordinate and step real
     // movement/stocking to verify they disperse and make useful progress.
