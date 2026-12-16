@@ -22,6 +22,8 @@ import {cartonTexture} from './textures.js';
 import {createCoinCinema} from './coin-cinema.js';
 import {makeBlenderMike} from './mm-mike.js';
 import {R3_ART} from './mm-r3-blender-art.mjs';
+import {R4_ART} from './mm-r4-cartoon-art.mjs';
+const MENU_ART=R4_ART||R3_ART;
 import {addPackedCarton,cartonMaterials,cartonCacheStats} from './carton-model.js';
 import {MIRROR_SAVE_KEY,bestStartupSave,stampSave,guardedSave} from './save-rescue.mjs';
 import {
@@ -1549,7 +1551,7 @@ graffitiCanvas.addEventListener('pointerup',finishInk);graffitiCanvas.addEventLi
 $('graffitiDelete').addEventListener('click',clearGraffiti);$('graffitiClose').addEventListener('click',closeGraffiti);
 function refreshTitlePortrait(){
  if($('titleArt').querySelector('canvas,img'))return;
- if(R3_ART){const art=new Image();art.src='./'+R3_ART.title;art.alt='Blender-rendered Mustache Mart supermarket and R1 robots';art.dataset.portrait='blender-r3';$('titleArt').prepend(art);return;}
+ if(MENU_ART){const art=new Image();art.src='./'+MENU_ART.title;art.alt='Cartoon Mustache Mart supermarket with a waving robot mascot';art.dataset.portrait=R4_ART?'blender-r4-cartoon':'blender-r3';$('titleArt').prepend(art);return;}
  // Render the already-approved, Blender-authored Mike asset with gold/purple studio lighting.
  const stage=new THREE.Scene();stage.background=new THREE.Color('#322144');stage.environment=scene.environment;
  const model=makeBlenderMike({add:o=>stage.add(o),textLabel,x:0,z:0});model.rotation.y=-.18;
@@ -1592,7 +1594,7 @@ $('savePickerBack').addEventListener('click',()=>$('savePicker').hidden=true);
 $('overwriteNo').addEventListener('click',cancelOverwrite);
 $('overwriteYes').addEventListener('click',()=>{const p=pendingOverwrite;if(p)finishSaveTarget(p.id,p.raw,true);});
 refreshTitlePortrait();
-if(R3_ART){const loader=document.querySelector('.loadingRobot'),loading=new Image();loading.src='./'+R3_ART.loading;loading.alt='';loader.replaceChildren(loading);const logo=new Image();logo.src='./'+R3_ART.logo;logo.alt='Mustache Mart';logo.className='renderedBrand';document.querySelector('.titleMark').replaceChildren(logo);const keys=['balance','wages','carrying','robots'];document.querySelectorAll('#stats .hudStat').forEach((el,i)=>{if(!i)return;const icon=new Image();icon.src='./'+R3_ART[keys[i-1]];icon.alt='';icon.className='hudIcon gameResourceIcon';el.querySelector('svg')?.replaceWith(icon);});}
+if(MENU_ART){const loader=document.querySelector('.loadingRobot'),loading=new Image();loading.src='./'+MENU_ART.loading;loading.alt='';loader.replaceChildren(loading);const logo=new Image();logo.src='./'+MENU_ART.logo;logo.alt='Mustache Mart';logo.className='renderedBrand';document.querySelector('.titleMark').replaceChildren(logo);const keys=['floor','balance','wages','carrying','robots'];document.querySelectorAll('#stats .hudStat').forEach((el,i)=>{if(!MENU_ART[keys[i]])return;const icon=new Image();icon.src='./'+MENU_ART[keys[i]];icon.alt='';icon.className='hudIcon gameResourceIcon';el.querySelector('svg')?.replaceWith(icon);});if(R4_ART){document.body.classList.add('cartoonR4');for(const [id,key] of [['resumeShift','continue'],['play','new'],['savedGames','saved'],['settings','settings']]){const btn=$(id);if(btn)btn.style.setProperty('--button-art','url("'+new URL('../'+R4_ART[key],import.meta.url).href+'")');}}}
 $('devControls').hidden=true;$('devBanner').hidden=!DEV_MODE;
 $('play').addEventListener('click',()=>startShift());
 $('resumeShift').hidden=!(validSave(ORIGINAL_SAVE_DATA)||listSlots(localStorage).length);

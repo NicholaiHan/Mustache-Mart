@@ -1,0 +1,4 @@
+import assert from 'node:assert/strict';import fs from 'node:fs';import {R4_ART} from '../src/mm-r4-cartoon-art.mjs';
+assert(R4_ART?.source?.startsWith('Blender '));for(const k of ["title","logo","floor","balance","wages","carrying","robots","loading","continue","new","saved","settings"]){const b=fs.readFileSync(R4_ART[k]);assert.equal(b.subarray(0,8).toString('hex'),'89504e470d0a1a0a');assert(b.readUInt32BE(16)>=256);assert(b.readUInt32BE(20)>=128);assert(b.length>1000);}
+for(const p of ['cartoon-menu.blend','cartoon-logo.blend'])assert(fs.statSync('src/r4-art/'+p).size>1000);
+console.log('PASS 12 actual cartoon Blender PNGs and two editable Blender scenes');

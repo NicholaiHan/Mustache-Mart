@@ -1,8 +1,9 @@
 {
-  "version": "2026.12.15-r3-giant-manual-batches",
-  "name": "Mustache Mart — R3 cinematic artwork",
+  "version": "2026.12.15-r4-cartoon-menu",
+  "name": "Mustache Mart — cartoon storefront",
   "build_date": "2026-12-15",
   "includes": [
+    "New cartoon Blender title artwork, expressive orange/white robot mascot with no humans, dimensional mustache logo, 5 matching resource icons and 4 rendered button skins; real menu controls retained",
     "Foreground placement clock uses elapsed active time, not frame count; paused menus do not advance giant robots; cache-busted giant runtime modules",
     "Giant robot actual timed placement batches (50/5s, 100/7s, 200/10s), manual driven-pallet delivery only, empty jack warehouse priority, visible per-robot cargo/cycle countdown, prominent storage and speed upgrades",
     "Blender-rendered title screen, logo, loading mascot and HUD artwork; editable cinematic coin .blend and actual evaluated two-sided Blender coin geometry integrated in the game",
