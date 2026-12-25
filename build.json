@@ -1,8 +1,9 @@
 {
-  "version": "2026.12.15-r5-mike-terminal",
+  "version": "2026.12.25-r5.2-purple-home",
   "name": "Mustache Mart — Systems Terminal",
   "build_date": "2026-12-15",
   "includes": [
+    "Restore historical f0facb6 purple and gold home with runtime 3D Mike studio portrait, retaining R5 systems and cream HUD.",
     "Restore exact pre-Blender title portrait and title layout from 50cdee7 without reverting game systems; keep five cartoon HUD icons on cream matching prompts; new Mike high-tech purchase console and interactive skill network with branch navigation, zoom, rank meters, active dependency wires, search/filter and transaction status",
     "New cartoon Blender title artwork, expressive orange/white robot mascot with no humans, dimensional mustache logo, 5 matching resource icons and 4 rendered button skins; real menu controls retained",
     "Foreground placement clock uses elapsed active time, not frame count; paused menus do not advance giant robots; cache-busted giant runtime modules",

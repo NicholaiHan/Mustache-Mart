@@ -1,7 +1,7 @@
 name: R5 restored title and Mike systems terminal
 on:
   push:
-    branches: [r5-mike-tech-terminal]
+    branches: [r5-mike-tech-terminal, r5-purple-home]
   workflow_dispatch:
 permissions:
   contents: read
