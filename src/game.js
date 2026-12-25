@@ -1519,8 +1519,8 @@ function finishInk(){if(lastInk){lastInk=null;save();}}
 graffitiCanvas.addEventListener('pointerup',finishInk);graffitiCanvas.addEventListener('pointercancel',finishInk);graffitiCanvas.addEventListener('lostpointercapture',finishInk);
 $('graffitiDelete').addEventListener('click',clearGraffiti);$('graffitiClose').addEventListener('click',closeGraffiti);
 function refreshTitlePortrait(){
- portraitIndex=nextPortrait(portraitIndex);
- const old=$('titleArt').querySelector('canvas');if(old)old.remove();const art=menuPortrait(portraitIndex);art.dataset.portrait=String(portraitIndex);$('titleArt').prepend(art);
+ portraitIndex=0;
+ const old=$('titleArt').querySelector('canvas');if(old)return;const art=menuPortrait(portraitIndex);art.dataset.portrait=String(portraitIndex);$('titleArt').prepend(art);
 }
 function renderAudioSettings(){
  const root=$('audioSettings');root.replaceChildren();const labels={music:'Music',stock:'Stock placement',robotMove:'Robot movement',robotBreak:'Robot breakdown'};

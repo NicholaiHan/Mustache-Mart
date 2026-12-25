@@ -418,3 +418,17 @@ body.coinCinematic #hud{visibility:hidden}body.coinCinematic #gameSavedIcon{visi
 #shop .skillGraphFoot{color:#91b5ce}
 @media(max-width:700px){#shop{padding:6px}#shop .panel,#shop.toolShopMode .panel,#shop.skillTreeMode .panel{padding:12px;max-height:96vh;width:100%}.techMetrics{grid-template-columns:repeat(2,1fr)}.techMetrics strong{font-size:15px}.techTitleSub{display:none}#shop #shopTabs button{font-size:10px;letter-spacing:0}#shop #shopitems.techCatalog{grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:8px}#shop .skillTreeSummary{flex-direction:row;align-items:center}.techGraphControls{gap:6px}#shop .skillViewport{height:48vh;min-height:230px}#stats img.gameResourceIcon{width:29px;height:29px}#stats .hudStat{padding:3px 5px;gap:4px}#stats .statReading>span{font-size:12px}}
 @media(prefers-reduced-motion:reduce){#shop .justPurchased{animation:none}}
+
+/* Exact next distinct pre-rendered-art homepage from 745b943. */
+#intro .panel{grid-template-columns:minmax(290px, .83fr) minmax(0,1.17fr);border:0;box-shadow:none}
+#intro .titleLeft{padding:clamp(26px,5vw,76px);background:#f8f4eb;gap:0}
+#intro .titleLeft:before{display:none}.titleMark{margin-bottom:16px;letter-spacing:.12em;color:#60737c;font-weight:600}.r2LogoEmblem{filter:none;width:46px;height:28px}.r2LogoEmblem svg{width:44px}
+#intro .titleLeft h1{font-size:clamp(40px,5.5vw,82px);font-weight:750;letter-spacing:-.065em;line-height:.94;text-shadow:none;margin:0 0 12px;color:#243e50}
+#intro .titleLeft h1 span{color:#a65e26;text-shadow:none}.titleTag{font-size:14px;max-width:300px;line-height:1.55;margin:0 0 24px;color:#52616b}
+.titleNav{max-width:340px;gap:5px}.titleNav button{min-height:42px;padding:9px 14px;font-size:15px;box-shadow:none;border:1px solid #d5d9d8;border-radius:7px;background:#fffdfa;color:#263d4a;font-weight:600}
+.titleNav #resumeShift:not([hidden]),.titleNav #resumeShift[hidden]+#play,.titleNav button:first-child{background:#d99a44;border:1px solid #bd8034;box-shadow:none;color:#202f38}
+.titleNav button:hover{background:#e4e9e9;color:#203847}.titleFoot{margin-top:14px;font-size:10px;color:#6a7a81;opacity:.8}
+#intro #devControls{display:none!important}#intro #devBanner{font:500 11px var(--mm-type);background:none;color:#72818a;border:0;padding:5px 0;margin:8px 0 0;text-align:left}
+.titleArt{background:#233e51}.titleArt canvas{filter:saturate(.86) contrast(1.02)}.titleArt:after{background:linear-gradient(0deg,#1125329c,transparent 25%)}.artCaption{left:6%;bottom:5%;font:500 12px var(--mm-type);letter-spacing:0}.artCaption strong{font:600 18px var(--mm-type)}
+@media(max-width:700px){#intro .panel{grid-template-columns:1fr}#intro .titleLeft{padding:24px;background:#f8f4ebf5}.titleArt{opacity:.18}.titleNav{max-width:340px}.titleArt:after{display:none}}
+@media(max-height:580px){#intro .titleLeft{padding:18px 28px}.titleMark{margin-bottom:9px}#intro .titleLeft h1{font-size:clamp(37px,5vw,57px)}.titleTag{margin-bottom:12px}.titleNav button{min-height:33px;padding:6px 12px}.titleFoot{margin-top:8px}}
