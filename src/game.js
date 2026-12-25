@@ -1519,8 +1519,15 @@ function finishInk(){if(lastInk){lastInk=null;save();}}
 graffitiCanvas.addEventListener('pointerup',finishInk);graffitiCanvas.addEventListener('pointercancel',finishInk);graffitiCanvas.addEventListener('lostpointercapture',finishInk);
 $('graffitiDelete').addEventListener('click',clearGraffiti);$('graffitiClose').addEventListener('click',closeGraffiti);
 function refreshTitlePortrait(){
- portraitIndex=0;
- const old=$('titleArt').querySelector('canvas');if(old)return;const art=menuPortrait(portraitIndex);art.dataset.portrait=String(portraitIndex);$('titleArt').prepend(art);
+ if($('titleArt').querySelector('canvas,img'))return;
+ if(R3_ART){const art=new Image();art.src='./'+R3_ART.title;art.alt='Blender-rendered Mustache Mart supermarket and R1 robots';art.dataset.portrait='blender-r3';$('titleArt').prepend(art);return;}
+ // Render the already-approved, Blender-authored Mike asset with gold/purple studio lighting.
+ const stage=new THREE.Scene();stage.background=new THREE.Color('#322144');stage.environment=scene.environment;
+ const model=makeBlenderMike({add:o=>stage.add(o),textLabel,x:0,z:0});model.rotation.y=-.18;
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshStandardMaterial({color:'#382a4b',roughness:.46,metalness:.12}));floor.rotation.x=-Math.PI/2;floor.position.y=-.02;stage.add(floor);
+ stage.add(new THREE.HemisphereLight('#fff4df','#49346d',1.9));for(const [x,y,z,power,c] of [[-4,6,5,3.0,'#ffe5b0'],[5,4,-3,3.6,'#ffba55'],[3,2,5,1.4,'#a8ddff']]){const l=new THREE.DirectionalLight(c,power);l.position.set(x,y,z);stage.add(l);}
+ const lens=new THREE.PerspectiveCamera(36,innerWidth/innerHeight,.1,60);lens.position.set(5.6,3.0,8.8);lens.lookAt(0,1.9,0);renderer.render(stage,lens);
+ const art=document.createElement('canvas');art.width=renderer.domElement.width;art.height=renderer.domElement.height;art.getContext('2d').drawImage(renderer.domElement,0,0);art.dataset.portrait='blender-mike';$('titleArt').prepend(art);floor.geometry.dispose();floor.material.dispose();
 }
 function renderAudioSettings(){
  const root=$('audioSettings');root.replaceChildren();const labels={music:'Music',stock:'Stock placement',robotMove:'Robot movement',robotBreak:'Robot breakdown'};
@@ -1556,6 +1563,7 @@ $('savePickerBack').addEventListener('click',()=>$('savePicker').hidden=true);
 $('overwriteNo').addEventListener('click',cancelOverwrite);
 $('overwriteYes').addEventListener('click',()=>{const p=pendingOverwrite;if(p)finishSaveTarget(p.id,p.raw,true);});
 refreshTitlePortrait();
+if(R3_ART){const logo=new Image();logo.src='./'+R3_ART.logo;logo.alt='Mustache Mart';logo.className='renderedBrand';document.querySelector('.titleMark').replaceChildren(logo);}
 if(MENU_ART){const loader=document.querySelector('.loadingRobot'),loading=new Image();loading.src='./'+MENU_ART.loading;loading.alt='';loader.replaceChildren(loading);const keys=['floor','balance','wages','carrying','robots'];document.querySelectorAll('#stats .hudStat').forEach((el,i)=>{if(!MENU_ART[keys[i]])return;const icon=new Image();icon.src='./'+MENU_ART[keys[i]];icon.alt='';icon.className='hudIcon gameResourceIcon';el.querySelector('svg')?.replaceWith(icon);});}
 
 $('devControls').hidden=true;$('devBanner').hidden=!DEV_MODE;
