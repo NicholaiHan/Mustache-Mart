@@ -108,6 +108,7 @@ let shiftId=safeShiftId(ORIGINAL_SAVE_DATA)||freshShiftId(),startupWorldMatches=
 function restorePlayer(raw){Object.assign(V,{x:33,z:-3,y:0,vy:0,yaw:Math.PI,pitch:0,carry:0,walked:0,jumpCount:0});try{const p=JSON.parse(raw||'{}').player;if(!p)return;if(Number.isFinite(p.x)&&Number.isFinite(p.z)&&!isBlocked(p.x,p.z,s.floor)){V.x=p.x;V.z=p.z;}if(Number.isFinite(p.yaw))V.yaw=p.yaw;if(Number.isFinite(p.pitch))V.pitch=Math.max(-1.25,Math.min(1.25,p.pitch));V.carry=Math.max(0,Math.min(capacity(s),Math.floor(Number(p.carry)||0)));}catch{}}
 restorePlayer(ORIGINAL_SAVE_DATA);
 let running=false,modal='intro',mouseDown=false,held={},last=performance.now(),actionClock=0,shopCategory='tools';
+let shopQuery='',shopFilter='all',skillZoom=1,shopPreviousCategory=null,shopViewState={x:0,y:0},shopLastReceipt='';
 let deliberateUnlock=false,doorInteractionHeld=false,ignoreMouseUntil=0,placementRobotId=null,placementSpot=null,robotGhost=null,climbingLadderId=null;
 let repairingRobotId=null,repairKeyConsumed=false;
 let currentFloor=-1,world=null,robotModels=new Map(),crabModel=null,crabSwingEnds=0,beltCrates=[],feederCrates=[],clawVisual=null,cartMesh=null,cartMeshes=[],ladderMesh=null,palletMesh=null,placedClawMeshes=[],pileMeshes=[];
@@ -703,7 +704,7 @@ function openShop(){
  if(!nearby(1.5,-7,4.6)){notify('Find Mustache Mike at the front customer service counter.');return;}
  // No mouse click interaction: E only, consistent with payroll / checkout.
  held.KeyE=false;mouseDown=false;actionClock=0;
- show('shop');renderShop();
+ shopLastReceipt='';shopQuery='';shopFilter='all';show('shop');renderShop();
 }
 // The skill-tree graph is presentation only. All prerequisites and prices come
 // from UPGRADES and the production purchase() function; save data is unchanged.
@@ -721,6 +722,12 @@ const FOUNDATION_LAYOUT={
 };
 const SKILL_BRANCHES=['Handling','Automation','Maintenance','Retail'];
 const SKILL_X=[28,328,628,928];
+const techGlyphs={robot:'M4 7h16v12H4z M9 7V4h6v3 M8 12h2 M14 12h2 M9 16h6 M2 10v6 M22 10v6',handling:'M3 10l9-5 9 5-9 5-9-5z M3 10v8l9 5 9-5v-8 M12 15v8 M7 7l9 5',automation:'M3 14h18v5H3z M6 19v2 M18 19v2 M7 14V8h10v6 M10 8V4h4v4 M7 16.5h2 M15 16.5h2',maintenance:'M14 5l5-3 3 3-3 5-4 1-8 10-4-4 10-8z',retail:'M3 20h18 M6 17v-5h3v5 M11 17V8h3v9 M16 17V4h3v13 M4 8l6-5 4 2 6-3',access:'M6 22V3 M18 22V3 M6 7h12 M6 12h12 M6 17h12',travel:'M3 12h18 M15 6l6 6-6 6 M9 6l-6 6 6 6'};
+function techGroup(u){const id=u.id;if(u.category==='skills')return ({Handling:'handling',Automation:'automation',Maintenance:'maintenance',Retail:'retail','Crab Mastery':'maintenance'})[u.branch]||'automation';if(u.category==='economy'||id==='autoPay')return 'retail';if(/robot|giant/i.test(id))return 'robot';if(/ladder|cart|jump/i.test(id))return 'access';if(id==='fastTravel')return 'travel';if(/claw|belt/i.test(id))return 'automation';return 'handling';}
+function techIcon(group){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('class','techGlyph');svg.setAttribute('aria-hidden','true');const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',techGlyphs[group]||techGlyphs.automation);path.setAttribute('fill','none');path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','1.6');path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');svg.append(path);return svg;}
+function rankMeter(lv,max){const meter=document.createElement('div');meter.className='techRankMeter';meter.setAttribute('aria-label','Rank '+lv+' of '+max);const count=Math.min(12,max);for(let i=0;i<count;i++){const bar=document.createElement('i');if(lv/max>i/count)bar.className='filled';meter.append(bar);}return meter;}
+function shopMatches(u){const q=shopQuery.trim().toLowerCase();return (!q||(u.name+' '+u.detail+' '+u.id).toLowerCase().includes(q))&&(shopFilter==='all'||(shopFilter==='ready'?s.levels[u.id]<u.max&&skillAvailable(s,u)&&s.money>=price(u,s.levels[u.id]):techGroup(u)===shopFilter));}
+function markReceipt(u,cost){shopLastReceipt=u.name+' · '+centsText(cost)+' · LV '+s.levels[u.id]+'/'+u.max;}
 function makeUpgradeCard(u,view='economy'){
  const lv=s.levels[u.id],cost=price(u,lv),max=lv>=u.max;
  const scrapRequired=(u.id==='robot'||u.id==='giantRobot')&&s.robots.some(r=>r.wrecked&&!!r.giant===(u.id==='giantRobot'));
@@ -728,19 +735,19 @@ function makeUpgradeCard(u,view='economy'){
  const state=max?'maxed':scrapRequired?'locked':!unlocked?'locked':s.money<cost?'unaffordable':'ready';
  const row=document.createElement('div');
  row.className='upgrade '+(view==='skills'?'skillNode ':view==='tools'?'toolUpgrade ':'')+'state-'+state;
- row.dataset.upgrade=u.id;
+ row.dataset.upgrade=u.id;row.dataset.techGroup=techGroup(u);row.dataset.techState=state;
  const info=document.createElement('div');info.className='upgradeInfo';
  const name=document.createElement('strong'),desc=document.createElement('small');
  name.textContent=(view==='economy'&&u.branch?'['+u.branch+'] ':'')+u.name+(view==='economy'?' · Lv '+lv+'/'+u.max:'');
  desc.textContent=u.detail+(u.id==='giantStorage'?' · Current: '+giantCapacity(s).toLocaleString()+' products per robot.':u.id==='giantPlacement'?' · Current: '+giantPlacement(s).amount+' in '+giantPlacement(s).seconds+' seconds.':'')+(view==='economy'&&u.requires?' · Requires: '+Object.entries(u.requires).map(([id,n])=>(UPGRADES.find(x=>x.id===id)?.name||id)+' Lv '+n).join(', '):'');
- if(view!=='economy'){
+ {
   const meta=document.createElement('div');meta.className='upgradeMeta';
   const family=document.createElement('span');family.className='upgradeFamily';
-  family.textContent=view==='skills'?u.branch:'MM / '+(u.id.startsWith('robot')?'ROBOTICS':u.id.toLowerCase().includes('ladder')||u.id==='cart'?'ACCESS':u.id==='itemClaw'?'LOGISTICS':'EQUIPMENT');
+  family.textContent=view==='skills'?u.branch.toUpperCase():techGroup(u).toUpperCase()+' / '+String(UPGRADES.indexOf(u)+1).padStart(2,'0');
   const rank=document.createElement('span');rank.className='upgradeRank';rank.textContent='LV '+lv+' / '+u.max;
   meta.append(family,rank);info.append(meta);
  }
- info.append(name,desc);
+ const identity=document.createElement('div');identity.className='techIdentity';const emblem=document.createElement('span');emblem.className='techEmblem';emblem.append(techIcon(techGroup(u)));identity.append(emblem,name);info.append(identity,rankMeter(lv,u.max),desc);
  if(view==='skills'){
   const requirements=document.createElement('div');requirements.className='skillNeeds';
   for(const [id,n] of Object.entries(u.requires||{})){
@@ -752,17 +759,18 @@ function makeUpgradeCard(u,view='economy'){
   info.append(requirements);
  }
  const bottom=document.createElement('div');bottom.className='upgradeFooter';
- if(view!=='economy'){
+ {
   const badge=document.createElement('span');badge.className='upgradeStatus';
-  badge.textContent=max?'COMPLETE':scrapRequired?'SELL CRAB WRECK FIRST':!unlocked?'PREREQUISITE':s.money<cost?'FUNDS NEEDED':'READY';
+  badge.textContent=max?'MAX RANK':scrapRequired?'SCRAP REQUIRED':!unlocked?'LOCKED':s.money<cost?'LOW FUNDS':'AVAILABLE';
   bottom.append(badge);
  }
  const btn=document.createElement('button');btn.type='button';
- btn.textContent=max?'MAXED':scrapRequired?'SCRAP FIRST':!unlocked?'LOCKED':centsText(cost);
+ btn.textContent=max?'MAXED':scrapRequired?'SCRAP FIRST':!unlocked?'LOCKED':(view==='skills'?'UNLOCK · ':'BUY · ')+centsText(cost);
  btn.setAttribute('aria-label',max?u.name+' maxed':!unlocked?u.name+' locked': 'Purchase '+u.name+' for '+centsText(cost));
  btn.disabled=max||scrapRequired||s.money<cost||!unlocked||(['cart','ladderPlus'].includes(u.id)&&!s.levels.ladder&&!s.levels.ladderUnit);
  btn.addEventListener('click',()=>{
   if(!purchase(s,u.id))return;
+  markReceipt(u,cost);
   if(u.id==='robot'||u.id==='giantRobot'){
    const bot=s.robots[s.robots.length-1];
    buildWorld();save();renderShop();uiUpdate();
@@ -775,89 +783,47 @@ function makeUpgradeCard(u,view='economy'){
   else notify('UPGRADE INSTALLED · '+u.name+' · Level '+s.levels[u.id]);
   save();renderShop();uiUpdate();
   const updated=$('shopitems').querySelector('[data-upgrade="'+u.id+'"]');
-  if(updated){updated.classList.add('justPurchased');updated.scrollIntoView({block:'nearest',inline:'nearest'});}
+  if(updated){updated.classList.add('justPurchased');if(view!=='skills')updated.scrollIntoView({block:'nearest',inline:'nearest'});}
  });
  bottom.append(btn);row.append(info,bottom);
  return row;
 }
 function renderSkillGraph(list){
  list.className='skillTree';
- const summary=document.createElement('div');summary.className='skillTreeSummary';
- const copy=document.createElement('div'),heading=document.createElement('strong'),description=document.createElement('small');
- heading.textContent='THE UPGRADE NETWORK';
- description.textContent='Follow the connections. Branches unlock as you purchase the required equipment or earlier skills.';
- copy.append(heading,description);
- const tally=document.createElement('div');tally.className='skillTreeCount';
- const skills=UPGRADES.filter(u=>u.category==='skills');
- tally.textContent=skills.filter(u=>s.levels[u.id]>0).length+' / '+skills.length+' skills started';
- summary.append(copy,tally);list.append(summary);
- const legend=document.createElement('div');legend.className='skillLegend';
- for(const [kind,label] of [['ready','Available'],['maxed','Completed'],['locked','Locked'],['unaffordable','Need funds']]){
-  const labelNode=document.createElement('span');labelNode.className='legend-'+kind;labelNode.textContent=label;legend.append(labelNode);
- }
- list.append(legend);
- const viewport=document.createElement('div');viewport.className='skillViewport';viewport.tabIndex=0;
- viewport.setAttribute('role','region');viewport.setAttribute('aria-label','Connected upgrade skill tree. Scroll horizontally and vertically to browse.');
- const board=document.createElement('div');board.className='skillBoard';
- for(let col=0;col<SKILL_BRANCHES.length;col++){
-  const lane=document.createElement('div');lane.className='skillLane skillLane-'+col;lane.style.left=SKILL_X[col]+'px';
-  const title=document.createElement('h3');title.textContent=SKILL_BRANCHES[col];
-  const sub=document.createElement('small');sub.textContent=['MOVE & HAUL','MACHINES & ROUTES','SERVICE & REPAIR','SALES & REBATES'][col];
-  lane.append(title,sub);board.append(lane);
- }
- const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
- svg.setAttribute('class','skillWires');svg.setAttribute('width','1200');svg.setAttribute('height','2800');
- svg.setAttribute('viewBox','0 0 1200 2800');svg.setAttribute('aria-hidden','true');
- board.append(svg);
- const targets=new Map();
- for(const [id,[col,oldY]] of Object.entries(FOUNDATION_LAYOUT)){
-  const y=oldY*2;
-  const u=UPGRADES.find(x=>x.id===id);
-  const levelsNeeded=Math.max(...skills.map(x=>x.requires?.[id]||0),1);
-  const available=(s.levels[id]||0)>=levelsNeeded;
-  const base=document.createElement('div');base.className='skillFoundation '+(available?'foundationActive':'foundationLocked');
-  base.style.left=SKILL_X[col]+'px';base.style.top=y+'px';base.dataset.foundation=id;
-  const top=document.createElement('span');top.textContent='FOUNDATION · '+(u.category==='economy'?'ECONOMY':'TOOLS');
-  const name=document.createElement('strong');name.textContent=u.name;
-  const progress=document.createElement('small');progress.textContent='LV '+(s.levels[id]||0)+' / '+levelsNeeded+(available?' · ONLINE':' · REQUIRED');
-  base.append(top,name,progress);
-  base.title='Click to find this prerequisite in '+(u.category==='economy'?'Economy':'Equipment');
-  base.tabIndex=0;base.setAttribute('role','button');
-  base.setAttribute('aria-label','Find prerequisite '+u.name);
-  const follow=()=>{shopCategory=u.category||'tools';renderShop();};
-  base.addEventListener('click',follow);
-  base.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();follow();}});
-  board.append(base);targets.set(id,{x:SKILL_X[col]+125,y:y+76,ready:available});
- }
- for(const u of skills){
-  const pos=SKILL_LAYOUT[u.id];if(!pos)continue;
-  const [col,oldY]=pos,y=oldY*2,x=SKILL_X[col];
-  const node=makeUpgradeCard(u,'skills');
-  node.style.left=x+'px';node.style.top=y+'px';
-  board.append(node);
-  targets.set(u.id,{x:x+125,y:y,ready:s.levels[u.id]>0});
- }
- for(const u of skills){
-  const dest=targets.get(u.id);if(!dest)continue;
-  for(const [id,n] of Object.entries(u.requires||{})){
-   const src=targets.get(id);if(!src)continue;
-   const met=(s.levels[id]||0)>=n;
-   const startY=src.y;
-   const endY=dest.y;
-   const path=document.createElementNS('http://www.w3.org/2000/svg','path');
-   const bend=Math.max(28,Math.min(85,Math.abs(endY-startY)*.48));
-   path.setAttribute('d','M '+src.x+' '+startY+' C '+src.x+' '+(startY+bend)+', '+dest.x+' '+(endY-bend)+', '+dest.x+' '+endY);
-   path.setAttribute('class','skillWire '+(met?'wireActive':'wireLocked'));
-   svg.append(path);
-  }
- }
- viewport.append(board);list.append(viewport);
- const foot=document.createElement('p');foot.className='skillGraphFoot';
- foot.textContent='Foundation blocks link to their required purchase category. The upgrade network does not change prices, prerequisites or saved progress.';
- list.append(foot);
+ const skills=UPGRADES.filter(u=>u.category==='skills'),totalRanks=skills.reduce((n,u)=>n+u.max,0),ranks=skills.reduce((n,u)=>n+s.levels[u.id],0);
+ const summary=document.createElement('div');summary.className='skillTreeSummary';const copy=document.createElement('div'),heading=document.createElement('strong'),description=document.createElement('small');
+ heading.textContent='R&D // SKILL NETWORK';description.textContent='Trace illuminated connections to unlock new abilities. Select a foundation to acquire its prerequisite.';
+ copy.append(heading,description);const tally=document.createElement('div');tally.className='skillTreeCount';tally.textContent=ranks+' / '+totalRanks+' RANKS';tally.append(rankMeter(ranks,totalRanks));summary.append(copy,tally);list.append(summary);
+ const controls=document.createElement('div');controls.className='techGraphControls';const legend=document.createElement('div');legend.className='skillLegend';
+ for(const [kind,label] of [['ready','Available'],['maxed','Complete'],['locked','Locked'],['unaffordable','Low funds']]){const n=document.createElement('span');n.className='legend-'+kind;n.textContent=label;legend.append(n);}
+ controls.append(legend);const nav=document.createElement('div');nav.className='techGraphNav';controls.append(nav);list.append(controls);
+ const viewport=document.createElement('div');viewport.className='skillViewport';viewport.tabIndex=0;viewport.setAttribute('role','region');viewport.setAttribute('aria-label','Connected upgrade skill tree. Scroll or zoom to navigate.');
+ const stage=document.createElement('div');stage.className='skillZoomStage';const board=document.createElement('div');board.className='skillBoard';stage.append(board);viewport.append(stage);list.append(viewport);
+ const positions={},heights=[0,0,0,0];const foundationIds=Object.keys(FOUNDATION_LAYOUT),laneGroups=['handling','automation','maintenance','retail'];
+ for(let col=0;col<4;col++){let y=74;const ids=[...Object.entries(FOUNDATION_LAYOUT).filter(([,v])=>v[0]===col).map(([id,v])=>({id,order:v[1],foundation:true})),...Object.entries(SKILL_LAYOUT).filter(([,v])=>v[0]===col).map(([id,v])=>({id,order:v[1],foundation:false}))].sort((a,b)=>a.order-b.order);
+ for(const node of ids){const h=node.foundation?86:210;positions[node.id]={x:SKILL_X[col],y,h,col};y+=h+36;}heights[col]=y;}
+ const H=Math.max(...heights)+12;board.style.height=H+'px';
+ for(let col=0;col<4;col++){const lane=document.createElement('div');lane.className='skillLane skillLane-'+col;lane.style.left=SKILL_X[col]+'px';lane.style.height=(H-32)+'px';lane.dataset.techGroup=laneGroups[col];const title=document.createElement('h3');title.append(techIcon(laneGroups[col]),document.createTextNode(SKILL_BRANCHES[col].toUpperCase()));const sub=document.createElement('small');sub.textContent=['01 / MOVEMENT & CARGO','02 / MACHINE SYSTEMS','03 / SERVICE & REPAIR','04 / PROFIT SYSTEMS'][col];lane.append(title,sub);board.append(lane);}
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','skillWires');svg.setAttribute('width','1200');svg.setAttribute('height',String(H));svg.setAttribute('viewBox','0 0 1200 '+H);svg.setAttribute('aria-hidden','true');board.append(svg);
+ for(const id of foundationIds){const pos=positions[id],u=UPGRADES.find(x=>x.id===id),levelsNeeded=Math.max(...skills.map(x=>x.requires?.[id]||0),1),available=(s.levels[id]||0)>=levelsNeeded;
+ const base=document.createElement('div');base.className='skillFoundation '+(available?'foundationActive':'foundationLocked');base.style.left=pos.x+'px';base.style.top=pos.y+'px';base.dataset.foundation=id;base.dataset.techGroup=laneGroups[pos.col];const top=document.createElement('span');top.textContent='FOUNDATION / '+(u.category==='economy'?'ECONOMY':'EQUIPMENT');const title=document.createElement('strong');title.append(techIcon(techGroup(u)),document.createTextNode(u.name));const progress=document.createElement('small');progress.textContent='LV '+s.levels[id]+' / '+levelsNeeded+(available?' · ONLINE':' · REQUIRED');base.append(top,title,progress);base.tabIndex=0;base.setAttribute('role','button');base.setAttribute('aria-label','Find prerequisite '+u.name);
+ const follow=()=>{shopCategory=u.category||'tools';shopQuery='';shopFilter='all';renderShop();const card=list.querySelector('[data-upgrade="'+id+'"]');card?.scrollIntoView({block:'center'});card?.querySelector('button')?.focus({preventScroll:true});};base.addEventListener('click',follow);base.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();follow();}});board.append(base);}
+ for(const u of skills){const pos=positions[u.id];if(!pos)continue;const node=makeUpgradeCard(u,'skills');node.style.left=pos.x+'px';node.style.top=pos.y+'px';node.dataset.techGroup=laneGroups[pos.col];board.append(node);}
+ for(const u of skills){const dest=positions[u.id];if(!dest)continue;for(const [id,n] of Object.entries(u.requires||{})){const src=positions[id];if(!src)continue;const met=s.levels[id]>=n;const x=src.x+250,sy=src.y+src.h*.65,ey=dest.y+24,rail=x+17;const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d','M '+x+' '+sy+' H '+rail+' V '+ey+' H '+(dest.x+250));path.setAttribute('class','skillWire '+(met?'wireActive':'wireLocked'));path.dataset.from=id;path.dataset.to=u.id;svg.append(path);for(const y of [sy,ey]){const dot=document.createElementNS(svg.namespaceURI,'circle');dot.setAttribute('cx',String(x));dot.setAttribute('cy',String(y));dot.setAttribute('r','4');dot.setAttribute('class',met?'wirePort active':'wirePort');svg.append(dot);}}}
+ const label=document.createElement('output');label.className='techZoomLabel';const zoom=()=>{board.style.transform='scale('+skillZoom+')';stage.style.width=(1200*skillZoom)+'px';stage.style.height=(H*skillZoom)+'px';label.textContent=Math.round(skillZoom*100)+'%';};
+ for(const [text,delta] of [['−',-.15],['+',.15]]){const btn=document.createElement('button');btn.type='button';btn.textContent=text;btn.setAttribute('aria-label',delta>0?'Zoom in':'Zoom out');btn.addEventListener('click',()=>{skillZoom=Math.min(1.3,Math.max(.55,Math.round((skillZoom+delta)*100)/100));zoom();});nav.append(btn);if(delta<0)nav.append(label);}
+ const fit=document.createElement('button');fit.type='button';fit.textContent='FIT';fit.addEventListener('click',()=>{skillZoom=Math.max(.55,Math.min(1,viewport.clientWidth/1200));zoom();viewport.scrollLeft=0;viewport.scrollTop=0;});nav.append(fit);
+ const branches=document.createElement('div');branches.className='techBranchNav';for(let col=0;col<4;col++){const btn=document.createElement('button');btn.type='button';btn.dataset.branch=String(col);btn.append(techIcon(laneGroups[col]),document.createTextNode(SKILL_BRANCHES[col]));btn.addEventListener('click',()=>viewport.scrollTo({left:Math.max(0,(SKILL_X[col]-12)*skillZoom),top:0,behavior:'smooth'}));branches.append(btn);}controls.after(branches);zoom();viewport.scrollLeft=shopViewState.x;viewport.scrollTop=shopViewState.y;
+ const foot=document.createElement('p');foot.className='skillGraphFoot';foot.textContent='SYSTEM LINK // Cyan connections meet prerequisites. Locked connections become active as you upgrade.';list.append(foot);
+}
+function buildShopFilters(list){
+ const bar=document.createElement('div');bar.className='techShopFilters';const input=document.createElement('input');input.type='search';input.placeholder='Search upgrade catalog…';input.setAttribute('aria-label','Search upgrades');input.value=shopQuery;
+ const select=document.createElement('select');select.setAttribute('aria-label','Filter upgrades');for(const [value,label] of [['all','All systems'],['ready','Available now'],['robot','Robotics'],['handling','Cargo & movement'],['access','Vertical access'],['automation','Automation'],['retail','Economy'],['travel','Fast travel']]){const o=document.createElement('option');o.value=value;o.textContent=label;select.append(o);}select.value=shopFilter;
+ const count=document.createElement('span');count.className='techCatalogCount';const apply=()=>{shopQuery=input.value;shopFilter=select.value;let visible=0;for(const card of list.querySelectorAll('[data-upgrade]')){const u=UPGRADES.find(x=>x.id===card.dataset.upgrade);card.hidden=!shopMatches(u);if(!card.hidden)visible++;}count.textContent=visible+' MODULES';};input.addEventListener('input',apply);select.addEventListener('change',apply);bar.append(input,select,count);list.append(bar);return apply;
 }
 function renderShop(){
- $('shopMoney').textContent=centsText(s.money);
+ const previous=$('shopitems').querySelector('.skillViewport');if(previous&&shopPreviousCategory==='skills'&&shopCategory==='skills')shopViewState={x:previous.scrollLeft,y:previous.scrollTop};else if(shopPreviousCategory!==shopCategory){shopViewState={x:0,y:0};shopQuery='';shopFilter='all';}shopPreviousCategory=shopCategory;
+ $('shopMoney').textContent=centsText(s.money);$('techInstalled').textContent=String(UPGRADES.reduce((n,u)=>n+(s.levels[u.id]>0?1:0),0)).padStart(2,'0')+' / '+UPGRADES.length;$('techFleet').textContent=String(s.robots.length).padStart(2,'0');$('techReceipt').textContent=shopLastReceipt||'READY // awaiting authorization';
  $('shop').classList.toggle('skillTreeMode',shopCategory==='skills');
  $('shop').classList.toggle('toolShopMode',shopCategory==='tools');
  for(const name of ['tools','skills','economy']){
@@ -869,14 +835,16 @@ function renderShop(){
   renderSkillGraph(list);
   return;
  }
+ list.classList.add('techCatalog');
  if(shopCategory==='tools'){
   list.classList.add('shopTools');
   const heading=document.createElement('div');heading.className='toolsHeading';
-  const eyebrow=document.createElement('span');eyebrow.textContent='MUSTACHE MIKE / EQUIPMENT DEPOT';
-  const title=document.createElement('h3');title.textContent='Build your own retail machine.';
-  const caption=document.createElement('small');caption.textContent='Upgrade, deploy, and automate the superstore.';
+  const eyebrow=document.createElement('span');eyebrow.textContent='MM // HARDWARE DIVISION';
+  const title=document.createElement('h3');title.textContent='Equipment command center';
+  const caption=document.createElement('small');caption.textContent='Select a module. Deploy hardware. Automate the superstore.';
   heading.append(eyebrow,title,caption);list.append(heading);
- }
+ }else{const heading=document.createElement('div');heading.className='toolsHeading';const title=document.createElement('h3');title.textContent='Profit systems // contracts';const caption=document.createElement('small');caption.textContent='Purchase revenue multipliers and financial upgrades.';heading.append(title,caption);list.append(heading);}
+ const applyFilters=buildShopFilters(list);
  if(shopCategory==='tools'){
   const group=document.createElement('h3');group.className='toolsGroupTitle giantGroupTitle';group.textContent='GIANT ROBOTS · MANUAL INVENTORY';list.append(group);
   for(const id of ['giantRobot','giantStorage','giantPlacement'])list.append(makeUpgradeCard(UPGRADES.find(u=>u.id===id),shopCategory));
@@ -884,6 +852,7 @@ function renderShop(){
  for(const u of UPGRADES.filter(u=>(u.category||'tools')===shopCategory&&!(shopCategory==='tools'&&['giantRobot','giantStorage','giantPlacement'].includes(u.id)))){
   list.append(makeUpgradeCard(u,shopCategory));
  }
+ applyFilters();
  if(shopCategory==='tools'){
   if(s.robots.length){
    const heading=document.createElement('h3');heading.className='toolsGroupTitle';heading.textContent='Your robots · Placement and resale';list.append(heading);
@@ -1550,15 +1519,8 @@ function finishInk(){if(lastInk){lastInk=null;save();}}
 graffitiCanvas.addEventListener('pointerup',finishInk);graffitiCanvas.addEventListener('pointercancel',finishInk);graffitiCanvas.addEventListener('lostpointercapture',finishInk);
 $('graffitiDelete').addEventListener('click',clearGraffiti);$('graffitiClose').addEventListener('click',closeGraffiti);
 function refreshTitlePortrait(){
- if($('titleArt').querySelector('canvas,img'))return;
- if(MENU_ART){const art=new Image();art.src='./'+MENU_ART.title;art.alt='Cartoon Mustache Mart supermarket with a waving robot mascot';art.dataset.portrait=R4_ART?'blender-r4-cartoon':'blender-r3';$('titleArt').prepend(art);return;}
- // Render the already-approved, Blender-authored Mike asset with gold/purple studio lighting.
- const stage=new THREE.Scene();stage.background=new THREE.Color('#322144');stage.environment=scene.environment;
- const model=makeBlenderMike({add:o=>stage.add(o),textLabel,x:0,z:0});model.rotation.y=-.18;
- const floor=new THREE.Mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshStandardMaterial({color:'#382a4b',roughness:.46,metalness:.12}));floor.rotation.x=-Math.PI/2;floor.position.y=-.02;stage.add(floor);
- stage.add(new THREE.HemisphereLight('#fff4df','#49346d',1.9));for(const [x,y,z,power,c] of [[-4,6,5,3.0,'#ffe5b0'],[5,4,-3,3.6,'#ffba55'],[3,2,5,1.4,'#a8ddff']]){const l=new THREE.DirectionalLight(c,power);l.position.set(x,y,z);stage.add(l);}
- const lens=new THREE.PerspectiveCamera(36,innerWidth/innerHeight,.1,60);lens.position.set(5.6,3.0,8.8);lens.lookAt(0,1.9,0);renderer.render(stage,lens);
- const art=document.createElement('canvas');art.width=renderer.domElement.width;art.height=renderer.domElement.height;art.getContext('2d').drawImage(renderer.domElement,0,0);art.dataset.portrait='blender-mike';$('titleArt').prepend(art);floor.geometry.dispose();floor.material.dispose();
+ portraitIndex=nextPortrait(portraitIndex);
+ const old=$('titleArt').querySelector('canvas');if(old)old.remove();const art=menuPortrait(portraitIndex);art.dataset.portrait=String(portraitIndex);$('titleArt').prepend(art);
 }
 function renderAudioSettings(){
  const root=$('audioSettings');root.replaceChildren();const labels={music:'Music',stock:'Stock placement',robotMove:'Robot movement',robotBreak:'Robot breakdown'};
@@ -1594,7 +1556,8 @@ $('savePickerBack').addEventListener('click',()=>$('savePicker').hidden=true);
 $('overwriteNo').addEventListener('click',cancelOverwrite);
 $('overwriteYes').addEventListener('click',()=>{const p=pendingOverwrite;if(p)finishSaveTarget(p.id,p.raw,true);});
 refreshTitlePortrait();
-if(MENU_ART){const loader=document.querySelector('.loadingRobot'),loading=new Image();loading.src='./'+MENU_ART.loading;loading.alt='';loader.replaceChildren(loading);const logo=new Image();logo.src='./'+MENU_ART.logo;logo.alt='Mustache Mart';logo.className='renderedBrand';document.querySelector('.titleMark').replaceChildren(logo);const keys=['floor','balance','wages','carrying','robots'];document.querySelectorAll('#stats .hudStat').forEach((el,i)=>{if(!MENU_ART[keys[i]])return;const icon=new Image();icon.src='./'+MENU_ART[keys[i]];icon.alt='';icon.className='hudIcon gameResourceIcon';el.querySelector('svg')?.replaceWith(icon);});if(R4_ART){document.body.classList.add('cartoonR4');for(const [id,key] of [['resumeShift','continue'],['play','new'],['savedGames','saved'],['settings','settings']]){const btn=$(id);if(btn)btn.style.setProperty('--button-art','url("'+new URL('../'+R4_ART[key],import.meta.url).href+'")');}}}
+if(MENU_ART){const loader=document.querySelector('.loadingRobot'),loading=new Image();loading.src='./'+MENU_ART.loading;loading.alt='';loader.replaceChildren(loading);const keys=['floor','balance','wages','carrying','robots'];document.querySelectorAll('#stats .hudStat').forEach((el,i)=>{if(!MENU_ART[keys[i]])return;const icon=new Image();icon.src='./'+MENU_ART[keys[i]];icon.alt='';icon.className='hudIcon gameResourceIcon';el.querySelector('svg')?.replaceWith(icon);});}
+
 $('devControls').hidden=true;$('devBanner').hidden=!DEV_MODE;
 $('play').addEventListener('click',()=>startShift());
 $('resumeShift').hidden=!(validSave(ORIGINAL_SAVE_DATA)||listSlots(localStorage).length);
